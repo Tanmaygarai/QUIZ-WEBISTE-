@@ -64,10 +64,10 @@ export const YouTubeThumbnail: React.FC<{
   if (!activeSrc) {
     return (
       <div
-        className={`flex h-full w-full flex-col items-center justify-center bg-[#102544] p-4 text-center text-white ${className}`}
+        className={`flex h-full w-full flex-col items-center justify-center bg-[var(--navy)] p-4 text-center text-white ${className}`}
       >
-        <Film className="mb-2 h-8 w-8 text-[#FACC15]" />
-        <span className="line-clamp-2 text-xs font-semibold text-[#CBD5E1]">{title}</span>
+        <Film className="mb-2 h-8 w-8 text-[var(--yellow)]" />
+        <span className="line-clamp-2 text-xs font-semibold text-[var(--hero-muted)]">{title}</span>
       </div>
     );
   }
@@ -142,25 +142,25 @@ export const VideoPlayerModal: React.FC<VideoPlayerModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-[#0B1730]/85 p-3 backdrop-blur-xs sm:p-6"
+      className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-[var(--dark-bg)]/85 p-3 backdrop-blur-xs sm:p-6"
       role="dialog"
       aria-modal="true"
       aria-label={video.title}
     >
       <div className="fixed inset-0" onClick={onClose} aria-hidden="true" />
 
-      <div className="relative z-10 my-auto w-full max-w-5xl overflow-hidden rounded-2xl border border-[#E2E8F0] bg-white shadow-2xl dark:border-[#24385C] dark:bg-[#122443]">
+      <div className="relative z-10 my-auto w-full max-w-5xl overflow-hidden rounded-2xl border border-[var(--light-line)] bg-white shadow-2xl dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)]">
         {/* Top Modal Header */}
-        <div className="flex items-center justify-between gap-3 border-b border-[#E2E8F0] bg-[#102544] px-4 py-3 text-white sm:px-6">
+        <div className="flex items-center justify-between gap-3 border-b border-[var(--light-line)] bg-[var(--navy)] px-4 py-3 text-white sm:px-6">
           <div className="flex min-w-0 items-center gap-2.5">
-            <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#FACC15] text-[#102544]">
+            <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[var(--yellow)] text-[var(--accent-ink)]">
               <Play className="h-4 w-4 fill-current" />
             </span>
             <div className="min-w-0">
               <div className="truncate font-display text-sm font-bold sm:text-base">
                 {video.title}
               </div>
-              <div className="flex items-center gap-2 text-[11px] text-[#CBD5E1]">
+              <div className="flex items-center gap-2 text-[11px] text-[var(--hero-muted)]">
                 <span>{video.category}</span>
                 {video.isShort && <span>· Short</span>}
                 {video.duration && <span>· {video.duration}</span>}
@@ -175,7 +175,7 @@ export const VideoPlayerModal: React.FC<VideoPlayerModalProps> = ({
               aria-label={isFavorite ? 'Remove from saved videos' : 'Save video'}
               className={`inline-flex h-9 items-center gap-1.5 rounded-xl border px-3 text-xs font-bold transition-colors ${
                 isFavorite
-                  ? 'border-[#FACC15] bg-[#FACC15] text-[#102544]'
+                  ? 'border-[var(--yellow)] bg-[var(--yellow)] text-[var(--accent-ink)]'
                   : 'border-white/20 bg-white/10 text-white hover:bg-white/20'
               }`}
             >
@@ -205,9 +205,9 @@ export const VideoPlayerModal: React.FC<VideoPlayerModalProps> = ({
               }`}
             >
               {!iframeLoaded && (
-                <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-2 bg-[#0B1730] text-white">
-                  <Loader2 className="h-7 w-7 animate-spin text-[#FACC15]" />
-                  <span className="text-xs font-medium text-[#CBD5E1]">
+                <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-2 bg-[var(--dark-bg)] text-white">
+                  <Loader2 className="h-7 w-7 animate-spin text-[var(--yellow)]" />
+                  <span className="text-xs font-medium text-[var(--hero-muted)]">
                     Loading YouTube player…
                   </span>
                 </div>
@@ -224,19 +224,19 @@ export const VideoPlayerModal: React.FC<VideoPlayerModalProps> = ({
               />
             </div>
           ) : (
-            <div className="flex aspect-video w-full flex-col items-center justify-center rounded-xl bg-[#0B1730] p-6 text-center text-white">
-              <Film className="mb-2 h-9 w-9 text-[#FACC15]" />
+            <div className="flex aspect-video w-full flex-col items-center justify-center rounded-xl bg-[var(--dark-bg)] p-6 text-center text-white">
+              <Film className="mb-2 h-9 w-9 text-[var(--yellow)]" />
               <p className="font-display text-base font-bold">
                 Video stream is unavailable for embedding
               </p>
-              <p className="mt-1 text-xs text-[#CBD5E1]">
+              <p className="mt-1 text-xs text-[var(--hero-muted)]">
                 This video may be restricted or removed on YouTube.
               </p>
             </div>
           )}
 
           {watchUrl && (
-            <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 px-1 text-xs text-[#9FB0C8]">
+            <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 px-1 text-xs text-[var(--dark-muted)]">
               <span>
                 If playback is restricted by the channel owner, open it directly on YouTube.
               </span>
@@ -244,7 +244,7 @@ export const VideoPlayerModal: React.FC<VideoPlayerModalProps> = ({
                 href={watchUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1 font-semibold text-[#FACC15] hover:underline"
+                className="inline-flex items-center gap-1 font-semibold text-[var(--yellow)] hover:underline"
               >
                 <span>Open on YouTube</span>
                 <ExternalLink className="h-3.5 w-3.5" />
@@ -257,7 +257,7 @@ export const VideoPlayerModal: React.FC<VideoPlayerModalProps> = ({
         <div className="space-y-4 p-4 sm:p-6">
           <div>
             <div className="flex flex-wrap items-center gap-2 text-xs font-semibold">
-              <span className="rounded-md bg-[#EDF2FA] px-2.5 py-1 text-[#102544] dark:bg-[#16294B] dark:text-[#FACC15]">
+              <span className="rounded-md bg-[var(--light-soft)] px-2.5 py-1 text-[var(--navy)] dark:bg-[var(--dark-soft)] dark:text-[var(--yellow)]">
                 {video.category}
               </span>
               {video.featured && (
@@ -267,36 +267,36 @@ export const VideoPlayerModal: React.FC<VideoPlayerModalProps> = ({
                 </span>
               )}
               {video.duration && (
-                <span className="inline-flex items-center gap-1 font-mono-num text-[#64748B] dark:text-[#9FB0C8]">
+                <span className="inline-flex items-center gap-1 font-mono-num text-[var(--light-muted)] dark:text-[var(--dark-muted)]">
                   <Clock className="h-3.5 w-3.5" />
                   {video.duration}
                 </span>
               )}
               {video.updatedAt && video.updatedAt !== '—' && (
-                <span className="inline-flex items-center gap-1 font-mono-num text-[#64748B] dark:text-[#9FB0C8]">
+                <span className="inline-flex items-center gap-1 font-mono-num text-[var(--light-muted)] dark:text-[var(--dark-muted)]">
                   <Calendar className="h-3.5 w-3.5" />
                   {video.updatedAt.slice(0, 10)}
                 </span>
               )}
             </div>
 
-            <h2 className="mt-2 font-display text-xl font-extrabold text-[#102544] sm:text-2xl dark:text-white">
+            <h2 className="mt-2 font-display text-xl font-extrabold text-[var(--navy)] sm:text-2xl dark:text-white">
               {video.title}
             </h2>
 
             {video.description && (
-              <p className="mt-2 whitespace-pre-line text-sm leading-relaxed text-[#475569] dark:text-[#CBD5E1]">
+              <p className="mt-2 whitespace-pre-line text-sm leading-relaxed text-[#475569] dark:text-[var(--hero-muted)]">
                 {video.description}
               </p>
             )}
 
             {video.tags.length > 0 && (
               <div className="mt-3 flex flex-wrap items-center gap-1.5">
-                <Tag className="h-3.5 w-3.5 text-[#64748B] dark:text-[#9FB0C8]" />
+                <Tag className="h-3.5 w-3.5 text-[var(--light-muted)] dark:text-[var(--dark-muted)]" />
                 {video.tags.map((tag) => (
                   <span
                     key={tag}
-                    className="rounded-md border border-[#E2E8F0] bg-[#F8FAFC] px-2 py-0.5 text-xs font-medium text-[#475569] dark:border-[#24385C] dark:bg-[#0B1730] dark:text-[#9FB0C8]"
+                    className="rounded-md border border-[var(--light-line)] bg-[#F8FAFC] px-2 py-0.5 text-xs font-medium text-[#475569] dark:border-[var(--dark-line)] dark:bg-[var(--dark-bg)] dark:text-[var(--dark-muted)]"
                   >
                     #{tag}
                   </span>
@@ -307,8 +307,8 @@ export const VideoPlayerModal: React.FC<VideoPlayerModalProps> = ({
 
           {/* Related / Recommended Videos */}
           {relatedVideos.length > 0 && (
-            <div className="border-t border-[#E2E8F0] pt-4 dark:border-[#24385C]">
-              <h3 className="mb-3 font-display text-sm font-bold text-[#102544] dark:text-white">
+            <div className="border-t border-[var(--light-line)] pt-4 dark:border-[var(--dark-line)]">
+              <h3 className="mb-3 font-display text-sm font-bold text-[var(--navy)] dark:text-white">
                 Related Videos
               </h3>
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
@@ -317,9 +317,9 @@ export const VideoPlayerModal: React.FC<VideoPlayerModalProps> = ({
                     key={rel.id}
                     type="button"
                     onClick={() => onSelectVideo(rel)}
-                    className="group flex flex-col overflow-hidden rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] text-left transition-colors hover:border-[#102544] dark:border-[#24385C] dark:bg-[#0B1730] dark:hover:border-[#FACC15]"
+                    className="group flex flex-col overflow-hidden rounded-xl border border-[var(--light-line)] bg-[#F8FAFC] text-left transition-colors hover:border-[var(--navy)] dark:border-[var(--dark-line)] dark:bg-[var(--dark-bg)] dark:hover:border-[var(--yellow)]"
                   >
-                    <div className="relative aspect-video w-full overflow-hidden bg-[#102544]">
+                    <div className="relative aspect-video w-full overflow-hidden bg-[var(--navy)]">
                       <YouTubeThumbnail
                         videoId={rel.youtubeVideoId}
                         customThumbnailUrl={rel.thumbnailUrl}
@@ -328,7 +328,7 @@ export const VideoPlayerModal: React.FC<VideoPlayerModalProps> = ({
                         className="transition-transform duration-300 group-hover:scale-105"
                       />
                       <span className="absolute inset-0 flex items-center justify-center bg-black/20 opacity-0 transition-opacity group-hover:opacity-100">
-                        <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[#FACC15] text-[#102544] shadow-md">
+                        <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[var(--yellow)] text-[var(--accent-ink)] shadow-md">
                           <Play className="h-4 w-4 fill-current" />
                         </span>
                       </span>
@@ -339,10 +339,10 @@ export const VideoPlayerModal: React.FC<VideoPlayerModalProps> = ({
                       )}
                     </div>
                     <div className="p-2.5">
-                      <div className="text-[11px] font-semibold text-[#64748B] dark:text-[#FACC15]">
+                      <div className="text-[11px] font-semibold text-[var(--light-muted)] dark:text-[var(--yellow)]">
                         {rel.category}
                       </div>
-                      <div className="mt-0.5 line-clamp-2 text-xs font-bold text-[#102544] dark:text-white">
+                      <div className="mt-0.5 line-clamp-2 text-xs font-bold text-[var(--navy)] dark:text-white">
                         {rel.title}
                       </div>
                     </div>

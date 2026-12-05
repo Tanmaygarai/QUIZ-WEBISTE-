@@ -235,6 +235,9 @@ export const DEFAULT_PDF_BRANDING: PdfBrandingConfig = {
   watermarkLogoDataUrl: '',
 };
 
+export type { SiteThemeConfig, SiteThemePreset } from '../utils/themeEngine';
+export { DEFAULT_SITE_THEME, SITE_THEME_PRESETS } from '../utils/themeEngine';
+
 export const DEFAULT_SITE_COMMUNITY: SiteCommunityConfig = {
   id: 'main',
   youtubeUrl: 'https://www.youtube.com/@learnwithtg',

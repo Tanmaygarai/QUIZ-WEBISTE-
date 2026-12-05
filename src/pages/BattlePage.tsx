@@ -722,7 +722,7 @@ export const BattlePage: React.FC = () => {
   if (!authReady) {
     return (
       <div className="mx-auto max-w-[1280px] px-4 py-12 sm:px-6 lg:px-8">
-        <div className="flex items-center justify-center rounded-2xl border border-[#E2E8F0] bg-white p-10 text-sm font-semibold text-[#102544] dark:border-[#24385C] dark:bg-[#122443] dark:text-[#FACC15]">
+        <div className="flex items-center justify-center rounded-2xl border border-[var(--light-line)] bg-white p-10 text-sm font-semibold text-[var(--navy)] dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)] dark:text-[var(--yellow)]">
           Loading Live Quiz Battle arena…
         </div>
       </div>
@@ -733,12 +733,12 @@ export const BattlePage: React.FC = () => {
   if (!isFirebaseConfigured || !db) {
     return (
       <div className="mx-auto max-w-3xl px-4 py-10 sm:px-6">
-        <div className="rounded-2xl border border-[#E2E8F0] bg-white p-6 text-center dark:border-[#24385C] dark:bg-[#122443]">
-          <Swords className="mx-auto h-10 w-10 text-[#102544] dark:text-[#FACC15]" />
-          <h1 className="mt-3 font-display text-2xl font-extrabold text-[#102544] dark:text-white">
+        <div className="rounded-2xl border border-[var(--light-line)] bg-white p-6 text-center dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)]">
+          <Swords className="mx-auto h-10 w-10 text-[var(--navy)] dark:text-[var(--yellow)]" />
+          <h1 className="mt-3 font-display text-2xl font-extrabold text-[var(--navy)] dark:text-white">
             Live Quiz Battle Room
           </h1>
-          <p className="mt-2 text-sm text-[#64748B] dark:text-[#9FB0C8]">
+          <p className="mt-2 text-sm text-[var(--light-muted)] dark:text-[var(--dark-muted)]">
             Real-time multiplayer sync requires Firebase configuration.
           </p>
         </div>
@@ -751,9 +751,9 @@ export const BattlePage: React.FC = () => {
     const redirectTarget = activeRoomCode ? `/battle/${activeRoomCode}` : '/battle';
     return (
       <div className="mx-auto max-w-2xl px-4 py-10 sm:px-6">
-        <div className="overflow-hidden rounded-2xl border border-[#1B3A6B] bg-white shadow-sm dark:border-[#24385C] dark:bg-[#122443]">
-          <div className="bg-[#102544] p-6 text-white sm:p-8">
-            <div className="inline-flex items-center gap-2 rounded-xl bg-[#16294B] px-3 py-1.5 text-xs font-bold text-[#FACC15]">
+        <div className="overflow-hidden rounded-2xl border border-[var(--navy-soft)] bg-white shadow-sm dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)]">
+          <div className="bg-[var(--navy)] p-6 text-white sm:p-8">
+            <div className="inline-flex items-center gap-2 rounded-xl bg-[var(--dark-soft)] px-3 py-1.5 text-xs font-bold text-[var(--yellow)]">
               <Swords className="h-4 w-4" />
               <span>1v1 &amp; Group Live Quiz Battle</span>
             </div>
@@ -762,17 +762,17 @@ export const BattlePage: React.FC = () => {
                 ? `Sign in to Join Battle Room ${activeRoomCode}`
                 : 'Sign in to Host or Join Live Quiz Battles'}
             </h1>
-            <p className="mt-2 text-sm text-[#CBD5E1]">
+            <p className="mt-2 text-sm text-[var(--hero-muted)]">
               Compete head-to-head with friends on a synchronized 10-question quiz with live score updates.
             </p>
           </div>
           <div className="space-y-4 p-6 sm:p-8">
             {activeRoomCode && (
-              <div className="rounded-xl border border-[#E2E8F0] bg-[#F4F7FC] p-4 dark:border-[#24385C] dark:bg-[#0B1730]">
-                <div className="text-xs font-semibold text-[#64748B] dark:text-[#9FB0C8]">
+              <div className="rounded-xl border border-[var(--light-line)] bg-[var(--light-bg)] p-4 dark:border-[var(--dark-line)] dark:bg-[var(--dark-bg)]">
+                <div className="text-xs font-semibold text-[var(--light-muted)] dark:text-[var(--dark-muted)]">
                   Invited Room Code
                 </div>
-                <div className="mt-1 font-mono-num text-2xl font-extrabold tracking-widest text-[#102544] dark:text-[#FACC15]">
+                <div className="mt-1 font-mono-num text-2xl font-extrabold tracking-widest text-[var(--navy)] dark:text-[var(--yellow)]">
                   {activeRoomCode}
                 </div>
               </div>
@@ -780,14 +780,14 @@ export const BattlePage: React.FC = () => {
             <div className="flex flex-wrap gap-3">
               <Link
                 to={`/account?redirect=${encodeURIComponent(redirectTarget)}`}
-                className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-[#FACC15] px-6 text-sm font-bold text-[#102544] transition-colors hover:bg-[#EAB308]"
+                className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-[var(--yellow)] px-6 text-sm font-bold text-[var(--accent-ink)] transition-colors hover:bg-[var(--yellow-hover)]"
               >
                 <LogIn className="h-4 w-4" />
                 <span>Sign In / Create Free Account</span>
               </Link>
               <Link
                 to="/tests"
-                className="inline-flex h-11 items-center justify-center rounded-xl border border-[#E2E8F0] bg-white px-5 text-sm font-semibold text-[#102544] hover:bg-[#EDF2FA] dark:border-[#24385C] dark:bg-[#0B1730] dark:text-white"
+                className="inline-flex h-11 items-center justify-center rounded-xl border border-[var(--light-line)] bg-white px-5 text-sm font-semibold text-[var(--navy)] hover:bg-[var(--light-soft)] dark:border-[var(--dark-line)] dark:bg-[var(--dark-bg)] dark:text-white"
               >
                 Solo Mock Tests
               </Link>
@@ -803,17 +803,17 @@ export const BattlePage: React.FC = () => {
     return (
       <div className="mx-auto max-w-[1280px] px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
         {/* Hero Header */}
-        <div className="rounded-2xl border border-[#1B3A6B] bg-[#102544] p-6 text-white shadow-sm sm:p-8">
+        <div className="rounded-2xl border border-[var(--navy-soft)] bg-[var(--navy)] p-6 text-white shadow-sm sm:p-8">
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div>
-              <div className="inline-flex items-center gap-2 rounded-xl border border-[#24385C] bg-[#16294B] px-3 py-1 text-xs font-bold text-[#FACC15]">
+              <div className="inline-flex items-center gap-2 rounded-xl border border-[var(--dark-line)] bg-[var(--dark-soft)] px-3 py-1 text-xs font-bold text-[var(--yellow)]">
                 <Swords className="h-3.5 w-3.5" />
                 <span>Real-Time Multiplayer Arena</span>
               </div>
               <h1 className="mt-2.5 font-display text-2xl font-extrabold tracking-tight sm:text-3xl">
                 1v1 &amp; Group Live Quiz Battle Room
               </h1>
-              <p className="mt-1.5 max-w-2xl text-sm text-[#CBD5E1]">
+              <p className="mt-1.5 max-w-2xl text-sm text-[var(--hero-muted)]">
                 Create a private battle room, share the 6-character Room Code with friends, and race through live MCQs with instant scoreboard updates.
               </p>
             </div>
@@ -828,7 +828,7 @@ export const BattlePage: React.FC = () => {
         </div>
 
         {rulesPending && (
-          <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#FACC15]/60 bg-[#FEF9C3]/80 p-4 text-sm text-[#102544] dark:border-[#FACC15]/40 dark:bg-[#16294B] dark:text-[#FACC15]">
+          <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--yellow)]/60 bg-[#FEF9C3]/80 p-4 text-sm text-[var(--navy)] dark:border-[var(--yellow)]/40 dark:bg-[var(--dark-soft)] dark:text-[var(--yellow)]">
             <div className="flex items-start gap-3">
               <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0" />
               <div>
@@ -841,7 +841,7 @@ export const BattlePage: React.FC = () => {
             <button
               type="button"
               onClick={() => setRulesRetryTick((n) => n + 1)}
-              className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-xl bg-[#102544] px-3.5 text-xs font-bold text-white transition-colors hover:bg-[#1B3A6B] dark:bg-[#FACC15] dark:text-[#102544]"
+              className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-xl bg-[var(--navy)] px-3.5 text-xs font-bold text-white transition-colors hover:bg-[var(--navy-soft)] dark:bg-[var(--yellow)] dark:text-[var(--accent-ink)]"
             >
               <RefreshCw className="h-3.5 w-3.5" />
               <span>Retry</span>
@@ -860,17 +860,17 @@ export const BattlePage: React.FC = () => {
           {/* Host / Create Battle Room */}
           <form
             onSubmit={handleCreateRoom}
-            className="rounded-2xl border border-[#E2E8F0] bg-white p-5 shadow-xs sm:p-6 lg:col-span-7 dark:border-[#24385C] dark:bg-[#122443]"
+            className="rounded-2xl border border-[var(--light-line)] bg-white p-5 shadow-xs sm:p-6 lg:col-span-7 dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)]"
           >
             <div className="flex items-center gap-2.5">
-              <div className="grid h-10 w-10 place-items-center rounded-xl bg-[#102544] text-[#FACC15]">
+              <div className="grid h-10 w-10 place-items-center rounded-xl bg-[var(--navy)] text-[var(--yellow)]">
                 <Plus className="h-5 w-5" />
               </div>
               <div>
-                <h2 className="font-display text-xl font-extrabold text-[#102544] dark:text-white">
+                <h2 className="font-display text-xl font-extrabold text-[var(--navy)] dark:text-white">
                   Host a Live Battle Room
                 </h2>
-                <p className="text-xs text-[#64748B] dark:text-[#9FB0C8]">
+                <p className="text-xs text-[var(--light-muted)] dark:text-[var(--dark-muted)]">
                   Generate a shareable room code for 1v1 or group competition
                 </p>
               </div>
@@ -878,7 +878,7 @@ export const BattlePage: React.FC = () => {
 
             <div className="mt-5 space-y-4">
               <div>
-                <label className="mb-1.5 block text-xs font-bold text-[#102544] dark:text-[#CBD5E1]">
+                <label className="mb-1.5 block text-xs font-bold text-[var(--navy)] dark:text-[var(--hero-muted)]">
                   Battle Title
                 </label>
                 <input
@@ -887,13 +887,13 @@ export const BattlePage: React.FC = () => {
                   value={roomTitle}
                   onChange={(e) => setRoomTitle(e.target.value)}
                   placeholder="e.g. SSC CGL Evening Duel"
-                  className="h-11 w-full rounded-xl border border-[#E2E8F0] bg-[#F4F7FC] px-3.5 text-sm font-medium text-[#172033] outline-hidden focus:border-[#102544] dark:border-[#24385C] dark:bg-[#0B1730] dark:text-white dark:focus:border-[#FACC15]"
+                  className="h-11 w-full rounded-xl border border-[var(--light-line)] bg-[var(--light-bg)] px-3.5 text-sm font-medium text-[var(--light-text)] outline-hidden focus:border-[var(--navy)] dark:border-[var(--dark-line)] dark:bg-[var(--dark-bg)] dark:text-white dark:focus:border-[var(--yellow)]"
                 />
               </div>
 
               {/* Mode Selector */}
               <div>
-                <label className="mb-1.5 block text-xs font-bold text-[#102544] dark:text-[#CBD5E1]">
+                <label className="mb-1.5 block text-xs font-bold text-[var(--navy)] dark:text-[var(--hero-muted)]">
                   Battle Format
                 </label>
                 <div className="grid grid-cols-2 gap-3">
@@ -902,14 +902,14 @@ export const BattlePage: React.FC = () => {
                     onClick={() => setMode('1v1')}
                     className={`flex min-h-[56px] items-center gap-3 rounded-xl border-2 px-3.5 py-2.5 text-left transition-colors ${
                       mode === '1v1'
-                        ? 'border-[#102544] bg-[#EDF2FA] dark:border-[#FACC15] dark:bg-[#16294B]'
-                        : 'border-[#E2E8F0] bg-white hover:bg-[#F4F7FC] dark:border-[#24385C] dark:bg-[#0B1730]'
+                        ? 'border-[var(--navy)] bg-[var(--light-soft)] dark:border-[var(--yellow)] dark:bg-[var(--dark-soft)]'
+                        : 'border-[var(--light-line)] bg-white hover:bg-[var(--light-bg)] dark:border-[var(--dark-line)] dark:bg-[var(--dark-bg)]'
                     }`}
                   >
-                    <Swords className="h-5 w-5 shrink-0 text-[#102544] dark:text-[#FACC15]" />
+                    <Swords className="h-5 w-5 shrink-0 text-[var(--navy)] dark:text-[var(--yellow)]" />
                     <div>
-                      <div className="text-sm font-bold text-[#102544] dark:text-white">1v1 Duel</div>
-                      <div className="text-[11px] text-[#64748B] dark:text-[#9FB0C8]">2 Players</div>
+                      <div className="text-sm font-bold text-[var(--navy)] dark:text-white">1v1 Duel</div>
+                      <div className="text-[11px] text-[var(--light-muted)] dark:text-[var(--dark-muted)]">2 Players</div>
                     </div>
                   </button>
                   <button
@@ -917,14 +917,14 @@ export const BattlePage: React.FC = () => {
                     onClick={() => setMode('group')}
                     className={`flex min-h-[56px] items-center gap-3 rounded-xl border-2 px-3.5 py-2.5 text-left transition-colors ${
                       mode === 'group'
-                        ? 'border-[#102544] bg-[#EDF2FA] dark:border-[#FACC15] dark:bg-[#16294B]'
-                        : 'border-[#E2E8F0] bg-white hover:bg-[#F4F7FC] dark:border-[#24385C] dark:bg-[#0B1730]'
+                        ? 'border-[var(--navy)] bg-[var(--light-soft)] dark:border-[var(--yellow)] dark:bg-[var(--dark-soft)]'
+                        : 'border-[var(--light-line)] bg-white hover:bg-[var(--light-bg)] dark:border-[var(--dark-line)] dark:bg-[var(--dark-bg)]'
                     }`}
                   >
-                    <Users className="h-5 w-5 shrink-0 text-[#102544] dark:text-[#FACC15]" />
+                    <Users className="h-5 w-5 shrink-0 text-[var(--navy)] dark:text-[var(--yellow)]" />
                     <div>
-                      <div className="text-sm font-bold text-[#102544] dark:text-white">Group Room</div>
-                      <div className="text-[11px] text-[#64748B] dark:text-[#9FB0C8]">Up to 10 Players</div>
+                      <div className="text-sm font-bold text-[var(--navy)] dark:text-white">Group Room</div>
+                      <div className="text-[11px] text-[var(--light-muted)] dark:text-[var(--dark-muted)]">Up to 10 Players</div>
                     </div>
                   </button>
                 </div>
@@ -932,13 +932,13 @@ export const BattlePage: React.FC = () => {
 
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div>
-                  <label className="mb-1.5 block text-xs font-bold text-[#102544] dark:text-[#CBD5E1]">
+                  <label className="mb-1.5 block text-xs font-bold text-[var(--navy)] dark:text-[var(--hero-muted)]">
                     Subject Focus
                   </label>
                   <select
                     value={subjectKey}
                     onChange={(e) => setSubjectKey(e.target.value as BattleSubject)}
-                    className="h-11 w-full rounded-xl border border-[#E2E8F0] bg-[#F4F7FC] px-3 text-sm font-medium text-[#172033] dark:border-[#24385C] dark:bg-[#0B1730] dark:text-white"
+                    className="h-11 w-full rounded-xl border border-[var(--light-line)] bg-[var(--light-bg)] px-3 text-sm font-medium text-[var(--light-text)] dark:border-[var(--dark-line)] dark:bg-[var(--dark-bg)] dark:text-white"
                   >
                     <option value="all">All Subjects (GK + Computer)</option>
                     <option value="gk">General Knowledge</option>
@@ -947,13 +947,13 @@ export const BattlePage: React.FC = () => {
                 </div>
 
                 <div>
-                  <label className="mb-1.5 block text-xs font-bold text-[#102544] dark:text-[#CBD5E1]">
+                  <label className="mb-1.5 block text-xs font-bold text-[var(--navy)] dark:text-[var(--hero-muted)]">
                     Question Language
                   </label>
                   <select
                     value={langFilter}
                     onChange={(e) => setLangFilter(e.target.value as BattleLang)}
-                    className="h-11 w-full rounded-xl border border-[#E2E8F0] bg-[#F4F7FC] px-3 text-sm font-medium text-[#172033] dark:border-[#24385C] dark:bg-[#0B1730] dark:text-white"
+                    className="h-11 w-full rounded-xl border border-[var(--light-line)] bg-[var(--light-bg)] px-3 text-sm font-medium text-[var(--light-text)] dark:border-[var(--dark-line)] dark:bg-[var(--dark-bg)] dark:text-white"
                   >
                     <option value="All">All Languages</option>
                     <option value="English">English</option>
@@ -963,13 +963,13 @@ export const BattlePage: React.FC = () => {
                 </div>
 
                 <div>
-                  <label className="mb-1.5 block text-xs font-bold text-[#102544] dark:text-[#CBD5E1]">
+                  <label className="mb-1.5 block text-xs font-bold text-[var(--navy)] dark:text-[var(--hero-muted)]">
                     Questions ({matchingPool.length} available)
                   </label>
                   <select
                     value={questionCount}
                     onChange={(e) => setQuestionCount(Number(e.target.value))}
-                    className="h-11 w-full rounded-xl border border-[#E2E8F0] bg-[#F4F7FC] px-3 text-sm font-medium text-[#172033] dark:border-[#24385C] dark:bg-[#0B1730] dark:text-white"
+                    className="h-11 w-full rounded-xl border border-[var(--light-line)] bg-[var(--light-bg)] px-3 text-sm font-medium text-[var(--light-text)] dark:border-[var(--dark-line)] dark:bg-[var(--dark-bg)] dark:text-white"
                   >
                     <option value={5}>5 Questions (Quick)</option>
                     <option value={10}>10 Questions (Standard Battle)</option>
@@ -978,13 +978,13 @@ export const BattlePage: React.FC = () => {
                 </div>
 
                 <div>
-                  <label className="mb-1.5 block text-xs font-bold text-[#102544] dark:text-[#CBD5E1]">
+                  <label className="mb-1.5 block text-xs font-bold text-[var(--navy)] dark:text-[var(--hero-muted)]">
                     Timer per Question
                   </label>
                   <select
                     value={secondsPerQ}
                     onChange={(e) => setSecondsPerQ(Number(e.target.value))}
-                    className="h-11 w-full rounded-xl border border-[#E2E8F0] bg-[#F4F7FC] px-3 text-sm font-medium text-[#172033] dark:border-[#24385C] dark:bg-[#0B1730] dark:text-white"
+                    className="h-11 w-full rounded-xl border border-[var(--light-line)] bg-[var(--light-bg)] px-3 text-sm font-medium text-[var(--light-text)] dark:border-[var(--dark-line)] dark:bg-[var(--dark-bg)] dark:text-white"
                   >
                     <option value={15}>15 seconds (Blitz)</option>
                     <option value={20}>20 seconds (Standard)</option>
@@ -993,15 +993,15 @@ export const BattlePage: React.FC = () => {
                 </div>
               </div>
 
-              <div className="rounded-xl border border-[#E2E8F0] bg-[#F4F7FC] px-3.5 py-2.5 text-xs text-[#64748B] dark:border-[#24385C] dark:bg-[#0B1730] dark:text-[#9FB0C8]">
-                Scoring: <strong className="text-[#102544] dark:text-[#FACC15]">+10 pts</strong> per correct answer + up to{' '}
-                <strong className="text-[#102544] dark:text-[#FACC15]">+5 speed bonus pts</strong> for fast replies.
+              <div className="rounded-xl border border-[var(--light-line)] bg-[var(--light-bg)] px-3.5 py-2.5 text-xs text-[var(--light-muted)] dark:border-[var(--dark-line)] dark:bg-[var(--dark-bg)] dark:text-[var(--dark-muted)]">
+                Scoring: <strong className="text-[var(--navy)] dark:text-[var(--yellow)]">+10 pts</strong> per correct answer + up to{' '}
+                <strong className="text-[var(--navy)] dark:text-[var(--yellow)]">+5 speed bonus pts</strong> for fast replies.
               </div>
 
               <button
                 type="submit"
                 disabled={creatingRoom || matchingPool.length === 0}
-                className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#FACC15] px-6 text-sm font-extrabold text-[#102544] shadow-xs transition-colors hover:bg-[#EAB308] disabled:cursor-not-allowed disabled:opacity-50"
+                className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-[var(--yellow)] px-6 text-sm font-extrabold text-[var(--accent-ink)] shadow-xs transition-colors hover:bg-[var(--yellow-hover)] disabled:cursor-not-allowed disabled:opacity-50"
               >
                 <Swords className="h-4 w-4" />
                 <span>{creatingRoom ? 'Creating Battle Room…' : 'Create Room & Get Room Code'}</span>
@@ -1013,17 +1013,17 @@ export const BattlePage: React.FC = () => {
           <div className="space-y-6 lg:col-span-5">
             <form
               onSubmit={handleJoinByCode}
-              className="rounded-2xl border border-[#E2E8F0] bg-white p-5 shadow-xs sm:p-6 dark:border-[#24385C] dark:bg-[#122443]"
+              className="rounded-2xl border border-[var(--light-line)] bg-white p-5 shadow-xs sm:p-6 dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)]"
             >
               <div className="flex items-center gap-2.5">
-                <div className="grid h-10 w-10 place-items-center rounded-xl bg-[#FACC15] text-[#102544]">
+                <div className="grid h-10 w-10 place-items-center rounded-xl bg-[var(--yellow)] text-[var(--accent-ink)]">
                   <Flame className="h-5 w-5" />
                 </div>
                 <div>
-                  <h2 className="font-display text-xl font-extrabold text-[#102544] dark:text-white">
+                  <h2 className="font-display text-xl font-extrabold text-[var(--navy)] dark:text-white">
                     Join With Room Code
                   </h2>
-                  <p className="text-xs text-[#64748B] dark:text-[#9FB0C8]">
+                  <p className="text-xs text-[var(--light-muted)] dark:text-[var(--dark-muted)]">
                     Enter the 6-character code shared by your friend
                   </p>
                 </div>
@@ -1039,12 +1039,12 @@ export const BattlePage: React.FC = () => {
                   }
                   placeholder="ENTER CODE (E.G. TG7K2M)"
                   aria-label="6-character Room Code"
-                  className="h-13 w-full rounded-xl border-2 border-[#E2E8F0] bg-[#F4F7FC] px-4 text-center font-mono-num text-xl font-extrabold tracking-[0.25em] text-[#102544] uppercase outline-hidden focus:border-[#102544] dark:border-[#24385C] dark:bg-[#0B1730] dark:text-[#FACC15] dark:focus:border-[#FACC15]"
+                  className="h-13 w-full rounded-xl border-2 border-[var(--light-line)] bg-[var(--light-bg)] px-4 text-center font-mono-num text-xl font-extrabold tracking-[0.25em] text-[var(--navy)] uppercase outline-hidden focus:border-[var(--navy)] dark:border-[var(--dark-line)] dark:bg-[var(--dark-bg)] dark:text-[var(--yellow)] dark:focus:border-[var(--yellow)]"
                 />
                 <button
                   type="submit"
                   disabled={joiningRoom || joinCodeInput.trim().length !== 6}
-                  className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#102544] px-5 text-sm font-bold text-white transition-colors hover:bg-[#1B3A6B] disabled:opacity-50 dark:bg-[#FACC15] dark:text-[#102544] dark:hover:bg-[#EAB308]"
+                  className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-[var(--navy)] px-5 text-sm font-bold text-white transition-colors hover:bg-[var(--navy-soft)] disabled:opacity-50 dark:bg-[var(--yellow)] dark:text-[var(--accent-ink)] dark:hover:bg-[var(--yellow-hover)]"
                 >
                   <Play className="h-4 w-4" />
                   <span>{joiningRoom ? 'Checking Room…' : 'Join Battle Room'}</span>
@@ -1054,8 +1054,8 @@ export const BattlePage: React.FC = () => {
 
             {/* Recent Active / Waiting Rooms Hosted by Current User */}
             {recentHostedRooms.length > 0 && (
-              <div className="rounded-2xl border border-[#E2E8F0] bg-white p-5 shadow-xs dark:border-[#24385C] dark:bg-[#122443]">
-                <h3 className="font-display text-base font-extrabold text-[#102544] dark:text-white">
+              <div className="rounded-2xl border border-[var(--light-line)] bg-white p-5 shadow-xs dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)]">
+                <h3 className="font-display text-base font-extrabold text-[var(--navy)] dark:text-white">
                   Your Active Rooms
                 </h3>
                 <div className="mt-3 space-y-2.5">
@@ -1063,18 +1063,18 @@ export const BattlePage: React.FC = () => {
                     <Link
                       key={r.code}
                       to={`/battle/${r.code}`}
-                      className="flex min-h-[52px] items-center justify-between gap-3 rounded-xl border border-[#E2E8F0] bg-[#F4F7FC] px-3.5 py-2.5 transition-colors hover:border-[#102544] dark:border-[#24385C] dark:bg-[#0B1730] dark:hover:border-[#FACC15]"
+                      className="flex min-h-[52px] items-center justify-between gap-3 rounded-xl border border-[var(--light-line)] bg-[var(--light-bg)] px-3.5 py-2.5 transition-colors hover:border-[var(--navy)] dark:border-[var(--dark-line)] dark:bg-[var(--dark-bg)] dark:hover:border-[var(--yellow)]"
                     >
                       <div className="min-w-0">
-                        <div className="truncate text-sm font-bold text-[#102544] dark:text-white">
+                        <div className="truncate text-sm font-bold text-[var(--navy)] dark:text-white">
                           {r.title}
                         </div>
-                        <div className="text-xs text-[#64748B] dark:text-[#9FB0C8]">
+                        <div className="text-xs text-[var(--light-muted)] dark:text-[var(--dark-muted)]">
                           Code: <strong className="font-mono-num">{r.code}</strong> · {r.questionCount} Qs ·{' '}
                           {r.status === 'waiting' ? 'Waiting Lobby' : 'Live Now'}
                         </div>
                       </div>
-                      <span className="shrink-0 rounded-lg bg-[#FACC15] px-3 py-1 text-xs font-bold text-[#102544]">
+                      <span className="shrink-0 rounded-lg bg-[var(--yellow)] px-3 py-1 text-xs font-bold text-[var(--accent-ink)]">
                         Open
                       </span>
                     </Link>
@@ -1084,11 +1084,11 @@ export const BattlePage: React.FC = () => {
             )}
 
             {/* How It Works Guide */}
-            <div className="rounded-2xl border border-[#E2E8F0] bg-white p-5 shadow-xs dark:border-[#24385C] dark:bg-[#122443]">
-              <h3 className="font-display text-base font-extrabold text-[#102544] dark:text-white">
+            <div className="rounded-2xl border border-[var(--light-line)] bg-white p-5 shadow-xs dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)]">
+              <h3 className="font-display text-base font-extrabold text-[var(--navy)] dark:text-white">
                 How Live Battle Works
               </h3>
-              <ol className="mt-3 space-y-2 text-xs text-[#64748B] sm:text-sm dark:text-[#9FB0C8]">
+              <ol className="mt-3 space-y-2 text-xs text-[var(--light-muted)] sm:text-sm dark:text-[var(--dark-muted)]">
                 <li>1. Host creates a 1v1 or Group room and shares the 6-character code or link.</li>
                 <li>2. Friends join the waiting room from any phone or computer.</li>
                 <li>3. Host starts the live quiz — everyone answers the same questions simultaneously.</li>
@@ -1105,7 +1105,7 @@ export const BattlePage: React.FC = () => {
   if (roomLoading && !room) {
     return (
       <div className="mx-auto max-w-3xl px-4 py-12 sm:px-6">
-        <div className="flex items-center justify-center gap-3 rounded-2xl border border-[#E2E8F0] bg-white p-8 text-sm font-bold text-[#102544] dark:border-[#24385C] dark:bg-[#122443] dark:text-[#FACC15]">
+        <div className="flex items-center justify-center gap-3 rounded-2xl border border-[var(--light-line)] bg-white p-8 text-sm font-bold text-[var(--navy)] dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)] dark:text-[var(--yellow)]">
           <RefreshCw className="h-4 w-4 animate-spin" />
           <span>Connecting to Battle Room {activeRoomCode}…</span>
         </div>
@@ -1116,18 +1116,18 @@ export const BattlePage: React.FC = () => {
   if (roomError || !room) {
     return (
       <div className="mx-auto max-w-2xl px-4 py-12 sm:px-6">
-        <div className="rounded-2xl border border-[#E2E8F0] bg-white p-6 text-center shadow-xs sm:p-8 dark:border-[#24385C] dark:bg-[#122443]">
+        <div className="rounded-2xl border border-[var(--light-line)] bg-white p-6 text-center shadow-xs sm:p-8 dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)]">
           <AlertTriangle className="mx-auto h-10 w-10 text-[#E5484D]" />
-          <h1 className="mt-3 font-display text-xl font-extrabold text-[#102544] dark:text-white">
+          <h1 className="mt-3 font-display text-xl font-extrabold text-[var(--navy)] dark:text-white">
             Cannot Open Battle Room
           </h1>
-          <p className="mt-2 text-sm text-[#64748B] dark:text-[#9FB0C8]">
+          <p className="mt-2 text-sm text-[var(--light-muted)] dark:text-[var(--dark-muted)]">
             {roomError || 'This room no longer exists.'}
           </p>
           <button
             type="button"
             onClick={() => navigate('/battle')}
-            className="mt-5 inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-[#FACC15] px-5 text-sm font-bold text-[#102544] hover:bg-[#EAB308]"
+            className="mt-5 inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-[var(--yellow)] px-5 text-sm font-bold text-[var(--accent-ink)] hover:bg-[var(--yellow-hover)]"
           >
             <ArrowLeft className="h-4 w-4" />
             <span>Back to Battle Lobby</span>
@@ -1141,14 +1141,14 @@ export const BattlePage: React.FC = () => {
   if (!myPlayer && (room.status !== 'waiting' || players.length >= room.maxPlayers)) {
     return (
       <div className="mx-auto max-w-2xl px-4 py-12 sm:px-6">
-        <div className="rounded-2xl border border-[#E2E8F0] bg-white p-6 text-center shadow-xs sm:p-8 dark:border-[#24385C] dark:bg-[#122443]">
-          <Swords className="mx-auto h-10 w-10 text-[#102544] dark:text-[#FACC15]" />
-          <h1 className="mt-3 font-display text-xl font-extrabold text-[#102544] dark:text-white">
+        <div className="rounded-2xl border border-[var(--light-line)] bg-white p-6 text-center shadow-xs sm:p-8 dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)]">
+          <Swords className="mx-auto h-10 w-10 text-[var(--navy)] dark:text-[var(--yellow)]" />
+          <h1 className="mt-3 font-display text-xl font-extrabold text-[var(--navy)] dark:text-white">
             {room.status !== 'waiting'
               ? 'This Battle Has Already Started'
               : 'This Battle Room Is Full'}
           </h1>
-          <p className="mt-2 text-sm text-[#64748B] dark:text-[#9FB0C8]">
+          <p className="mt-2 text-sm text-[var(--light-muted)] dark:text-[var(--dark-muted)]">
             Room <strong>{room.code}</strong> ({room.title}) is{' '}
             {room.status === 'waiting'
               ? `already at ${room.maxPlayers}/${room.maxPlayers} players.`
@@ -1157,7 +1157,7 @@ export const BattlePage: React.FC = () => {
           <button
             type="button"
             onClick={() => navigate('/battle')}
-            className="mt-5 inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-[#FACC15] px-5 text-sm font-bold text-[#102544] hover:bg-[#EAB308]"
+            className="mt-5 inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-[var(--yellow)] px-5 text-sm font-bold text-[var(--accent-ink)] hover:bg-[var(--yellow-hover)]"
           >
             <ArrowLeft className="h-4 w-4" />
             <span>Create or Join Another Room</span>
@@ -1174,16 +1174,16 @@ export const BattlePage: React.FC = () => {
     const canStart = players.length >= 2;
     return (
       <div className="mx-auto max-w-4xl px-4 py-6 sm:px-6 sm:py-8">
-        <div className="overflow-hidden rounded-2xl border border-[#1B3A6B] bg-[#102544] p-6 text-white shadow-sm sm:p-8">
+        <div className="overflow-hidden rounded-2xl border border-[var(--navy-soft)] bg-[var(--navy)] p-6 text-white shadow-sm sm:p-8">
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div>
-              <div className="text-xs font-bold text-[#FACC15]">
+              <div className="text-xs font-bold text-[var(--yellow)]">
                 {room.mode === '1v1' ? '1v1 Duel Room' : 'Group Battle Room'} · Waiting Lobby
               </div>
               <h1 className="mt-1 font-display text-2xl font-extrabold sm:text-3xl">
                 {room.title}
               </h1>
-              <p className="mt-1 text-xs text-[#CBD5E1] sm:text-sm">
+              <p className="mt-1 text-xs text-[var(--hero-muted)] sm:text-sm">
                 Host: <strong>{room.hostName}</strong> · {room.questionCount} Questions ·{' '}
                 {room.secondsPerQuestion}s per question
               </p>
@@ -1200,12 +1200,12 @@ export const BattlePage: React.FC = () => {
           </div>
 
           {/* Shareable Room Code Card */}
-          <div className="mt-6 flex flex-col justify-between gap-4 rounded-2xl border border-[#24385C] bg-[#0B1730] p-4 sm:flex-row sm:items-center sm:p-5">
+          <div className="mt-6 flex flex-col justify-between gap-4 rounded-2xl border border-[var(--dark-line)] bg-[var(--dark-bg)] p-4 sm:flex-row sm:items-center sm:p-5">
             <div>
-              <div className="text-[11px] font-bold uppercase tracking-wider text-[#9FB0C8]">
+              <div className="text-[11px] font-bold uppercase tracking-wider text-[var(--dark-muted)]">
                 Share Room Code With Friends
               </div>
-              <div className="mt-1 font-mono-num text-3xl font-extrabold tracking-[0.28em] text-[#FACC15] sm:text-4xl">
+              <div className="mt-1 font-mono-num text-3xl font-extrabold tracking-[0.28em] text-[var(--yellow)] sm:text-4xl">
                 {room.code}
               </div>
             </div>
@@ -1214,7 +1214,7 @@ export const BattlePage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => void handleCopy('code')}
-                className="inline-flex h-11 items-center gap-2 rounded-xl border border-[#24385C] bg-[#16294B] px-4 text-xs font-bold text-white hover:bg-[#1B3A6B] sm:text-sm"
+                className="inline-flex h-11 items-center gap-2 rounded-xl border border-[var(--dark-line)] bg-[var(--dark-soft)] px-4 text-xs font-bold text-white hover:bg-[var(--navy-soft)] sm:text-sm"
               >
                 {copiedType === 'code' ? <Check className="h-4 w-4 text-[#16A36A]" /> : <Copy className="h-4 w-4" />}
                 <span>{copiedType === 'code' ? 'Code Copied' : 'Copy Code'}</span>
@@ -1222,7 +1222,7 @@ export const BattlePage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => void handleCopy('link')}
-                className="inline-flex h-11 items-center gap-2 rounded-xl bg-[#FACC15] px-4 text-xs font-bold text-[#102544] hover:bg-[#EAB308] sm:text-sm"
+                className="inline-flex h-11 items-center gap-2 rounded-xl bg-[var(--yellow)] px-4 text-xs font-bold text-[var(--accent-ink)] hover:bg-[var(--yellow-hover)] sm:text-sm"
               >
                 {copiedType === 'link' ? <Check className="h-4 w-4" /> : <Share2 className="h-4 w-4" />}
                 <span>{copiedType === 'link' ? 'Link Copied' : 'Copy Invite Link'}</span>
@@ -1232,9 +1232,9 @@ export const BattlePage: React.FC = () => {
         </div>
 
         {/* Live Joined Players List */}
-        <div className="mt-6 rounded-2xl border border-[#E2E8F0] bg-white p-5 shadow-xs sm:p-6 dark:border-[#24385C] dark:bg-[#122443]">
-          <div className="flex items-center justify-between gap-2 border-b border-[#E2E8F0] pb-3.5 dark:border-[#24385C]">
-            <h2 className="font-display text-lg font-extrabold text-[#102544] dark:text-white">
+        <div className="mt-6 rounded-2xl border border-[var(--light-line)] bg-white p-5 shadow-xs sm:p-6 dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)]">
+          <div className="flex items-center justify-between gap-2 border-b border-[var(--light-line)] pb-3.5 dark:border-[var(--dark-line)]">
+            <h2 className="font-display text-lg font-extrabold text-[var(--navy)] dark:text-white">
               Players Joined ({players.length} / {room.maxPlayers})
             </h2>
             <span className="font-mono-num text-xs font-semibold text-[#16A36A]">
@@ -1246,20 +1246,20 @@ export const BattlePage: React.FC = () => {
             {players.map((p) => (
               <div
                 key={p.uid}
-                className="flex items-center justify-between rounded-xl border border-[#E2E8F0] bg-[#F4F7FC] px-4 py-3 dark:border-[#24385C] dark:bg-[#0B1730]"
+                className="flex items-center justify-between rounded-xl border border-[var(--light-line)] bg-[var(--light-bg)] px-4 py-3 dark:border-[var(--dark-line)] dark:bg-[var(--dark-bg)]"
               >
                 <div className="flex min-w-0 items-center gap-3">
-                  <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[#102544] font-display text-sm font-extrabold text-[#FACC15]">
+                  <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[var(--navy)] font-display text-sm font-extrabold text-[var(--yellow)]">
                     {p.displayName.charAt(0).toUpperCase()}
                   </div>
                   <div className="min-w-0">
-                    <div className="flex items-center gap-1.5 truncate text-sm font-bold text-[#102544] dark:text-white">
+                    <div className="flex items-center gap-1.5 truncate text-sm font-bold text-[var(--navy)] dark:text-white">
                       <span className="truncate">{p.displayName}</span>
                       {p.uid === firebaseUser.uid && (
                         <span className="text-[11px] font-semibold text-[#16A36A]">(You)</span>
                       )}
                     </div>
-                    <div className="text-xs text-[#64748B] dark:text-[#9FB0C8]">
+                    <div className="text-xs text-[var(--light-muted)] dark:text-[var(--dark-muted)]">
                       {p.isHost ? 'Room Host' : 'Challenger'}
                     </div>
                   </div>
@@ -1272,7 +1272,7 @@ export const BattlePage: React.FC = () => {
             ))}
 
             {players.length < room.maxPlayers && (
-              <div className="flex min-h-[66px] items-center justify-center gap-2 rounded-xl border-2 border-dashed border-[#CBD5E1] px-4 py-3 text-xs font-semibold text-[#64748B] dark:border-[#24385C] dark:text-[#9FB0C8]">
+              <div className="flex min-h-[66px] items-center justify-center gap-2 rounded-xl border-2 border-dashed border-[var(--hero-muted)] px-4 py-3 text-xs font-semibold text-[var(--light-muted)] dark:border-[var(--dark-line)] dark:text-[var(--dark-muted)]">
                 <RefreshCw className="h-3.5 w-3.5 animate-spin" />
                 <span>
                   {players.length < 2
@@ -1283,10 +1283,10 @@ export const BattlePage: React.FC = () => {
             )}
           </div>
 
-          <div className="mt-6 border-t border-[#E2E8F0] pt-5 dark:border-[#24385C]">
+          <div className="mt-6 border-t border-[var(--light-line)] pt-5 dark:border-[var(--dark-line)]">
             {isHost ? (
               <div className="flex flex-col items-start justify-between gap-3 sm:flex-row sm:items-center">
-                <p className="text-xs text-[#64748B] sm:text-sm dark:text-[#9FB0C8]">
+                <p className="text-xs text-[var(--light-muted)] sm:text-sm dark:text-[var(--dark-muted)]">
                   {canStart
                     ? `${players.length} players ready! Click Start Live Battle when everyone is in.`
                     : 'Share the Room Code or Invite Link so at least 1 friend joins before starting.'}
@@ -1295,14 +1295,14 @@ export const BattlePage: React.FC = () => {
                   type="button"
                   disabled={!canStart || busyAction}
                   onClick={() => void handleStartBattle()}
-                  className="inline-flex h-12 w-full shrink-0 items-center justify-center gap-2 rounded-xl bg-[#FACC15] px-6 text-sm font-extrabold text-[#102544] shadow-xs transition-colors hover:bg-[#EAB308] disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
+                  className="inline-flex h-12 w-full shrink-0 items-center justify-center gap-2 rounded-xl bg-[var(--yellow)] px-6 text-sm font-extrabold text-[var(--accent-ink)] shadow-xs transition-colors hover:bg-[var(--yellow-hover)] disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
                 >
                   <Play className="h-4 w-4" />
                   <span>{busyAction ? 'Starting…' : 'Start Live Battle'}</span>
                 </button>
               </div>
             ) : (
-              <div className="flex items-center justify-center gap-2 rounded-xl bg-[#F4F7FC] p-3.5 text-sm font-semibold text-[#102544] dark:bg-[#0B1730] dark:text-[#FACC15]">
+              <div className="flex items-center justify-center gap-2 rounded-xl bg-[var(--light-bg)] p-3.5 text-sm font-semibold text-[var(--navy)] dark:bg-[var(--dark-bg)] dark:text-[var(--yellow)]">
                 <Clock className="h-4 w-4 shrink-0" />
                 <span>Waiting for host ({room.hostName}) to start the live quiz…</span>
               </div>
@@ -1321,10 +1321,10 @@ export const BattlePage: React.FC = () => {
 
     return (
       <div className="mx-auto max-w-4xl px-4 py-6 sm:px-6 sm:py-8">
-        <div className="rounded-2xl border border-[#1B3A6B] bg-[#102544] p-6 text-white shadow-sm sm:p-8">
+        <div className="rounded-2xl border border-[var(--navy-soft)] bg-[var(--navy)] p-6 text-white shadow-sm sm:p-8">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <div className="inline-flex items-center gap-1.5 text-xs font-bold text-[#FACC15]">
+              <div className="inline-flex items-center gap-1.5 text-xs font-bold text-[var(--yellow)]">
                 <Trophy className="h-4 w-4" />
                 <span>
                   {stillPlayingCount > 0 && room.status !== 'finished'
@@ -1335,7 +1335,7 @@ export const BattlePage: React.FC = () => {
               <h1 className="mt-1 font-display text-2xl font-extrabold sm:text-3xl">
                 {room.title}
               </h1>
-              <p className="mt-1 text-xs text-[#CBD5E1] sm:text-sm">
+              <p className="mt-1 text-xs text-[var(--hero-muted)] sm:text-sm">
                 Room <strong className="font-mono-num">{room.code}</strong> · {totalQ} Questions
               </p>
             </div>
@@ -1345,7 +1345,7 @@ export const BattlePage: React.FC = () => {
                   type="button"
                   disabled={busyAction}
                   onClick={() => void handleFinishRoomNow()}
-                  className="h-10 rounded-xl border border-[#FACC15]/50 bg-[#16294B] px-4 text-xs font-bold text-[#FACC15] hover:bg-[#1B3A6B]"
+                  className="h-10 rounded-xl border border-[var(--yellow)]/50 bg-[var(--dark-soft)] px-4 text-xs font-bold text-[var(--yellow)] hover:bg-[var(--navy-soft)]"
                 >
                   Finalize Standings
                 </button>
@@ -1353,7 +1353,7 @@ export const BattlePage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => navigate('/battle')}
-                className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-[#FACC15] px-4 text-xs font-extrabold text-[#102544] hover:bg-[#EAB308] sm:text-sm"
+                className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-[var(--yellow)] px-4 text-xs font-extrabold text-[var(--accent-ink)] hover:bg-[var(--yellow-hover)] sm:text-sm"
               >
                 <Swords className="h-4 w-4" />
                 <span>New Battle</span>
@@ -1362,13 +1362,13 @@ export const BattlePage: React.FC = () => {
           </div>
 
           {winner && (
-            <div className="mt-5 flex items-center justify-between gap-3 rounded-xl border border-[#FACC15]/40 bg-[#16294B] px-4 py-3.5">
+            <div className="mt-5 flex items-center justify-between gap-3 rounded-xl border border-[var(--yellow)]/40 bg-[var(--dark-soft)] px-4 py-3.5">
               <div className="flex items-center gap-3">
-                <div className="grid h-10 w-10 place-items-center rounded-xl bg-[#FACC15] text-[#102544]">
+                <div className="grid h-10 w-10 place-items-center rounded-xl bg-[var(--yellow)] text-[var(--accent-ink)]">
                   <Crown className="h-5 w-5" />
                 </div>
                 <div>
-                  <div className="text-[11px] font-bold uppercase tracking-wider text-[#FACC15]">
+                  <div className="text-[11px] font-bold uppercase tracking-wider text-[var(--yellow)]">
                     {stillPlayingCount > 0 && room.status !== 'finished' ? 'Current Leader' : 'Battle Winner'}
                   </div>
                   <div className="font-display text-lg font-extrabold text-white">
@@ -1378,8 +1378,8 @@ export const BattlePage: React.FC = () => {
                 </div>
               </div>
               <div className="text-right font-mono-num">
-                <div className="text-xl font-extrabold text-[#FACC15]">{winner.score} pts</div>
-                <div className="text-xs text-[#CBD5E1]">
+                <div className="text-xl font-extrabold text-[var(--yellow)]">{winner.score} pts</div>
+                <div className="text-xs text-[var(--hero-muted)]">
                   {winner.correctCount}/{totalQ} correct
                 </div>
               </div>
@@ -1388,53 +1388,53 @@ export const BattlePage: React.FC = () => {
         </div>
 
         {/* Live Standings Table */}
-        <div className="mt-6 rounded-2xl border border-[#E2E8F0] bg-white p-5 shadow-xs sm:p-6 dark:border-[#24385C] dark:bg-[#122443]">
+        <div className="mt-6 rounded-2xl border border-[var(--light-line)] bg-white p-5 shadow-xs sm:p-6 dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)]">
           <div className="flex items-center justify-between gap-2">
-            <h2 className="font-display text-lg font-extrabold text-[#102544] dark:text-white">
+            <h2 className="font-display text-lg font-extrabold text-[var(--navy)] dark:text-white">
               Live Standings
             </h2>
             {stillPlayingCount > 0 && room.status !== 'finished' && (
-              <span className="text-xs font-semibold text-[#64748B] dark:text-[#9FB0C8]">
+              <span className="text-xs font-semibold text-[var(--light-muted)] dark:text-[var(--dark-muted)]">
                 {stillPlayingCount} opponent still answering…
               </span>
             )}
           </div>
 
-          <div className="mt-4 divide-y divide-[#E2E8F0] dark:divide-[#24385C]">
+          <div className="mt-4 divide-y divide-[var(--light-line)] dark:divide-[var(--dark-line)]">
             {players.map((p, idx) => {
               const acc = totalQ > 0 ? Math.round((p.correctCount / totalQ) * 100) : 0;
               return (
                 <div
                   key={p.uid}
                   className={`flex items-center justify-between gap-3 py-3.5 ${
-                    p.uid === firebaseUser.uid ? 'rounded-xl bg-[#F4F7FC] px-3 dark:bg-[#0B1730]' : ''
+                    p.uid === firebaseUser.uid ? 'rounded-xl bg-[var(--light-bg)] px-3 dark:bg-[var(--dark-bg)]' : ''
                   }`}
                 >
                   <div className="flex min-w-0 items-center gap-3">
                     <span
                       className={`grid h-9 w-9 shrink-0 place-items-center rounded-xl font-mono-num text-sm font-extrabold ${
                         idx === 0
-                          ? 'bg-[#FACC15] text-[#102544]'
+                          ? 'bg-[var(--yellow)] text-[var(--accent-ink)]'
                           : idx === 1
-                            ? 'bg-[#102544] text-white'
-                            : 'bg-[#EDF2FA] text-[#102544] dark:bg-[#16294B] dark:text-white'
+                            ? 'bg-[var(--navy)] text-white'
+                            : 'bg-[var(--light-soft)] text-[var(--navy)] dark:bg-[var(--dark-soft)] dark:text-white'
                       }`}
                     >
                       #{idx + 1}
                     </span>
                     <div className="min-w-0">
-                      <div className="truncate text-sm font-bold text-[#102544] dark:text-white">
+                      <div className="truncate text-sm font-bold text-[var(--navy)] dark:text-white">
                         {p.displayName}
                         {p.uid === firebaseUser.uid ? ' (You)' : ''}
                       </div>
-                      <div className="font-mono-num text-xs text-[#64748B] dark:text-[#9FB0C8]">
+                      <div className="font-mono-num text-xs text-[var(--light-muted)] dark:text-[var(--dark-muted)]">
                         {p.correctCount}/{totalQ} correct · {acc}% accuracy ·{' '}
                         {p.finished ? 'Finished' : `Q ${p.answeredCount}/${totalQ}`}
                       </div>
                     </div>
                   </div>
                   <div className="shrink-0 text-right font-mono-num">
-                    <div className="text-base font-extrabold text-[#102544] dark:text-[#FACC15]">
+                    <div className="text-base font-extrabold text-[var(--navy)] dark:text-[var(--yellow)]">
                       {p.score} pts
                     </div>
                   </div>
@@ -1443,17 +1443,17 @@ export const BattlePage: React.FC = () => {
             })}
           </div>
 
-          <div className="mt-5 flex flex-wrap gap-3 border-t border-[#E2E8F0] pt-4 dark:border-[#24385C]">
+          <div className="mt-5 flex flex-wrap gap-3 border-t border-[var(--light-line)] pt-4 dark:border-[var(--dark-line)]">
             <button
               type="button"
               onClick={() => setShowReview((v) => !v)}
-              className="h-10 rounded-xl border border-[#E2E8F0] bg-[#EDF2FA] px-4 text-xs font-bold text-[#102544] hover:bg-[#E2E8F0] sm:text-sm dark:border-[#24385C] dark:bg-[#16294B] dark:text-white"
+              className="h-10 rounded-xl border border-[var(--light-line)] bg-[var(--light-soft)] px-4 text-xs font-bold text-[var(--navy)] hover:bg-[var(--light-line)] sm:text-sm dark:border-[var(--dark-line)] dark:bg-[var(--dark-soft)] dark:text-white"
             >
               {showReview ? 'Hide Answer Explanations' : 'Review Answers & Explanations'}
             </button>
             <Link
               to="/dashboard"
-              className="inline-flex h-10 items-center justify-center rounded-xl border border-[#E2E8F0] bg-white px-4 text-xs font-bold text-[#102544] hover:bg-[#F4F7FC] sm:text-sm dark:border-[#24385C] dark:bg-[#0B1730] dark:text-[#FACC15]"
+              className="inline-flex h-10 items-center justify-center rounded-xl border border-[var(--light-line)] bg-white px-4 text-xs font-bold text-[var(--navy)] hover:bg-[var(--light-bg)] sm:text-sm dark:border-[var(--dark-line)] dark:bg-[var(--dark-bg)] dark:text-[var(--yellow)]"
             >
               View Progress Dashboard
             </Link>
@@ -1469,12 +1469,12 @@ export const BattlePage: React.FC = () => {
               return (
                 <div
                   key={q.id}
-                  className="rounded-2xl border border-[#E2E8F0] bg-white p-5 shadow-xs dark:border-[#24385C] dark:bg-[#122443]"
+                  className="rounded-2xl border border-[var(--light-line)] bg-white p-5 shadow-xs dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)]"
                 >
-                  <div className="flex items-center justify-between gap-2 text-xs font-semibold text-[#64748B] dark:text-[#9FB0C8]">
+                  <div className="flex items-center justify-between gap-2 text-xs font-semibold text-[var(--light-muted)] dark:text-[var(--dark-muted)]">
                     <span>
                       Q {idx + 1} / {battleQuestions.length} ·{' '}
-                      <span className="text-[#102544] dark:text-[#FACC15]">{q.subjectName}</span>
+                      <span className="text-[var(--navy)] dark:text-[var(--yellow)]">{q.subjectName}</span>
                     </span>
                     <span className="font-mono-num font-bold">
                       {myAns?.correct ? (
@@ -1484,7 +1484,7 @@ export const BattlePage: React.FC = () => {
                       )}
                     </span>
                   </div>
-                  <h3 className="mt-2 text-base font-bold text-[#172033] dark:text-white">
+                  <h3 className="mt-2 text-base font-bold text-[var(--light-text)] dark:text-white">
                     {q.question}
                   </h3>
                   <div className="mt-3 space-y-2">
@@ -1492,7 +1492,7 @@ export const BattlePage: React.FC = () => {
                       const isCorrect = oIdx === q.correctIndex;
                       const isUser = oIdx === chosen;
                       let cls =
-                        'border-[#E2E8F0] bg-white text-[#172033] dark:border-[#24385C] dark:bg-[#0B1730] dark:text-[#CBD5E1]';
+                        'border-[var(--light-line)] bg-white text-[var(--light-text)] dark:border-[var(--dark-line)] dark:bg-[var(--dark-bg)] dark:text-[var(--hero-muted)]';
                       if (isCorrect) {
                         cls =
                           'border-[#16A36A] bg-emerald-50 text-emerald-950 dark:bg-emerald-950/40 dark:text-emerald-200';
@@ -1510,8 +1510,8 @@ export const BattlePage: React.FC = () => {
                     })}
                   </div>
                   {q.explanation && (
-                    <div className="mt-3 rounded-xl border border-[#E2E8F0] bg-[#EDF2FA] p-3 text-xs text-[#172033] sm:text-sm dark:border-[#24385C] dark:bg-[#0B1730] dark:text-[#CBD5E1]">
-                      <strong className="text-[#102544] dark:text-[#FACC15]">Explanation:</strong>{' '}
+                    <div className="mt-3 rounded-xl border border-[var(--light-line)] bg-[var(--light-soft)] p-3 text-xs text-[var(--light-text)] sm:text-sm dark:border-[var(--dark-line)] dark:bg-[var(--dark-bg)] dark:text-[var(--hero-muted)]">
+                      <strong className="text-[var(--navy)] dark:text-[var(--yellow)]">Explanation:</strong>{' '}
                       {q.explanation}
                     </div>
                   )}
@@ -1532,8 +1532,8 @@ export const BattlePage: React.FC = () => {
   if (!activeQuestion) {
     return (
       <div className="mx-auto max-w-2xl px-4 py-12 sm:px-6">
-        <div className="rounded-2xl border border-[#E2E8F0] bg-white p-6 text-center dark:border-[#24385C] dark:bg-[#122443]">
-          <p className="text-sm font-semibold text-[#64748B] dark:text-[#9FB0C8]">
+        <div className="rounded-2xl border border-[var(--light-line)] bg-white p-6 text-center dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)]">
+          <p className="text-sm font-semibold text-[var(--light-muted)] dark:text-[var(--dark-muted)]">
             Loading question bank for this battle…
           </p>
         </div>
@@ -1549,12 +1549,12 @@ export const BattlePage: React.FC = () => {
   return (
     <div className="mx-auto max-w-4xl px-3 py-4 sm:px-6 sm:py-6">
       {/* Live Scoreboard Bar */}
-      <div className="rounded-2xl border border-[#1B3A6B] bg-[#102544] p-4 text-white shadow-sm">
+      <div className="rounded-2xl border border-[var(--navy-soft)] bg-[var(--navy)] p-4 text-white shadow-sm">
         <div className="flex items-center justify-between gap-2 text-xs">
-          <span className="font-bold text-[#FACC15]">
+          <span className="font-bold text-[var(--yellow)]">
             LIVE BATTLE · ROOM {room.code}
           </span>
-          <span className="font-mono-num font-bold text-[#CBD5E1]">
+          <span className="font-mono-num font-bold text-[var(--hero-muted)]">
             Question {curIdx + 1} / {battleQuestions.length}
           </span>
         </div>
@@ -1567,8 +1567,8 @@ export const BattlePage: React.FC = () => {
                 key={p.uid}
                 className={`flex min-w-[148px] shrink-0 items-center justify-between gap-2 rounded-xl border px-3 py-2 ${
                   isMe
-                    ? 'border-[#FACC15] bg-[#16294B]'
-                    : 'border-[#24385C] bg-[#0B1730]'
+                    ? 'border-[var(--yellow)] bg-[var(--dark-soft)]'
+                    : 'border-[var(--dark-line)] bg-[var(--dark-bg)]'
                 }`}
               >
                 <div className="min-w-0">
@@ -1576,11 +1576,11 @@ export const BattlePage: React.FC = () => {
                     #{idx + 1} {p.displayName}
                     {isMe ? ' (You)' : ''}
                   </div>
-                  <div className="font-mono-num text-[11px] text-[#9FB0C8]">
+                  <div className="font-mono-num text-[11px] text-[var(--dark-muted)]">
                     {p.finished ? 'Done' : `${p.answeredCount}/${battleQuestions.length}`}
                   </div>
                 </div>
-                <div className="shrink-0 font-mono-num text-sm font-extrabold text-[#FACC15]">
+                <div className="shrink-0 font-mono-num text-sm font-extrabold text-[var(--yellow)]">
                   {p.score}
                 </div>
               </div>
@@ -1590,17 +1590,17 @@ export const BattlePage: React.FC = () => {
       </div>
 
       {/* Question Card */}
-      <div className="mt-4 rounded-2xl border border-[#E2E8F0] bg-white p-5 shadow-xs sm:p-7 dark:border-[#24385C] dark:bg-[#122443]">
+      <div className="mt-4 rounded-2xl border border-[var(--light-line)] bg-white p-5 shadow-xs sm:p-7 dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)]">
         {/* Timer Progress Strip */}
         <div className="flex items-center justify-between gap-3">
-          <span className="text-xs font-bold text-[#64748B] dark:text-[#9FB0C8]">
+          <span className="text-xs font-bold text-[var(--light-muted)] dark:text-[var(--dark-muted)]">
             {activeQuestion.subjectName}
           </span>
           <span
             className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-1 font-mono-num text-sm font-extrabold ${
               qSecondsLeft <= 5
                 ? 'bg-red-100 text-[#E5484D] dark:bg-red-950/50'
-                : 'bg-[#EDF2FA] text-[#102544] dark:bg-[#0B1730] dark:text-[#FACC15]'
+                : 'bg-[var(--light-soft)] text-[var(--navy)] dark:bg-[var(--dark-bg)] dark:text-[var(--yellow)]'
             }`}
           >
             <Clock className="h-4 w-4" />
@@ -1608,16 +1608,16 @@ export const BattlePage: React.FC = () => {
           </span>
         </div>
 
-        <div className="mt-2.5 h-2 w-full overflow-hidden rounded-full bg-[#EDF2FA] dark:bg-[#0B1730]">
+        <div className="mt-2.5 h-2 w-full overflow-hidden rounded-full bg-[var(--light-soft)] dark:bg-[var(--dark-bg)]">
           <div
             className={`h-full transition-all duration-300 ${
-              qSecondsLeft <= 5 ? 'bg-[#E5484D]' : 'bg-[#FACC15]'
+              qSecondsLeft <= 5 ? 'bg-[#E5484D]' : 'bg-[var(--yellow)]'
             }`}
             style={{ width: `${timerPct}%` }}
           />
         </div>
 
-        <h2 className="mt-5 text-lg font-bold leading-relaxed text-[#172033] sm:text-xl dark:text-white">
+        <h2 className="mt-5 text-lg font-bold leading-relaxed text-[var(--light-text)] sm:text-xl dark:text-white">
           {activeQuestion.question}
         </h2>
 
@@ -1628,7 +1628,7 @@ export const BattlePage: React.FC = () => {
             const isPicked = displaySelection === oIdx;
 
             let btnStyle =
-              'border-[#E2E8F0] bg-white hover:border-[#102544] hover:bg-[#F4F7FC] dark:border-[#24385C] dark:bg-[#0B1730] dark:hover:border-[#FACC15]';
+              'border-[var(--light-line)] bg-white hover:border-[var(--navy)] hover:bg-[var(--light-bg)] dark:border-[var(--dark-line)] dark:bg-[var(--dark-bg)] dark:hover:border-[var(--yellow)]';
             if (hasAnswered) {
               if (isCorrect) {
                 btnStyle =
@@ -1637,7 +1637,7 @@ export const BattlePage: React.FC = () => {
                 btnStyle =
                   'border-[#E5484D] bg-red-50 text-red-950 dark:bg-red-950/40 dark:text-red-200';
               } else {
-                btnStyle = 'border-[#E2E8F0] bg-white/60 opacity-70 dark:border-[#24385C] dark:bg-[#0B1730]/60';
+                btnStyle = 'border-[var(--light-line)] bg-white/60 opacity-70 dark:border-[var(--dark-line)] dark:bg-[var(--dark-bg)]/60';
               }
             }
 
@@ -1656,12 +1656,12 @@ export const BattlePage: React.FC = () => {
                         ? 'bg-[#16A36A] text-white'
                         : hasAnswered && isPicked
                           ? 'bg-[#E5484D] text-white'
-                          : 'bg-[#EDF2FA] text-[#102544] dark:bg-[#16294B] dark:text-[#FACC15]'
+                          : 'bg-[var(--light-soft)] text-[var(--navy)] dark:bg-[var(--dark-soft)] dark:text-[var(--yellow)]'
                     }`}
                   >
                     {'ABCD'[oIdx]}
                   </span>
-                  <span className="font-medium text-[#172033] dark:text-[#F1F5F9]">{opt}</span>
+                  <span className="font-medium text-[var(--light-text)] dark:text-[var(--dark-text)]">{opt}</span>
                 </div>
                 {hasAnswered && isCorrect && (
                   <CheckCircle2 className="h-5 w-5 shrink-0 text-[#16A36A]" />

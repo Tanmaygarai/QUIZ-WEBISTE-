@@ -72,58 +72,58 @@ export const DashboardPage: React.FC = () => {
   );
 
   const isDark = state.theme === 'dark';
-  const gridColor = isDark ? '#24385C' : '#E2E8F0';
-  const tickColor = isDark ? '#9FB0C8' : '#64748B';
+  const gridColor = isDark ? 'var(--dark-line)' : 'var(--light-line)';
+  const tickColor = isDark ? 'var(--dark-muted)' : 'var(--light-muted)';
 
   return (
     <div className="mx-auto max-w-[1280px] px-4 py-8 sm:px-6 lg:px-8">
       {/* Navy Welcome Banner + Quick Links */}
-      <div className="mb-8 rounded-2xl border border-[#1B3A6B] bg-[#102544] p-6 text-white shadow-sm sm:p-8">
+      <div className="mb-8 rounded-2xl border border-[var(--navy-soft)] bg-[var(--navy)] p-6 text-white shadow-sm sm:p-8">
         <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-center">
           <div>
-            <div className="text-xs font-bold text-[#FACC15]">
+            <div className="text-xs font-bold text-[var(--yellow)]">
               {t.common.demoOnly} · {state.profile.exam || 'Competitive Exams'}
             </div>
             <h1 className="mt-1.5 font-display text-2xl font-extrabold tracking-tight sm:text-3xl">
               Welcome back, {state.profile.name}
             </h1>
-            <p className="mt-1 text-sm text-[#CBD5E1]">{t.dashboard.subtitle}</p>
+            <p className="mt-1 text-sm text-[var(--hero-muted)]">{t.dashboard.subtitle}</p>
           </div>
 
           <div className="flex flex-wrap gap-2">
             <Link
               to="/tests?type=Mock+Test"
-              className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-[#FACC15] px-4 text-xs font-bold text-[#102544] transition-colors hover:bg-[#EAB308] sm:text-sm"
+              className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-[var(--yellow)] px-4 text-xs font-bold text-[var(--accent-ink)] transition-colors hover:bg-[var(--yellow-hover)] sm:text-sm"
             >
               <ClipboardCheck className="h-4 w-4" />
               <span>Mock Tests</span>
             </Link>
             <Link
               to="/tests?type=Daily+Quiz"
-              className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-[#24385C] bg-[#16294B] px-4 text-xs font-semibold text-white transition-colors hover:bg-[#1B3A6B] sm:text-sm"
+              className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-[var(--dark-line)] bg-[var(--dark-soft)] px-4 text-xs font-semibold text-white transition-colors hover:bg-[var(--navy-soft)] sm:text-sm"
             >
-              <HelpCircle className="h-4 w-4 text-[#FACC15]" />
+              <HelpCircle className="h-4 w-4 text-[var(--yellow)]" />
               <span>Daily Quiz</span>
             </Link>
             <Link
               to="/materials"
-              className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-[#24385C] bg-[#16294B] px-4 text-xs font-semibold text-white transition-colors hover:bg-[#1B3A6B] sm:text-sm"
+              className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-[var(--dark-line)] bg-[var(--dark-soft)] px-4 text-xs font-semibold text-white transition-colors hover:bg-[var(--navy-soft)] sm:text-sm"
             >
-              <FileText className="h-4 w-4 text-[#FACC15]" />
+              <FileText className="h-4 w-4 text-[var(--yellow)]" />
               <span>Materials</span>
             </Link>
             <Link
               to="/saved"
-              className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-[#24385C] bg-[#16294B] px-4 text-xs font-semibold text-white transition-colors hover:bg-[#1B3A6B] sm:text-sm"
+              className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-[var(--dark-line)] bg-[var(--dark-soft)] px-4 text-xs font-semibold text-white transition-colors hover:bg-[var(--navy-soft)] sm:text-sm"
             >
-              <Bookmark className="h-4 w-4 text-[#FACC15]" />
+              <Bookmark className="h-4 w-4 text-[var(--yellow)]" />
               <span>Saved ({totalSavedItems})</span>
             </Link>
             <Link
               to="/account"
-              className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-[#24385C] bg-[#16294B] px-4 text-xs font-semibold text-white transition-colors hover:bg-[#1B3A6B] sm:text-sm"
+              className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-[var(--dark-line)] bg-[var(--dark-soft)] px-4 text-xs font-semibold text-white transition-colors hover:bg-[var(--navy-soft)] sm:text-sm"
             >
-              <User className="h-4 w-4 text-[#FACC15]" />
+              <User className="h-4 w-4 text-[var(--yellow)]" />
               <span>Account</span>
             </Link>
           </div>
@@ -134,53 +134,53 @@ export const DashboardPage: React.FC = () => {
       <div className="mb-8 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
         <Link
           to="/saved"
-          className="rounded-2xl border border-[#E2E8F0] bg-white p-4 shadow-xs transition-colors hover:border-[#102544]/40 dark:border-[#24385C] dark:bg-[#122443] dark:hover:border-[#FACC15]/50"
+          className="rounded-2xl border border-[var(--light-line)] bg-white p-4 shadow-xs transition-colors hover:border-[var(--navy)]/40 dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)] dark:hover:border-[var(--yellow)]/50"
         >
-          <div className="flex items-center justify-between text-xs font-semibold text-[#64748B] dark:text-[#9FB0C8]">
+          <div className="flex items-center justify-between text-xs font-semibold text-[var(--light-muted)] dark:text-[var(--dark-muted)]">
             <span>Saved Items</span>
-            <Bookmark className="h-4 w-4 text-[#102544] dark:text-[#FACC15]" />
+            <Bookmark className="h-4 w-4 text-[var(--navy)] dark:text-[var(--yellow)]" />
           </div>
-          <div className="mt-2 font-mono-num text-2xl font-extrabold text-[#102544] dark:text-white">
+          <div className="mt-2 font-mono-num text-2xl font-extrabold text-[var(--navy)] dark:text-white">
             {totalSavedItems}
           </div>
         </Link>
 
-        <div className="rounded-2xl border border-[#E2E8F0] bg-white p-4 shadow-xs dark:border-[#24385C] dark:bg-[#122443]">
-          <div className="flex items-center justify-between text-xs font-semibold text-[#64748B] dark:text-[#9FB0C8]">
+        <div className="rounded-2xl border border-[var(--light-line)] bg-white p-4 shadow-xs dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)]">
+          <div className="flex items-center justify-between text-xs font-semibold text-[var(--light-muted)] dark:text-[var(--dark-muted)]">
             <span>{t.dashboard.lessonsCompleted}</span>
             <CheckCircle2 className="h-4 w-4 text-[#16A36A]" />
           </div>
-          <div className="mt-2 font-mono-num text-2xl font-extrabold text-[#102544] dark:text-white">
+          <div className="mt-2 font-mono-num text-2xl font-extrabold text-[var(--navy)] dark:text-white">
             {state.completedLessons.length}
           </div>
         </div>
 
-        <div className="rounded-2xl border border-[#E2E8F0] bg-white p-4 shadow-xs dark:border-[#24385C] dark:bg-[#122443]">
-          <div className="flex items-center justify-between text-xs font-semibold text-[#64748B] dark:text-[#9FB0C8]">
+        <div className="rounded-2xl border border-[var(--light-line)] bg-white p-4 shadow-xs dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)]">
+          <div className="flex items-center justify-between text-xs font-semibold text-[var(--light-muted)] dark:text-[var(--dark-muted)]">
             <span>{t.dashboard.testsTaken}</span>
-            <ClipboardCheck className="h-4 w-4 text-[#102544] dark:text-[#FACC15]" />
+            <ClipboardCheck className="h-4 w-4 text-[var(--navy)] dark:text-[var(--yellow)]" />
           </div>
-          <div className="mt-2 font-mono-num text-2xl font-extrabold text-[#102544] dark:text-white">
+          <div className="mt-2 font-mono-num text-2xl font-extrabold text-[var(--navy)] dark:text-white">
             {state.testHistory.length}
           </div>
         </div>
 
-        <div className="rounded-2xl border border-[#E2E8F0] bg-white p-4 shadow-xs dark:border-[#24385C] dark:bg-[#122443]">
-          <div className="flex items-center justify-between text-xs font-semibold text-[#64748B] dark:text-[#9FB0C8]">
+        <div className="rounded-2xl border border-[var(--light-line)] bg-white p-4 shadow-xs dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)]">
+          <div className="flex items-center justify-between text-xs font-semibold text-[var(--light-muted)] dark:text-[var(--dark-muted)]">
             <span>{t.dashboard.bestWpm}</span>
-            <Gauge className="h-4 w-4 text-[#102544] dark:text-[#FACC15]" />
+            <Gauge className="h-4 w-4 text-[var(--navy)] dark:text-[var(--yellow)]" />
           </div>
-          <div className="mt-2 font-mono-num text-2xl font-extrabold text-[#102544] dark:text-white">
+          <div className="mt-2 font-mono-num text-2xl font-extrabold text-[var(--navy)] dark:text-white">
             {bestWpm}
           </div>
         </div>
 
-        <div className="col-span-2 rounded-2xl border border-[#E2E8F0] bg-white p-4 shadow-xs sm:col-span-1 dark:border-[#24385C] dark:bg-[#122443]">
-          <div className="flex items-center justify-between text-xs font-semibold text-[#64748B] dark:text-[#9FB0C8]">
+        <div className="col-span-2 rounded-2xl border border-[var(--light-line)] bg-white p-4 shadow-xs sm:col-span-1 dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)]">
+          <div className="flex items-center justify-between text-xs font-semibold text-[var(--light-muted)] dark:text-[var(--dark-muted)]">
             <span>{t.dashboard.studyStreak}</span>
-            <Flame className="h-4 w-4 text-[#EAB308]" />
+            <Flame className="h-4 w-4 text-[var(--yellow-hover)]" />
           </div>
-          <div className="mt-2 font-mono-num text-2xl font-extrabold text-[#102544] dark:text-[#FACC15]">
+          <div className="mt-2 font-mono-num text-2xl font-extrabold text-[var(--navy)] dark:text-[var(--yellow)]">
             {t.dashboard.streakDays.replace('{days}', String(studyStreak))}
           </div>
         </div>
@@ -188,8 +188,8 @@ export const DashboardPage: React.FC = () => {
 
       {/* Charts */}
       <div className="mb-8 grid grid-cols-1 gap-6 lg:grid-cols-2">
-        <div className="rounded-2xl border border-[#E2E8F0] bg-white p-5 shadow-xs dark:border-[#24385C] dark:bg-[#122443]">
-          <h2 className="mb-4 font-display text-base font-bold text-[#102544] dark:text-white">
+        <div className="rounded-2xl border border-[var(--light-line)] bg-white p-5 shadow-xs dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)]">
+          <h2 className="mb-4 font-display text-base font-bold text-[var(--navy)] dark:text-white">
             {t.dashboard.perfChartTitle}
           </h2>
           <div className="h-64 w-full">
@@ -197,8 +197,8 @@ export const DashboardPage: React.FC = () => {
               <AreaChart data={performanceData}>
                 <defs>
                   <linearGradient id="scoreFill" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor={isDark ? '#FACC15' : '#102544'} stopOpacity={0.32} />
-                    <stop offset="95%" stopColor={isDark ? '#FACC15' : '#102544'} stopOpacity={0.0} />
+                    <stop offset="5%" stopColor={isDark ? 'var(--yellow)' : 'var(--navy)'} stopOpacity={0.32} />
+                    <stop offset="95%" stopColor={isDark ? 'var(--yellow)' : 'var(--navy)'} stopOpacity={0.0} />
                   </linearGradient>
                 </defs>
                 <CartesianGrid strokeDasharray="3 3" stroke={gridColor} />
@@ -206,16 +206,16 @@ export const DashboardPage: React.FC = () => {
                 <YAxis domain={[0, 100]} tick={{ fill: tickColor, fontSize: 12 }} />
                 <Tooltip
                   contentStyle={{
-                    backgroundColor: isDark ? '#122443' : '#ffffff',
+                    backgroundColor: isDark ? 'var(--dark-surface)' : 'var(--light-surface)',
                     borderColor: gridColor,
-                    color: isDark ? '#F1F5F9' : '#172033',
+                    color: isDark ? '#FDF6EC' : '#241418',
                     borderRadius: 12,
                   }}
                 />
                 <Area
                   type="monotone"
                   dataKey="scorePct"
-                  stroke={isDark ? '#FACC15' : '#102544'}
+                  stroke={isDark ? 'var(--yellow)' : 'var(--navy)'}
                   strokeWidth={2.5}
                   fill="url(#scoreFill)"
                 />
@@ -224,8 +224,8 @@ export const DashboardPage: React.FC = () => {
           </div>
         </div>
 
-        <div className="rounded-2xl border border-[#E2E8F0] bg-white p-5 shadow-xs dark:border-[#24385C] dark:bg-[#122443]">
-          <h2 className="mb-4 font-display text-base font-bold text-[#102544] dark:text-white">
+        <div className="rounded-2xl border border-[var(--light-line)] bg-white p-5 shadow-xs dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)]">
+          <h2 className="mb-4 font-display text-base font-bold text-[var(--navy)] dark:text-white">
             {t.dashboard.subjectChartTitle}
           </h2>
           <div className="h-64 w-full">
@@ -236,15 +236,15 @@ export const DashboardPage: React.FC = () => {
                 <YAxis domain={[0, 100]} tick={{ fill: tickColor, fontSize: 12 }} />
                 <Tooltip
                   contentStyle={{
-                    backgroundColor: isDark ? '#122443' : '#ffffff',
+                    backgroundColor: isDark ? 'var(--dark-surface)' : 'var(--light-surface)',
                     borderColor: gridColor,
-                    color: isDark ? '#F1F5F9' : '#172033',
+                    color: isDark ? '#FDF6EC' : '#241418',
                     borderRadius: 12,
                   }}
                 />
                 <Bar
                   dataKey="progress"
-                  fill={isDark ? '#FACC15' : '#102544'}
+                  fill={isDark ? 'var(--yellow)' : 'var(--navy)'}
                   radius={[6, 6, 0, 0]}
                 />
               </BarChart>
@@ -255,12 +255,12 @@ export const DashboardPage: React.FC = () => {
 
       {/* Course Progress & Saved Materials */}
       <div className="mb-8 grid grid-cols-1 gap-6 lg:grid-cols-2">
-        <div className="rounded-2xl border border-[#E2E8F0] bg-white p-5 shadow-xs dark:border-[#24385C] dark:bg-[#122443]">
+        <div className="rounded-2xl border border-[var(--light-line)] bg-white p-5 shadow-xs dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)]">
           <div className="mb-4 flex items-center justify-between">
-            <h2 className="font-display text-lg font-bold text-[#102544] dark:text-white">
+            <h2 className="font-display text-lg font-bold text-[var(--navy)] dark:text-white">
               {t.dashboard.courseProgress}
             </h2>
-            <Link to="/courses" className="text-xs font-bold text-[#102544] hover:underline dark:text-[#FACC15]">
+            <Link to="/courses" className="text-xs font-bold text-[var(--navy)] hover:underline dark:text-[var(--yellow)]">
               {t.common.viewAll}
             </Link>
           </div>
@@ -279,17 +279,17 @@ export const DashboardPage: React.FC = () => {
                   <div className="mb-1 flex items-center justify-between text-sm">
                     <Link
                       to={`/courses/${course.id}`}
-                      className="font-semibold text-[#172033] hover:underline dark:text-white"
+                      className="font-semibold text-[var(--light-text)] hover:underline dark:text-white"
                     >
                       {course.title}
                     </Link>
-                    <span className="font-mono-num text-xs font-bold text-[#64748B] dark:text-[#9FB0C8]">
+                    <span className="font-mono-num text-xs font-bold text-[var(--light-muted)] dark:text-[var(--dark-muted)]">
                       {done}/{course.lessons.length} ({pct}%)
                     </span>
                   </div>
-                  <div className="h-2 overflow-hidden rounded-full bg-[#EDF2FA] dark:bg-[#16294B]">
+                  <div className="h-2 overflow-hidden rounded-full bg-[var(--light-soft)] dark:bg-[var(--dark-soft)]">
                     <div
-                      className="h-full bg-[#102544] transition-all dark:bg-[#FACC15]"
+                      className="h-full bg-[var(--navy)] transition-all dark:bg-[var(--yellow)]"
                       style={{ width: `${pct}%` }}
                     />
                   </div>
@@ -299,36 +299,36 @@ export const DashboardPage: React.FC = () => {
           </div>
         </div>
 
-        <div className="rounded-2xl border border-[#E2E8F0] bg-white p-5 shadow-xs dark:border-[#24385C] dark:bg-[#122443]">
+        <div className="rounded-2xl border border-[var(--light-line)] bg-white p-5 shadow-xs dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)]">
           <div className="mb-4 flex items-center justify-between">
-            <h2 className="font-display text-lg font-bold text-[#102544] dark:text-white">
+            <h2 className="font-display text-lg font-bold text-[var(--navy)] dark:text-white">
               {t.dashboard.savedMaterials}
             </h2>
-            <Link to="/saved" className="text-xs font-bold text-[#102544] hover:underline dark:text-[#FACC15]">
+            <Link to="/saved" className="text-xs font-bold text-[var(--navy)] hover:underline dark:text-[var(--yellow)]">
               Open All Saved ({totalSavedItems})
             </Link>
           </div>
           {savedMaterialObjects.length === 0 ? (
             <div className="space-y-2">
-              <p className="text-sm text-[#64748B] dark:text-[#9FB0C8]">{t.dashboard.noSaved}</p>
+              <p className="text-sm text-[var(--light-muted)] dark:text-[var(--dark-muted)]">{t.dashboard.noSaved}</p>
               <Link
                 to="/saved"
-                className="inline-block text-xs font-bold text-[#102544] hover:underline dark:text-[#FACC15]"
+                className="inline-block text-xs font-bold text-[var(--navy)] hover:underline dark:text-[var(--yellow)]"
               >
                 View saved questions, videos &amp; alerts →
               </Link>
             </div>
           ) : (
-            <ul className="divide-y divide-[#E2E8F0] dark:divide-[#24385C]">
+            <ul className="divide-y divide-[var(--light-line)] dark:divide-[var(--dark-line)]">
               {savedMaterialObjects.map((mat) => (
                 <li key={mat.id} className="flex items-center justify-between py-2.5 text-sm">
                   <Link
                     to="/saved"
-                    className="font-medium text-[#172033] hover:text-[#102544] hover:underline dark:text-white dark:hover:text-[#FACC15]"
+                    className="font-medium text-[var(--light-text)] hover:text-[var(--navy)] hover:underline dark:text-white dark:hover:text-[var(--yellow)]"
                   >
                     {mat.title}
                   </Link>
-                  <span className="font-mono-num text-xs text-[#64748B] dark:text-[#9FB0C8]">
+                  <span className="font-mono-num text-xs text-[var(--light-muted)] dark:text-[var(--dark-muted)]">
                     {mat.pages} {t.common.pages}
                   </span>
                 </li>
@@ -340,32 +340,32 @@ export const DashboardPage: React.FC = () => {
 
       {/* Recent Test Attempts & Typing History */}
       <div className="mb-8 grid grid-cols-1 gap-6 lg:grid-cols-2">
-        <div className="rounded-2xl border border-[#E2E8F0] bg-white p-5 shadow-xs dark:border-[#24385C] dark:bg-[#122443]">
-          <h2 className="mb-4 font-display text-lg font-bold text-[#102544] dark:text-white">
+        <div className="rounded-2xl border border-[var(--light-line)] bg-white p-5 shadow-xs dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)]">
+          <h2 className="mb-4 font-display text-lg font-bold text-[var(--navy)] dark:text-white">
             {t.dashboard.recentTests}
           </h2>
           {state.testHistory.length === 0 ? (
-            <p className="text-sm text-[#64748B] dark:text-[#9FB0C8]">{t.dashboard.noTestsYet}</p>
+            <p className="text-sm text-[var(--light-muted)] dark:text-[var(--dark-muted)]">{t.dashboard.noTestsYet}</p>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-left text-sm">
-                <thead className="border-b border-[#E2E8F0] text-xs text-[#64748B] dark:border-[#24385C] dark:text-[#9FB0C8]">
+                <thead className="border-b border-[var(--light-line)] text-xs text-[var(--light-muted)] dark:border-[var(--dark-line)] dark:text-[var(--dark-muted)]">
                   <tr>
                     <th className="py-2 pr-3">{t.nav.quizzes}</th>
                     <th className="py-2 pr-3 text-right">{t.tests.score}</th>
                     <th className="py-2 text-right">{t.tests.accuracy}</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#E2E8F0] dark:divide-[#24385C]">
+                <tbody className="divide-y divide-[var(--light-line)] dark:divide-[var(--dark-line)]">
                   {state.testHistory.slice(0, 5).map((attempt) => (
                     <tr key={attempt.id}>
-                      <td className="py-2.5 pr-3 font-medium text-[#172033] dark:text-white">
+                      <td className="py-2.5 pr-3 font-medium text-[var(--light-text)] dark:text-white">
                         {attempt.testName}
                       </td>
-                      <td className="py-2.5 pr-3 text-right font-mono-num font-bold text-[#102544] dark:text-[#FACC15]">
+                      <td className="py-2.5 pr-3 text-right font-mono-num font-bold text-[var(--navy)] dark:text-[var(--yellow)]">
                         {attempt.score}/{attempt.total}
                       </td>
-                      <td className="py-2.5 text-right font-mono-num text-[#64748B] dark:text-[#9FB0C8]">
+                      <td className="py-2.5 text-right font-mono-num text-[var(--light-muted)] dark:text-[var(--dark-muted)]">
                         {attempt.accuracy}%
                       </td>
                     </tr>
@@ -376,32 +376,32 @@ export const DashboardPage: React.FC = () => {
           )}
         </div>
 
-        <div className="rounded-2xl border border-[#E2E8F0] bg-white p-5 shadow-xs dark:border-[#24385C] dark:bg-[#122443]">
-          <h2 className="mb-4 font-display text-lg font-bold text-[#102544] dark:text-white">
+        <div className="rounded-2xl border border-[var(--light-line)] bg-white p-5 shadow-xs dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)]">
+          <h2 className="mb-4 font-display text-lg font-bold text-[var(--navy)] dark:text-white">
             {t.dashboard.recentTyping}
           </h2>
           {state.typingHistory.length === 0 ? (
-            <p className="text-sm text-[#64748B] dark:text-[#9FB0C8]">{t.hub.noAttempts}</p>
+            <p className="text-sm text-[var(--light-muted)] dark:text-[var(--dark-muted)]">{t.hub.noAttempts}</p>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-left text-sm">
-                <thead className="border-b border-[#E2E8F0] text-xs text-[#64748B] dark:border-[#24385C] dark:text-[#9FB0C8]">
+                <thead className="border-b border-[var(--light-line)] text-xs text-[var(--light-muted)] dark:border-[var(--dark-line)] dark:text-[var(--dark-muted)]">
                   <tr>
                     <th className="py-2 pr-3">{t.hub.language}</th>
                     <th className="py-2 pr-3 text-right">{t.hub.wpm}</th>
                     <th className="py-2 text-right">{t.tests.accuracy}</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#E2E8F0] dark:divide-[#24385C]">
+                <tbody className="divide-y divide-[var(--light-line)] dark:divide-[var(--dark-line)]">
                   {state.typingHistory.slice(-5).reverse().map((attempt) => (
                     <tr key={attempt.id}>
-                      <td className="py-2.5 pr-3 font-medium text-[#172033] dark:text-white">
+                      <td className="py-2.5 pr-3 font-medium text-[var(--light-text)] dark:text-white">
                         {attempt.language}
                       </td>
-                      <td className="py-2.5 pr-3 text-right font-mono-num font-bold text-[#102544] dark:text-[#FACC15]">
+                      <td className="py-2.5 pr-3 text-right font-mono-num font-bold text-[var(--navy)] dark:text-[var(--yellow)]">
                         {attempt.wpm}
                       </td>
-                      <td className="py-2.5 text-right font-mono-num text-[#64748B] dark:text-[#9FB0C8]">
+                      <td className="py-2.5 text-right font-mono-num text-[var(--light-muted)] dark:text-[var(--dark-muted)]">
                         {attempt.accuracy}%
                       </td>
                     </tr>
@@ -414,10 +414,10 @@ export const DashboardPage: React.FC = () => {
       </div>
 
       {/* Achievements */}
-      <div className="rounded-2xl border border-[#E2E8F0] bg-white p-5 shadow-xs dark:border-[#24385C] dark:bg-[#122443]">
+      <div className="rounded-2xl border border-[var(--light-line)] bg-white p-5 shadow-xs dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)]">
         <div className="mb-3 flex items-center gap-2">
-          <Award className="h-5 w-5 text-[#EAB308]" />
-          <h2 className="font-display text-lg font-bold text-[#102544] dark:text-white">
+          <Award className="h-5 w-5 text-[var(--yellow-hover)]" />
+          <h2 className="font-display text-lg font-bold text-[var(--navy)] dark:text-white">
             {t.dashboard.achievementsTitle}
           </h2>
         </div>
@@ -425,7 +425,7 @@ export const DashboardPage: React.FC = () => {
           {ACHIEVEMENT_BADGES.map((badge) => (
             <div
               key={badge}
-              className="rounded-xl border border-[#E2E8F0] bg-[#EDF2FA] p-3 text-sm font-bold text-[#102544] dark:border-[#24385C] dark:bg-[#0B1730] dark:text-[#FACC15]"
+              className="rounded-xl border border-[var(--light-line)] bg-[var(--light-soft)] p-3 text-sm font-bold text-[var(--navy)] dark:border-[var(--dark-line)] dark:bg-[var(--dark-bg)] dark:text-[var(--yellow)]"
             >
               {badge}
             </div>

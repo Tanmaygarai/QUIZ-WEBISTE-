@@ -1,10 +1,13 @@
-import React, { useMemo, useState } from 'react';
+import React, { Suspense, lazy, useMemo, useState } from 'react';
 import { Bookmark, Download, Eye, FileText, Loader2 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { DemoLabel, EmptyState } from '../components/CommonUI';
-import { PdfViewerModal } from '../components/PdfViewerModal';
 import { type StudyMaterialItem } from '../data/demoData';
 import { resolveMaterialPdfPayload, resolveMaterialPdfSrc } from '../firebase';
+
+const PdfViewerModal = lazy(() =>
+  import('../components/PdfViewerModal').then((m) => ({ default: m.PdfViewerModal }))
+);
 
 const PAGE_SIZE = 8;
 
@@ -110,16 +113,16 @@ export const MaterialsPage: React.FC = () => {
 
   return (
     <div className="mx-auto max-w-[1280px] px-4 py-8 sm:px-6 lg:px-8">
-      <div className="rounded-2xl border border-[#1B3A6B] bg-[#102544] p-6 text-white shadow-sm sm:p-8">
+      <div className="rounded-2xl border border-[var(--navy-soft)] bg-[var(--navy)] p-6 text-white shadow-sm sm:p-8">
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
           <div>
-            <div className="text-xs font-bold text-[#FACC15]">
+            <div className="text-xs font-bold text-[var(--yellow)]">
               PDF Study Notes &amp; Revision Capsules
             </div>
             <h1 className="mt-1.5 font-display text-2xl font-extrabold tracking-tight sm:text-3xl">
               {t.hub.materialsTitle}
             </h1>
-            <p className="mt-1.5 text-sm text-[#CBD5E1]">{t.hub.materialsSub}</p>
+            <p className="mt-1.5 text-sm text-[var(--hero-muted)]">{t.hub.materialsSub}</p>
           </div>
           <input
             type="search"
@@ -130,13 +133,13 @@ export const MaterialsPage: React.FC = () => {
             }}
             placeholder={t.hub.searchMaterials}
             aria-label={t.hub.searchMaterials}
-            className="h-11 w-full rounded-xl border border-[#24385C] bg-white px-3.5 text-sm text-[#172033] placeholder:text-[#64748B] focus:border-[#FACC15] focus:outline-none sm:h-10 sm:w-72"
+            className="h-11 w-full rounded-xl border border-[var(--dark-line)] bg-white px-3.5 text-sm text-[var(--light-text)] placeholder:text-[var(--light-muted)] focus:border-[var(--yellow)] focus:outline-none sm:h-10 sm:w-72"
           />
         </div>
       </div>
 
       <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
-        <div className="no-scrollbar flex max-w-full flex-nowrap gap-1.5 overflow-x-auto rounded-xl border border-[#E2E8F0] bg-white p-1.5 sm:inline-flex sm:flex-wrap dark:border-[#24385C] dark:bg-[#122443]">
+        <div className="no-scrollbar flex max-w-full flex-nowrap gap-1.5 overflow-x-auto rounded-xl border border-[var(--light-line)] bg-white p-1.5 sm:inline-flex sm:flex-wrap dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)]">
           {subjects.map((sub) => (
             <button
               key={sub}
@@ -147,8 +150,8 @@ export const MaterialsPage: React.FC = () => {
               }}
               className={`min-h-[40px] shrink-0 whitespace-nowrap rounded-lg px-3.5 py-1.5 text-xs font-bold transition-colors sm:min-h-[36px] sm:text-sm ${
                 subjectFilter === sub
-                  ? 'bg-[#102544] text-white dark:bg-[#FACC15] dark:text-[#102544]'
-                  : 'text-[#64748B] hover:bg-[#EDF2FA] hover:text-[#102544] dark:text-[#9FB0C8] dark:hover:bg-[#16294B] dark:hover:text-white'
+                  ? 'bg-[var(--navy)] text-white dark:bg-[var(--yellow)] dark:text-[var(--accent-ink)]'
+                  : 'text-[var(--light-muted)] hover:bg-[var(--light-soft)] hover:text-[var(--navy)] dark:text-[var(--dark-muted)] dark:hover:bg-[var(--dark-soft)] dark:hover:text-white'
               }`}
             >
               {sub === 'All' ? t.common.all : sub}
@@ -165,8 +168,8 @@ export const MaterialsPage: React.FC = () => {
           aria-pressed={savedOnly}
           className={`inline-flex min-h-[40px] items-center gap-1.5 whitespace-nowrap rounded-xl border px-3.5 py-2 text-xs font-bold transition-colors sm:min-h-[36px] sm:text-sm ${
             savedOnly
-              ? 'border-[#102544] bg-[#102544] text-[#FACC15] dark:border-[#FACC15] dark:bg-[#FACC15] dark:text-[#102544]'
-              : 'border-[#E2E8F0] bg-white text-[#102544] hover:bg-[#EDF2FA] dark:border-[#24385C] dark:bg-[#122443] dark:text-white dark:hover:bg-[#16294B]'
+              ? 'border-[var(--navy)] bg-[var(--navy)] text-[var(--yellow)] dark:border-[var(--yellow)] dark:bg-[var(--yellow)] dark:text-[var(--accent-ink)]'
+              : 'border-[var(--light-line)] bg-white text-[var(--navy)] hover:bg-[var(--light-soft)] dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)] dark:text-white dark:hover:bg-[var(--dark-soft)]'
           }`}
         >
           <Bookmark className={`h-3.5 w-3.5 ${savedOnly ? 'fill-current' : ''}`} />
@@ -188,7 +191,7 @@ export const MaterialsPage: React.FC = () => {
                 return (
                   <div
                     key={mat.id}
-                    className="flex flex-col justify-between rounded-2xl border border-[#E2E8F0] bg-white p-5 shadow-xs transition-all hover:border-[#102544]/40 hover:shadow-md dark:border-[#24385C] dark:bg-[#122443] dark:hover:border-[#FACC15]/50"
+                    className="flex flex-col justify-between rounded-2xl border border-[var(--light-line)] bg-white p-5 shadow-xs transition-all hover:border-[var(--navy)]/40 hover:shadow-md dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)] dark:hover:border-[var(--yellow)]/50"
                   >
                     <div>
                       {pdfAttached ? (
@@ -199,16 +202,16 @@ export const MaterialsPage: React.FC = () => {
                       ) : (
                         <DemoLabel text={`${t.common.demo} PDF`} />
                       )}
-                      <h2 className="mt-1.5 font-display text-lg font-bold text-[#102544] dark:text-white">
+                      <h2 className="mt-1.5 font-display text-lg font-bold text-[var(--navy)] dark:text-white">
                         {mat.title}
                       </h2>
-                      <p className="mt-1 text-xs font-semibold text-[#64748B] dark:text-[#9FB0C8]">
+                      <p className="mt-1 text-xs font-semibold text-[var(--light-muted)] dark:text-[var(--dark-muted)]">
                         {mat.subject} · <span className="font-mono-num">{mat.pages}</span> {t.common.pages}
                       </p>
-                      <div className="mt-2 flex flex-wrap items-center gap-3 text-xs font-semibold text-[#64748B] dark:text-[#9FB0C8]">
+                      <div className="mt-2 flex flex-wrap items-center gap-3 text-xs font-semibold text-[var(--light-muted)] dark:text-[var(--dark-muted)]">
                         <span className="inline-flex items-center gap-1" title="Total views">
-                          <Eye className="h-3.5 w-3.5 text-[#102544] dark:text-[#FACC15]" />
-                          <span className="font-mono-num text-[#102544] dark:text-white">
+                          <Eye className="h-3.5 w-3.5 text-[var(--navy)] dark:text-[var(--yellow)]" />
+                          <span className="font-mono-num text-[var(--navy)] dark:text-white">
                             {(mat.viewCount || 0).toLocaleString()}
                           </span>
                           <span>views</span>
@@ -216,13 +219,13 @@ export const MaterialsPage: React.FC = () => {
                         <span aria-hidden="true">·</span>
                         <span className="inline-flex items-center gap-1" title="Total downloads">
                           <Download className="h-3.5 w-3.5 text-[#16A36A]" />
-                          <span className="font-mono-num text-[#102544] dark:text-white">
+                          <span className="font-mono-num text-[var(--navy)] dark:text-white">
                             {(mat.downloadCount || 0).toLocaleString()}
                           </span>
                           <span>downloads</span>
                         </span>
                       </div>
-                      <p className="mt-2.5 text-sm leading-relaxed text-[#64748B] dark:text-[#CBD5E1]">
+                      <p className="mt-2.5 text-sm leading-relaxed text-[var(--light-muted)] dark:text-[var(--hero-muted)]">
                         {mat.summary}
                       </p>
                     </div>
@@ -232,7 +235,7 @@ export const MaterialsPage: React.FC = () => {
                         type="button"
                         disabled={isBusy}
                         onClick={() => void handleDownload(mat)}
-                        className="inline-flex h-11 flex-1 items-center justify-center gap-1.5 rounded-xl bg-[#FACC15] px-3 text-xs font-bold text-[#102544] transition-transform active:scale-[0.98] hover:bg-[#EAB308] disabled:opacity-70 sm:h-9"
+                        className="inline-flex h-11 flex-1 items-center justify-center gap-1.5 rounded-xl bg-[var(--yellow)] px-3 text-xs font-bold text-[var(--accent-ink)] transition-transform active:scale-[0.98] hover:bg-[var(--yellow-hover)] disabled:opacity-70 sm:h-9"
                       >
                         {isBusy ? (
                           <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -247,7 +250,7 @@ export const MaterialsPage: React.FC = () => {
                           disabled={isBusy}
                           onClick={() => void handlePreview(mat)}
                           aria-label={`Preview ${mat.title}`}
-                          className="inline-flex h-11 min-w-[44px] items-center justify-center gap-1 rounded-xl border border-[#E2E8F0] bg-[#EDF2FA] px-3 text-xs font-bold text-[#102544] hover:bg-[#E2E8F0] disabled:opacity-70 sm:h-9 sm:min-w-0 sm:px-2.5 dark:border-[#24385C] dark:bg-[#16294B] dark:text-white dark:hover:bg-[#1E355E]"
+                          className="inline-flex h-11 min-w-[44px] items-center justify-center gap-1 rounded-xl border border-[var(--light-line)] bg-[var(--light-soft)] px-3 text-xs font-bold text-[var(--navy)] hover:bg-[var(--light-line)] disabled:opacity-70 sm:h-9 sm:min-w-0 sm:px-2.5 dark:border-[var(--dark-line)] dark:bg-[var(--dark-soft)] dark:text-white dark:hover:bg-[var(--dark-soft-hover)]"
                         >
                           <Eye className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
                         </button>
@@ -258,8 +261,8 @@ export const MaterialsPage: React.FC = () => {
                         aria-pressed={isSaved}
                         className={`inline-flex h-11 items-center justify-center gap-1.5 rounded-xl border px-3 text-xs font-bold transition-colors sm:h-9 ${
                           isSaved
-                            ? 'border-[#102544] bg-[#102544] text-[#FACC15] dark:border-[#FACC15] dark:bg-[#16294B]'
-                            : 'border-[#E2E8F0] bg-white text-[#172033] hover:bg-[#F4F7FC] dark:border-[#24385C] dark:bg-[#0B1730] dark:text-[#F1F5F9] dark:hover:bg-[#16294B]'
+                            ? 'border-[var(--navy)] bg-[var(--navy)] text-[var(--yellow)] dark:border-[var(--yellow)] dark:bg-[var(--dark-soft)]'
+                            : 'border-[var(--light-line)] bg-white text-[var(--light-text)] hover:bg-[var(--light-bg)] dark:border-[var(--dark-line)] dark:bg-[var(--dark-bg)] dark:text-[var(--dark-text)] dark:hover:bg-[var(--dark-soft)]'
                         }`}
                       >
                         <Bookmark className={`h-3.5 w-3.5 ${isSaved ? 'fill-current' : ''}`} />
@@ -276,7 +279,7 @@ export const MaterialsPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setVisibleCount((prev) => prev + PAGE_SIZE)}
-                  className="h-10 rounded-xl border border-[#E2E8F0] bg-white px-6 text-sm font-bold text-[#102544] transition-colors hover:bg-[#EDF2FA] dark:border-[#24385C] dark:bg-[#122443] dark:text-[#FACC15] dark:hover:bg-[#16294B]"
+                  className="h-10 rounded-xl border border-[var(--light-line)] bg-white px-6 text-sm font-bold text-[var(--navy)] transition-colors hover:bg-[var(--light-soft)] dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)] dark:text-[var(--yellow)] dark:hover:bg-[var(--dark-soft)]"
                 >
                   Load More Materials ({filtered.length - shownMaterials.length} remaining)
                 </button>
@@ -288,14 +291,16 @@ export const MaterialsPage: React.FC = () => {
 
       {/* Embedded PDF.js Reader Modal */}
       {previewPdf && (
-        <PdfViewerModal
-          title={previewPdf.title}
-          src={previewPdf.src}
-          bytes={previewPdf.bytes}
-          closeLabel={t.nav.close}
-          onDownload={() => void handleDownload(previewPdf.mat)}
-          onClose={() => setPreviewPdf(null)}
-        />
+        <Suspense fallback={null}>
+          <PdfViewerModal
+            title={previewPdf.title}
+            src={previewPdf.src}
+            bytes={previewPdf.bytes}
+            closeLabel={t.nav.close}
+            onDownload={() => void handleDownload(previewPdf.mat)}
+            onClose={() => setPreviewPdf(null)}
+          />
+        </Suspense>
       )}
     </div>
   );

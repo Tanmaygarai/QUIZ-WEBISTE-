@@ -3,10 +3,14 @@ import { type Auth, GoogleAuthProvider, getAuth } from 'firebase/auth';
 import {
   type Firestore,
   collection,
+  deleteField,
   doc,
   getDocFromServer,
   getDocs,
   getFirestore,
+  serverTimestamp,
+  setDoc,
+  updateDoc,
 } from 'firebase/firestore';
 import {
   type FirebaseStorage,
@@ -112,8 +116,7 @@ async function testConnection() {
 void testConnection();
 
 export const MAX_PDF_UPLOAD_BYTES = 2 * 1024 * 1024; // 2 MB
-const INLINE_PDF_MAX_BYTES = 640 * 1024; // 640 KB single-doc limit
-const PDF_CHUNK_CHAR_SIZE = 550_000;
+export const PDF_CHUNK_CHAR_SIZE = 550_000;
 
 export interface UploadedPdfResult {
   fileName: string;
@@ -133,7 +136,7 @@ function readFileAsDataUrl(file: File): Promise<string> {
   });
 }
 
-function splitIntoChunks(input: string, chunkSize: number): string[] {
+export function splitIntoChunks(input: string, chunkSize = PDF_CHUNK_CHAR_SIZE): string[] {
   const chunks: string[] = [];
   for (let i = 0; i < input.length; i += chunkSize) {
     chunks.push(input.slice(i, i + chunkSize));
@@ -177,20 +180,11 @@ export async function uploadMaterialPdf(
         storageMode: 'firebase-storage',
       };
     } catch {
-      // Fallback to lossless Firestore inline / chunked storage without quality loss
+      // Fallback to lossless Firestore chunked storage (metadata-only parent doc)
     }
   }
 
   const dataUrl = await readFileAsDataUrl(file);
-  if (file.size <= INLINE_PDF_MAX_BYTES && dataUrl.length <= 900_000) {
-    return {
-      fileName: file.name,
-      fileSizeBytes: file.size,
-      pdfDataUrl: dataUrl,
-      storageMode: 'firestore-inline',
-    };
-  }
-
   const pdfChunks = splitIntoChunks(dataUrl, PDF_CHUNK_CHAR_SIZE);
   return {
     fileName: file.name,
@@ -198,6 +192,50 @@ export async function uploadMaterialPdf(
     pdfChunks,
     storageMode: 'firestore-chunked',
   };
+}
+
+/**
+ * Safely migrates a legacy inline `pdfDataUrl` material document into `/materials/{id}/chunks`.
+ * Writes & verifies all chunks BEFORE removing `pdfDataUrl` from the parent document.
+ */
+export async function migrateInlineMaterialToChunks(material: {
+  id: string;
+  pdfDataUrl?: string;
+  pdfChunkCount?: number;
+}): Promise<number | null> {
+  if (!isFirebaseConfigured || !db) return null;
+  const raw = material.pdfDataUrl;
+  if (!raw || typeof raw !== 'string' || !raw.startsWith('data:')) return null;
+
+  const chunks = splitIntoChunks(raw, PDF_CHUNK_CHAR_SIZE);
+  if (chunks.length === 0 || chunks.length > 20) return null;
+
+  try {
+    await Promise.all(
+      chunks.map((chunkData, idx) =>
+        setDoc(doc(db, 'materials', material.id, 'chunks', String(idx)), {
+          index: idx,
+          data: chunkData,
+          updatedAt: serverTimestamp(),
+        })
+      )
+    );
+
+    const verifiedSnap = await getDocs(collection(db, 'materials', material.id, 'chunks'));
+    if (verifiedSnap.size < chunks.length) {
+      return null;
+    }
+
+    await updateDoc(doc(db, 'materials', material.id), {
+      pdfChunkCount: chunks.length,
+      pdfDataUrl: deleteField(),
+      updatedAt: serverTimestamp(),
+    });
+    clearCachedMaterialPdf(material.id);
+    return chunks.length;
+  } catch {
+    return null;
+  }
 }
 
 export interface ResolvedPdfPayload {

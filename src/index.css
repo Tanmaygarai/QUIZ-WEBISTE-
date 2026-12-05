@@ -3,31 +3,48 @@
 
 @layer base {
   :root {
-    --navy: #102544;
-    --navy-soft: #1b3a6b;
-    --yellow: #facc15;
-    --yellow-hover: #eab308;
-    --bg: #f4f7fc;
-    --surface: #ffffff;
-    --soft: #edf2fa;
-    --text: #172033;
-    --muted: #64748b;
-    --line: #e2e8f0;
+    --navy: #6b1224;
+    --navy-soft: #85182f;
+    --brand-deep: #540c1a;
+    --brand-bright: #7f172d;
+    --brand-footer: #3b0712;
+    --hero-muted: #ead9dc;
+    --soft-tint: #eef2f8;
+    --yellow: #f3b73f;
+    --yellow-hover: #d99b26;
+    --accent-ink: #6b1224;
+    --primary-ink: #ffffff;
+    --light-bg: #fbf6ee;
+    --light-surface: #fffdf9;
+    --light-soft: #f4ead9;
+    --light-line: #e6d7c3;
+    --light-text: #241418;
+    --light-muted: #6e5a5e;
+    --dark-bg: #18080c;
+    --dark-surface: #240d13;
+    --dark-soft: #31121b;
+    --dark-soft-hover: #421825;
+    --dark-line: #4a1f2b;
+    --dark-text: #fdf6ec;
+    --dark-muted: #d2b8bd;
+    --bg: var(--light-bg);
+    --surface: var(--light-surface);
+    --soft: var(--light-soft);
+    --text: var(--light-text);
+    --muted: var(--light-muted);
+    --line: var(--light-line);
     --success: #16a36a;
     --error: #e5484d;
   }
 
   .dark {
-    --navy: #102544;
-    --navy-soft: #1b3a6b;
-    --yellow: #facc15;
-    --yellow-hover: #fde047;
-    --bg: #0b1730;
-    --surface: #122443;
-    --soft: #16294b;
-    --text: #f1f5f9;
-    --muted: #9fb0c8;
-    --line: #24385c;
+    --yellow-hover: #fbd16d;
+    --bg: var(--dark-bg);
+    --surface: var(--dark-surface);
+    --soft: var(--dark-soft);
+    --text: var(--dark-text);
+    --muted: var(--dark-muted);
+    --line: var(--dark-line);
     --success: #22c55e;
     --error: #f87171;
   }
@@ -51,7 +68,7 @@
   }
 
   :focus-visible {
-    outline: 2px solid #facc15;
+    outline: 2px solid var(--yellow);
     outline-offset: 2px;
   }
 
@@ -68,7 +85,11 @@
 }
 
 .font-display {
-  font-family: 'Plus Jakarta Sans', 'Inter', 'Hind Siliguri', 'Noto Sans Devanagari', sans-serif;
+  font-family: 'Plus Jakarta Sans', 'Hind Siliguri', 'Noto Sans Devanagari', system-ui, sans-serif;
+}
+
+.font-editorial {
+  font-family: 'Playfair Display', 'Hind Siliguri', Georgia, serif;
 }
 
 .font-mono-num {

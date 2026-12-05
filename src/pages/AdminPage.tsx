@@ -34,9 +34,11 @@ import {
   Menu,
   Moon,
   Newspaper,
+  Palette,
   Play,
   Plus,
   RefreshCw,
+  RotateCcw,
   Search,
   Settings,
   ShieldAlert,
@@ -87,16 +89,19 @@ import {
   type QuestionItem,
   type QuestionLanguage,
   type SiteCommunityConfig,
+  type SiteThemeConfig,
   type StudyMaterialItem,
   type TestDefinition,
   type TypingPassageItem,
   type VideoItem,
+  DEFAULT_SITE_THEME,
+  SITE_THEME_PRESETS,
 } from '../data/demoData';
 import { uploadMaterialPdf } from '../firebase';
 import { LANGUAGE_OPTIONS, type LanguageCode } from '../i18n';
 import { formatFirebaseAuthError, isInAppBrowser, isValidEmailFormat } from '../utils/authHelpers';
 import { parseBulkMcqs, SAMPLE_BULK_MCQ_TEXT } from '../utils/mcqParser';
-import { exportQuizToPdf, resizeImageFileToDataUrl } from '../utils/quizPdfExport';
+import { computeThemeTokens, normalizeHex } from '../utils/themeEngine';
 import { isValidHttpsUrl, parseYouTubeUrl } from '../utils/youtube';
 
 type SectionKey =
@@ -118,6 +123,7 @@ type SectionKey =
   | 'typing'
   | 'banners'
   | 'hb'
+  | 'theme'
   | 'notify'
   | 'reports'
   | 'sitesettings'
@@ -198,6 +204,7 @@ const SECTION_GUIDE: Record<SectionKey, string> = {
   typing: 'Add English, Bengali, or Hindi passages for the 60-second typing practice tool.',
   banners: 'Edit the promotional hero banners displayed on the website.',
   hb: 'Reorder, rename, or show/hide sections on the website homepage.',
+  theme: 'Change the color palette of the entire website — pick a preset or customize primary, accent, light, and dark colors.',
   notify: 'Send announcements and exam alerts to the website notification bell.',
   reports: 'Track and publish platform summary reports.',
   sitesettings: 'Super Admin controls for PDF branding/watermark, social links, welcome popup, and starter data.',
@@ -263,6 +270,9 @@ export const AdminPage: React.FC = () => {
     seedFirestoreCatalog,
     savePdfBrandingDoc,
     saveCommunityConfigDoc,
+    saveSiteThemeDoc,
+    resetSiteThemeDoc,
+    siteThemeRulePending,
   } = useApp();
 
   const [searchParams] = useSearchParams();
@@ -307,6 +317,9 @@ export const AdminPage: React.FC = () => {
   const [communityDraft, setCommunityDraft] = useState<SiteCommunityConfig>(state.communityConfig);
   const [communitySaving, setCommunitySaving] = useState(false);
   const [previewCommunityPopup, setPreviewCommunityPopup] = useState(false);
+  const [themeDraft, setThemeDraft] = useState<SiteThemeConfig>(state.siteTheme);
+  const [themeSaving, setThemeSaving] = useState(false);
+  const [themePreviewDark, setThemePreviewDark] = useState(false);
 
   const inAppBrowser = isInAppBrowser();
 
@@ -330,6 +343,10 @@ export const AdminPage: React.FC = () => {
   useEffect(() => {
     setCommunityDraft(state.communityConfig);
   }, [state.communityConfig]);
+
+  useEffect(() => {
+    setThemeDraft(state.siteTheme);
+  }, [state.siteTheme]);
 
   useEffect(() => {
     const raw = searchParams.get('section');
@@ -450,6 +467,7 @@ export const AdminPage: React.FC = () => {
 
     setPdfExportBusyId(tst.id);
     try {
+      const { exportQuizToPdf } = await import('../utils/quizPdfExport');
       await exportQuizToPdf({
         testName: tst.name,
         testType: tst.type,
@@ -469,6 +487,7 @@ export const AdminPage: React.FC = () => {
   const handleLogoUpload = async (file: File) => {
     setLogoBusy(true);
     try {
+      const { resizeImageFileToDataUrl } = await import('../utils/quizPdfExport');
       const dataUrl = await resizeImageFileToDataUrl(file, 220);
       setPdfDraft((prev) => ({
         ...prev,
@@ -485,6 +504,7 @@ export const AdminPage: React.FC = () => {
   const handleWatermarkLogoUpload = async (file: File) => {
     setWmLogoBusy(true);
     try {
+      const { resizeImageFileToDataUrl } = await import('../utils/quizPdfExport');
       const dataUrl = await resizeImageFileToDataUrl(file, 260);
       setPdfDraft((prev) => ({
         ...prev,
@@ -706,16 +726,16 @@ export const AdminPage: React.FC = () => {
 
   if (!firebaseUser) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[#f8fafc] px-4 py-8 dark:bg-[#0b1730]">
-        <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-7 shadow-lg dark:border-[#24385c] dark:bg-[#122443]">
+      <div className="flex min-h-screen items-center justify-center bg-[#f8fafc] px-4 py-8 dark:bg-[var(--dark-bg)]">
+        <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-7 shadow-lg dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)]">
           <div className="text-center">
-            <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-[#102544] text-[#facc15]">
+            <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-[var(--navy)] text-[var(--yellow)]">
               <Lock className="h-7 w-7" />
             </div>
             <h1 className="font-display text-2xl font-extrabold text-slate-900 dark:text-white">
               Admin Access Restricted
             </h1>
-            <p className="mt-2 text-sm leading-relaxed text-slate-600 dark:text-[#9fb0c8]">
+            <p className="mt-2 text-sm leading-relaxed text-slate-600 dark:text-[var(--dark-muted)]">
               Sign in with an administrator account to manage quizzes, study materials, and site settings.
             </p>
           </div>
@@ -758,7 +778,7 @@ export const AdminPage: React.FC = () => {
                 setAuthBusy(false);
               }
             }}
-            className="mt-5 inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-5 text-sm font-bold text-[#102544] hover:bg-slate-50 disabled:opacity-60 dark:border-[#24385c] dark:bg-[#16294b] dark:text-white"
+            className="mt-5 inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-5 text-sm font-bold text-[var(--navy)] hover:bg-slate-50 disabled:opacity-60 dark:border-[var(--dark-line)] dark:bg-[var(--dark-soft)] dark:text-white"
           >
             <LogIn className="h-4 w-4" />
             <span>{authBusy ? 'Signing in…' : 'Sign in with Google'}</span>
@@ -787,7 +807,7 @@ export const AdminPage: React.FC = () => {
                 setAuthBusy(false);
               }
             }}
-            className="mt-4 space-y-3 border-t border-slate-200 pt-4 text-left dark:border-[#24385c]"
+            className="mt-4 space-y-3 border-t border-slate-200 pt-4 text-left dark:border-[var(--dark-line)]"
           >
             <div>
               <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-200">
@@ -798,7 +818,7 @@ export const AdminPage: React.FC = () => {
                 value={adminEmail}
                 onChange={(e) => setAdminEmail(e.target.value)}
                 placeholder="admin@example.com"
-                className="h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm dark:border-[#24385c] dark:bg-[#16294b] dark:text-white"
+                className="h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm dark:border-[var(--dark-line)] dark:bg-[var(--dark-soft)] dark:text-white"
               />
             </div>
             <div>
@@ -825,7 +845,7 @@ export const AdminPage: React.FC = () => {
                       setAuthBusy(false);
                     }
                   }}
-                  className="text-xs font-semibold text-[#102544] hover:underline dark:text-[#facc15]"
+                  className="text-xs font-semibold text-[var(--navy)] hover:underline dark:text-[var(--yellow)]"
                 >
                   Forgot password?
                 </button>
@@ -835,13 +855,13 @@ export const AdminPage: React.FC = () => {
                 value={adminPass}
                 onChange={(e) => setAdminPass(e.target.value)}
                 placeholder="Enter password"
-                className="h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm dark:border-[#24385c] dark:bg-[#16294b] dark:text-white"
+                className="h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm dark:border-[var(--dark-line)] dark:bg-[var(--dark-soft)] dark:text-white"
               />
             </div>
             <button
               type="submit"
               disabled={authBusy}
-              className="inline-flex h-10 w-full items-center justify-center rounded-xl bg-[#102544] px-4 text-sm font-bold text-white hover:bg-[#1b3a6b] disabled:opacity-60 dark:bg-[#facc15] dark:text-[#102544]"
+              className="inline-flex h-10 w-full items-center justify-center rounded-xl bg-[var(--navy)] px-4 text-sm font-bold text-white hover:bg-[var(--navy-soft)] disabled:opacity-60 dark:bg-[var(--yellow)] dark:text-[var(--accent-ink)]"
             >
               {authBusy ? 'Signing in…' : 'Sign in with Email'}
             </button>
@@ -850,7 +870,7 @@ export const AdminPage: React.FC = () => {
           <div className="mt-4 text-center">
             <Link
               to="/"
-              className="inline-block text-sm font-semibold text-slate-600 hover:underline dark:text-[#9fb0c8]"
+              className="inline-block text-sm font-semibold text-slate-600 hover:underline dark:text-[var(--dark-muted)]"
             >
               ← Back to Website
             </Link>
@@ -862,29 +882,29 @@ export const AdminPage: React.FC = () => {
 
   if (!isAdmin) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[#f8fafc] px-4 dark:bg-[#0b1730]">
-        <div className="w-full max-w-md rounded-2xl border border-red-200 bg-white p-7 text-center shadow-lg dark:border-red-900/40 dark:bg-[#122443]">
+      <div className="flex min-h-screen items-center justify-center bg-[#f8fafc] px-4 dark:bg-[var(--dark-bg)]">
+        <div className="w-full max-w-md rounded-2xl border border-red-200 bg-white p-7 text-center shadow-lg dark:border-red-900/40 dark:bg-[var(--dark-surface)]">
           <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-red-100 text-red-600 dark:bg-red-950/50 dark:text-red-400">
             <ShieldAlert className="h-7 w-7" />
           </div>
           <h1 className="font-display text-2xl font-extrabold text-slate-900 dark:text-white">
             Access Denied
           </h1>
-          <p className="mt-2 text-sm leading-relaxed text-slate-600 dark:text-[#9fb0c8]">
+          <p className="mt-2 text-sm leading-relaxed text-slate-600 dark:text-[var(--dark-muted)]">
             You are signed in as <strong className="text-slate-900 dark:text-white">{firebaseUser.email}</strong>, which does not have administrator privileges.
           </p>
 
           <div className="mt-6 flex flex-col gap-2.5 sm:flex-row">
             <Link
               to="/"
-              className="inline-flex h-10 flex-1 items-center justify-center rounded-xl bg-[#102544] px-4 text-sm font-bold text-white hover:bg-[#1b3a6b] dark:bg-[#facc15] dark:text-[#102544]"
+              className="inline-flex h-10 flex-1 items-center justify-center rounded-xl bg-[var(--navy)] px-4 text-sm font-bold text-white hover:bg-[var(--navy-soft)] dark:bg-[var(--yellow)] dark:text-[var(--accent-ink)]"
             >
               Back to Website
             </Link>
             <button
               type="button"
               onClick={() => void signOutUser()}
-              className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl border border-slate-200 px-4 text-sm font-semibold text-slate-700 hover:bg-slate-50 dark:border-[#24385c] dark:text-slate-200"
+              className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl border border-slate-200 px-4 text-sm font-semibold text-slate-700 hover:bg-slate-50 dark:border-[var(--dark-line)] dark:text-slate-200"
             >
               <LogOut className="h-4 w-4" />
               <span>Sign out</span>
@@ -1012,6 +1032,11 @@ export const AdminPage: React.FC = () => {
           count: state.homepageSections.length,
         },
         {
+          key: 'theme',
+          label: t.admin.sections.theme,
+          icon: <Palette className="h-4 w-4" />,
+        },
+        {
           key: 'exams',
           label: t.admin.sections.exams,
           icon: <BookOpen className="h-4 w-4" />,
@@ -1088,8 +1113,8 @@ export const AdminPage: React.FC = () => {
   };
 
   const isDark = state.theme === 'dark';
-  const gridColor = isDark ? '#24385c' : '#e2e8f0';
-  const tickColor = isDark ? '#9fb0c8' : '#64748b';
+  const gridColor = isDark ? 'var(--dark-line)' : 'var(--light-line)';
+  const tickColor = isDark ? 'var(--dark-muted)' : 'var(--light-muted)';
 
   const currentBanner =
     draftBanner && draftBanner.id === selectedBannerId
@@ -1119,7 +1144,7 @@ export const AdminPage: React.FC = () => {
       title: 'New Free Prep Campaign',
       subtitle: 'Highlight quizzes, courses or announcements here.',
       buttonText: 'Explore Now',
-      bgColor: '#102544',
+      bgColor: '#6B1224',
       align: 'left',
       visible: true,
     };
@@ -1220,7 +1245,7 @@ export const AdminPage: React.FC = () => {
   };
 
   return (
-    <div className="flex min-h-screen bg-[#f8fafc] text-[#0f172a] dark:bg-[#0b1730] dark:text-[#f1f5f9]">
+    <div className="flex min-h-screen bg-[#f8fafc] text-[#0f172a] dark:bg-[var(--dark-bg)] dark:text-[var(--dark-text)]">
       {/* Mobile Sidebar Overlay */}
       {sidebarOpen && (
         <div
@@ -1232,11 +1257,11 @@ export const AdminPage: React.FC = () => {
 
       {/* Sidebar */}
       <aside
-        className={`fixed inset-y-0 left-0 z-50 flex w-64 flex-col border-r border-slate-200 bg-[#102544] text-white transition-transform lg:static lg:translate-x-0 dark:border-[#24385c] ${
+        className={`fixed inset-y-0 left-0 z-50 flex w-64 flex-col border-r border-slate-200 bg-[var(--navy)] text-white transition-transform lg:static lg:translate-x-0 dark:border-[var(--dark-line)] ${
           sidebarOpen ? 'translate-x-0' : '-translate-x-full'
         }`}
       >
-        <div className="flex h-16 items-center justify-between border-b border-[#24385c] px-4">
+        <div className="flex h-16 items-center justify-between border-b border-[var(--dark-line)] px-4">
           <Link to="/" className="flex items-center gap-2.5">
             <img
               src={LOGO_URL}
@@ -1246,20 +1271,20 @@ export const AdminPage: React.FC = () => {
             />
             <div>
               <div className="font-display text-sm font-extrabold">{t.brand.name}</div>
-              <div className="text-[11px] font-semibold text-[#facc15]">{t.nav.admin}</div>
+              <div className="text-[11px] font-semibold text-[var(--yellow)]">{t.nav.admin}</div>
             </div>
           </Link>
           <button
             type="button"
             onClick={() => setSidebarOpen(false)}
-            className="rounded-lg p-1.5 text-slate-300 hover:bg-[#1b3a6b] lg:hidden"
+            className="rounded-lg p-1.5 text-slate-300 hover:bg-[var(--navy-soft)] lg:hidden"
             aria-label={t.nav.close}
           >
             <X className="h-5 w-5" />
           </button>
         </div>
 
-        <div className="border-b border-[#24385c] px-3 py-2.5">
+        <div className="border-b border-[var(--dark-line)] px-3 py-2.5">
           <div className="relative">
             <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
             <input
@@ -1268,7 +1293,7 @@ export const AdminPage: React.FC = () => {
               onChange={(e) => setSidebarSearch(e.target.value)}
               placeholder="Find menu…"
               aria-label="Find admin section"
-              className="h-8 w-full rounded-lg border border-[#24385c] bg-[#0b1730] pl-8 pr-2.5 text-xs text-white placeholder:text-slate-400 focus:border-[#facc15] focus:outline-none"
+              className="h-8 w-full rounded-lg border border-[var(--dark-line)] bg-[var(--dark-bg)] pl-8 pr-2.5 text-xs text-white placeholder:text-slate-400 focus:border-[var(--yellow)] focus:outline-none"
             />
           </div>
         </div>
@@ -1292,8 +1317,8 @@ export const AdminPage: React.FC = () => {
                       onClick={() => switchSection(item.key)}
                       className={`flex w-full items-center justify-between gap-2 rounded-xl px-3 py-2 text-left text-xs sm:text-sm transition-colors ${
                         section === item.key
-                          ? 'bg-[#facc15] font-bold text-[#102544]'
-                          : 'font-medium text-slate-200 hover:bg-[#1b3a6b]'
+                          ? 'bg-[var(--yellow)] font-bold text-[var(--accent-ink)]'
+                          : 'font-medium text-slate-200 hover:bg-[var(--navy-soft)]'
                       }`}
                     >
                       <span className="flex min-w-0 items-center gap-2.5">
@@ -1303,7 +1328,7 @@ export const AdminPage: React.FC = () => {
                       {item.count !== undefined && (
                         <span
                           className={`shrink-0 font-mono-num text-[11px] ${
-                            section === item.key ? 'font-bold text-[#102544]/80' : 'text-slate-400'
+                            section === item.key ? 'font-bold text-[var(--navy)]/80' : 'text-slate-400'
                           }`}
                         >
                           {item.count}
@@ -1321,24 +1346,24 @@ export const AdminPage: React.FC = () => {
       {/* Main Content Area */}
       <div className="flex min-w-0 flex-1 flex-col">
         {/* Topbar */}
-        <header className="sticky top-0 z-30 flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-white px-4 py-3 sm:px-6 dark:border-[#24385c] dark:bg-[#122443]">
+        <header className="sticky top-0 z-30 flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-white px-4 py-3 sm:px-6 dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)]">
           <div className="flex min-w-0 items-center gap-3">
             <button
               type="button"
               onClick={() => setSidebarOpen(true)}
               aria-label={t.nav.menu}
-              className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-slate-200 text-slate-700 lg:hidden dark:border-[#24385c] dark:text-slate-200"
+              className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-slate-200 text-slate-700 lg:hidden dark:border-[var(--dark-line)] dark:text-slate-200"
             >
               <Menu className="h-5 w-5" />
             </button>
             <div className="min-w-0">
-              <div className="flex flex-wrap items-center gap-1.5 text-xs text-slate-500 dark:text-[#9fb0c8]">
+              <div className="flex flex-wrap items-center gap-1.5 text-xs text-slate-500 dark:text-[var(--dark-muted)]">
                 {section !== 'dash' && (
                   <>
                     <button
                       type="button"
                       onClick={() => switchSection('dash')}
-                      className="font-semibold text-[#102544] hover:underline dark:text-[#facc15]"
+                      className="font-semibold text-[var(--navy)] hover:underline dark:text-[var(--yellow)]"
                     >
                       Dashboard
                     </button>
@@ -1360,7 +1385,7 @@ export const AdminPage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => switchSection('dash')}
-                className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 hover:bg-slate-50 whitespace-nowrap dark:border-[#24385c] dark:bg-[#16294b] dark:text-slate-100"
+                className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 hover:bg-slate-50 whitespace-nowrap dark:border-[var(--dark-line)] dark:bg-[var(--dark-soft)] dark:text-slate-100"
               >
                 <LayoutDashboard className="h-3.5 w-3.5" />
                 <span>All Tools</span>
@@ -1368,12 +1393,12 @@ export const AdminPage: React.FC = () => {
             )}
 
             <div className="relative flex items-center">
-              <Globe className="pointer-events-none absolute left-2.5 h-3.5 w-3.5 text-slate-500 dark:text-[#9fb0c8]" />
+              <Globe className="pointer-events-none absolute left-2.5 h-3.5 w-3.5 text-slate-500 dark:text-[var(--dark-muted)]" />
               <select
                 aria-label={t.nav.languageLabel}
                 value={state.language}
                 onChange={(e) => setLanguage(e.target.value as LanguageCode)}
-                className="h-9 rounded-lg border border-slate-200 bg-white pl-8 pr-2 text-xs font-medium text-slate-800 dark:border-[#24385c] dark:bg-[#16294b] dark:text-white"
+                className="h-9 rounded-lg border border-slate-200 bg-white pl-8 pr-2 text-xs font-medium text-slate-800 dark:border-[var(--dark-line)] dark:bg-[var(--dark-soft)] dark:text-white"
               >
                 {LANGUAGE_OPTIONS.map((opt) => (
                   <option key={opt.code} value={opt.code}>
@@ -1387,7 +1412,7 @@ export const AdminPage: React.FC = () => {
               type="button"
               onClick={toggleTheme}
               aria-label={t.nav.toggleTheme}
-              className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-700 dark:border-[#24385c] dark:bg-[#16294b] dark:text-[#facc15]"
+              className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-700 dark:border-[var(--dark-line)] dark:bg-[var(--dark-soft)] dark:text-[var(--yellow)]"
             >
               {state.theme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
             </button>
@@ -1395,7 +1420,7 @@ export const AdminPage: React.FC = () => {
             <button
               type="button"
               onClick={() => void signOutUser()}
-              className="inline-flex h-9 items-center gap-1 rounded-lg border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 hover:bg-slate-50 whitespace-nowrap dark:border-[#24385c] dark:bg-[#16294b] dark:text-slate-100"
+              className="inline-flex h-9 items-center gap-1 rounded-lg border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 hover:bg-slate-50 whitespace-nowrap dark:border-[var(--dark-line)] dark:bg-[var(--dark-soft)] dark:text-slate-100"
             >
               <LogOut className="h-3.5 w-3.5" />
               <span className="hidden sm:inline">Sign out</span>
@@ -1403,7 +1428,7 @@ export const AdminPage: React.FC = () => {
 
             <Link
               to="/"
-              className="inline-flex h-9 items-center rounded-lg bg-[#102544] px-3.5 text-xs font-bold text-white hover:bg-[#1b3a6b] whitespace-nowrap dark:bg-[#facc15] dark:text-[#102544]"
+              className="inline-flex h-9 items-center rounded-lg bg-[var(--navy)] px-3.5 text-xs font-bold text-white hover:bg-[var(--navy-soft)] whitespace-nowrap dark:bg-[var(--yellow)] dark:text-[var(--accent-ink)]"
             >
               {t.admin.viewWebsite}
             </Link>
@@ -1413,14 +1438,14 @@ export const AdminPage: React.FC = () => {
         {/* Body */}
         <div className="mx-auto w-full max-w-7xl flex-1 p-4 sm:p-6">
           {/* Plain-English Section Guide */}
-          <div className="mb-5 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-xs text-slate-600 dark:border-[#24385c] dark:bg-[#122443] dark:text-[#9fb0c8]">
+          <div className="mb-5 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-xs text-slate-600 dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)] dark:text-[var(--dark-muted)]">
             <span>{SECTION_GUIDE[section]}</span>
             {section === 'dash' && (
               <button
                 type="button"
                 disabled={countsLoading}
                 onClick={() => void loadDashboardCounts()}
-                className="inline-flex items-center gap-1.5 font-semibold text-[#102544] hover:underline disabled:opacity-60 dark:text-[#facc15]"
+                className="inline-flex items-center gap-1.5 font-semibold text-[var(--navy)] hover:underline disabled:opacity-60 dark:text-[var(--yellow)]"
               >
                 <RefreshCw className={`h-3.5 w-3.5 ${countsLoading ? 'animate-spin' : ''}`} />
                 <span>{countsLoading ? 'Refreshing…' : 'Refresh counts'}</span>
@@ -1432,12 +1457,12 @@ export const AdminPage: React.FC = () => {
           {section === 'dash' && (
             <div className="space-y-6">
               {/* Step 1: Quick Actions */}
-              <div className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5 dark:border-[#24385c] dark:bg-[#122443]">
+              <div className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5 dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)]">
                 <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                   <h2 className="font-display text-base font-bold text-slate-900 dark:text-white">
                     Quick Actions — Add Something New
                   </h2>
-                  <span className="text-xs text-slate-500 dark:text-[#9fb0c8]">
+                  <span className="text-xs text-slate-500 dark:text-[var(--dark-muted)]">
                     Click any button to open the form right away
                   </span>
                 </div>
@@ -1469,11 +1494,11 @@ export const AdminPage: React.FC = () => {
                         bankSearch: '',
                       })
                     }
-                    className="flex flex-col items-start gap-1 rounded-xl border border-slate-200 bg-slate-50 p-3 text-left transition-colors hover:border-[#102544] hover:bg-[#eef2f8] dark:border-[#24385c] dark:bg-[#16294b] dark:hover:border-[#facc15]"
+                    className="flex flex-col items-start gap-1 rounded-xl border border-slate-200 bg-slate-50 p-3 text-left transition-colors hover:border-[var(--navy)] hover:bg-[var(--soft-tint)] dark:border-[var(--dark-line)] dark:bg-[var(--dark-soft)] dark:hover:border-[var(--yellow)]"
                   >
-                    <CheckCircle2 className="h-4 w-4 text-[#102544] dark:text-[#facc15]" />
+                    <CheckCircle2 className="h-4 w-4 text-[var(--navy)] dark:text-[var(--yellow)]" />
                     <span className="text-xs font-bold text-slate-900 dark:text-white">Add Quiz</span>
-                    <span className="text-[11px] text-slate-500 dark:text-[#9fb0c8]">Daily practice set</span>
+                    <span className="text-[11px] text-slate-500 dark:text-[var(--dark-muted)]">Daily practice set</span>
                   </button>
 
                   <button
@@ -1503,11 +1528,11 @@ export const AdminPage: React.FC = () => {
                         bankSearch: '',
                       })
                     }
-                    className="flex flex-col items-start gap-1 rounded-xl border border-slate-200 bg-slate-50 p-3 text-left transition-colors hover:border-[#102544] hover:bg-[#eef2f8] dark:border-[#24385c] dark:bg-[#16294b] dark:hover:border-[#facc15]"
+                    className="flex flex-col items-start gap-1 rounded-xl border border-slate-200 bg-slate-50 p-3 text-left transition-colors hover:border-[var(--navy)] hover:bg-[var(--soft-tint)] dark:border-[var(--dark-line)] dark:bg-[var(--dark-soft)] dark:hover:border-[var(--yellow)]"
                   >
-                    <ClipboardList className="h-4 w-4 text-[#102544] dark:text-[#facc15]" />
+                    <ClipboardList className="h-4 w-4 text-[var(--navy)] dark:text-[var(--yellow)]" />
                     <span className="text-xs font-bold text-slate-900 dark:text-white">Add Mock Test</span>
-                    <span className="text-[11px] text-slate-500 dark:text-[#9fb0c8]">Full exam paper</span>
+                    <span className="text-[11px] text-slate-500 dark:text-[var(--dark-muted)]">Full exam paper</span>
                   </button>
 
                   <button
@@ -1521,11 +1546,11 @@ export const AdminPage: React.FC = () => {
                         correctOverrides: {},
                       })
                     }
-                    className="flex flex-col items-start gap-1 rounded-xl border border-slate-200 bg-slate-50 p-3 text-left transition-colors hover:border-[#102544] hover:bg-[#eef2f8] dark:border-[#24385c] dark:bg-[#16294b] dark:hover:border-[#facc15]"
+                    className="flex flex-col items-start gap-1 rounded-xl border border-slate-200 bg-slate-50 p-3 text-left transition-colors hover:border-[var(--navy)] hover:bg-[var(--soft-tint)] dark:border-[var(--dark-line)] dark:bg-[var(--dark-soft)] dark:hover:border-[var(--yellow)]"
                   >
-                    <HelpCircle className="h-4 w-4 text-[#102544] dark:text-[#facc15]" />
+                    <HelpCircle className="h-4 w-4 text-[var(--navy)] dark:text-[var(--yellow)]" />
                     <span className="text-xs font-bold text-slate-900 dark:text-white">Paste Questions</span>
-                    <span className="text-[11px] text-slate-500 dark:text-[#9fb0c8]">Bulk MCQ import</span>
+                    <span className="text-[11px] text-slate-500 dark:text-[var(--dark-muted)]">Bulk MCQ import</span>
                   </button>
 
                   <button
@@ -1544,11 +1569,11 @@ export const AdminPage: React.FC = () => {
                         },
                       });
                     }}
-                    className="flex flex-col items-start gap-1 rounded-xl border border-slate-200 bg-slate-50 p-3 text-left transition-colors hover:border-[#102544] hover:bg-[#eef2f8] dark:border-[#24385c] dark:bg-[#16294b] dark:hover:border-[#facc15]"
+                    className="flex flex-col items-start gap-1 rounded-xl border border-slate-200 bg-slate-50 p-3 text-left transition-colors hover:border-[var(--navy)] hover:bg-[var(--soft-tint)] dark:border-[var(--dark-line)] dark:bg-[var(--dark-soft)] dark:hover:border-[var(--yellow)]"
                   >
-                    <Upload className="h-4 w-4 text-[#102544] dark:text-[#facc15]" />
+                    <Upload className="h-4 w-4 text-[var(--navy)] dark:text-[var(--yellow)]" />
                     <span className="text-xs font-bold text-slate-900 dark:text-white">Upload PDF</span>
-                    <span className="text-[11px] text-slate-500 dark:text-[#9fb0c8]">Study material note</span>
+                    <span className="text-[11px] text-slate-500 dark:text-[var(--dark-muted)]">Study material note</span>
                   </button>
 
                   <button
@@ -1570,11 +1595,11 @@ export const AdminPage: React.FC = () => {
                         },
                       })
                     }
-                    className="flex flex-col items-start gap-1 rounded-xl border border-slate-200 bg-slate-50 p-3 text-left transition-colors hover:border-[#102544] hover:bg-[#eef2f8] dark:border-[#24385c] dark:bg-[#16294b] dark:hover:border-[#facc15]"
+                    className="flex flex-col items-start gap-1 rounded-xl border border-slate-200 bg-slate-50 p-3 text-left transition-colors hover:border-[var(--navy)] hover:bg-[var(--soft-tint)] dark:border-[var(--dark-line)] dark:bg-[var(--dark-soft)] dark:hover:border-[var(--yellow)]"
                   >
-                    <Briefcase className="h-4 w-4 text-[#102544] dark:text-[#facc15]" />
+                    <Briefcase className="h-4 w-4 text-[var(--navy)] dark:text-[var(--yellow)]" />
                     <span className="text-xs font-bold text-slate-900 dark:text-white">Add Job Update</span>
-                    <span className="text-[11px] text-slate-500 dark:text-[#9fb0c8]">Vacancy / Result</span>
+                    <span className="text-[11px] text-slate-500 dark:text-[var(--dark-muted)]">Vacancy / Result</span>
                   </button>
 
                   <button
@@ -1602,11 +1627,11 @@ export const AdminPage: React.FC = () => {
                         formError: null,
                       })
                     }
-                    className="flex flex-col items-start gap-1 rounded-xl border border-slate-200 bg-slate-50 p-3 text-left transition-colors hover:border-[#102544] hover:bg-[#eef2f8] dark:border-[#24385c] dark:bg-[#16294b] dark:hover:border-[#facc15]"
+                    className="flex flex-col items-start gap-1 rounded-xl border border-slate-200 bg-slate-50 p-3 text-left transition-colors hover:border-[var(--navy)] hover:bg-[var(--soft-tint)] dark:border-[var(--dark-line)] dark:bg-[var(--dark-soft)] dark:hover:border-[var(--yellow)]"
                   >
-                    <YouTubePlayBadgeIcon className="h-4 w-4 text-[#102544] dark:text-[#facc15]" />
+                    <YouTubePlayBadgeIcon className="h-4 w-4 text-[var(--navy)] dark:text-[var(--yellow)]" />
                     <span className="text-xs font-bold text-slate-900 dark:text-white">Add Video</span>
-                    <span className="text-[11px] text-slate-500 dark:text-[#9fb0c8]">YouTube class / Short</span>
+                    <span className="text-[11px] text-slate-500 dark:text-[var(--dark-muted)]">YouTube class / Short</span>
                   </button>
 
                   <button
@@ -1625,11 +1650,11 @@ export const AdminPage: React.FC = () => {
                         },
                       })
                     }
-                    className="flex flex-col items-start gap-1 rounded-xl border border-slate-200 bg-slate-50 p-3 text-left transition-colors hover:border-[#102544] hover:bg-[#eef2f8] dark:border-[#24385c] dark:bg-[#16294b] dark:hover:border-[#facc15]"
+                    className="flex flex-col items-start gap-1 rounded-xl border border-slate-200 bg-slate-50 p-3 text-left transition-colors hover:border-[var(--navy)] hover:bg-[var(--soft-tint)] dark:border-[var(--dark-line)] dark:bg-[var(--dark-soft)] dark:hover:border-[var(--yellow)]"
                   >
-                    <Newspaper className="h-4 w-4 text-[#102544] dark:text-[#facc15]" />
+                    <Newspaper className="h-4 w-4 text-[var(--navy)] dark:text-[var(--yellow)]" />
                     <span className="text-xs font-bold text-slate-900 dark:text-white">Current Affair</span>
-                    <span className="text-[11px] text-slate-500 dark:text-[#9fb0c8]">Daily GK news</span>
+                    <span className="text-[11px] text-slate-500 dark:text-[var(--dark-muted)]">Daily GK news</span>
                   </button>
                 </div>
               </div>
@@ -1648,7 +1673,7 @@ export const AdminPage: React.FC = () => {
                   .slice(0, 4);
 
                 return (
-                  <div className="rounded-2xl border border-slate-200 bg-white p-4 dark:border-[#24385c] dark:bg-[#122443]">
+                  <div className="rounded-2xl border border-slate-200 bg-white p-4 dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)]">
                     <div className="flex flex-wrap items-center justify-between gap-4">
                       <div className="flex flex-wrap items-center gap-6">
                         <div className="flex items-center gap-3">
@@ -1657,14 +1682,14 @@ export const AdminPage: React.FC = () => {
                             aria-hidden="true"
                           />
                           <div>
-                            <div className="text-xs font-medium text-slate-500 dark:text-[#9fb0c8]">
+                            <div className="text-xs font-medium text-slate-500 dark:text-[var(--dark-muted)]">
                               Live Visitors Now (last 2 min)
                             </div>
                             <div className="mt-0.5 flex flex-wrap items-baseline gap-2.5">
                               <span className="font-mono-num text-2xl font-extrabold text-slate-900 dark:text-white">
                                 {liveVisitorCount}
                               </span>
-                              <span className="font-mono-num text-xs text-slate-500 dark:text-[#9fb0c8]">
+                              <span className="font-mono-num text-xs text-slate-500 dark:text-[var(--dark-muted)]">
                                 {liveVisitorsRulePending
                                   ? 'liveVisitors rule pending'
                                   : `${signedInCount} signed-in · ${guestCount} guests`}
@@ -1673,12 +1698,12 @@ export const AdminPage: React.FC = () => {
                           </div>
                         </div>
 
-                        <div className="border-l border-slate-200 pl-6 dark:border-[#24385c]">
-                          <div className="text-xs font-medium text-slate-500 dark:text-[#9fb0c8]">
+                        <div className="border-l border-slate-200 pl-6 dark:border-[var(--dark-line)]">
+                          <div className="text-xs font-medium text-slate-500 dark:text-[var(--dark-muted)]">
                             Total Visitors (All Time)
                           </div>
                           <div className="mt-0.5 flex flex-wrap items-baseline gap-2">
-                            <span className="font-mono-num text-2xl font-extrabold text-[#102544] dark:text-[#facc15]">
+                            <span className="font-mono-num text-2xl font-extrabold text-[var(--navy)] dark:text-[var(--yellow)]">
                               {totalVisitorCount.toLocaleString()}
                             </span>
                             {totalVisitsRulePending && (
@@ -1691,7 +1716,7 @@ export const AdminPage: React.FC = () => {
                       </div>
 
                       {!liveVisitorsRulePending && topPages.length > 0 && (
-                        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-600 dark:text-[#9fb0c8]">
+                        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-600 dark:text-[var(--dark-muted)]">
                           <span className="font-semibold text-slate-500 dark:text-slate-400">
                             Active pages:
                           </span>
@@ -1711,13 +1736,13 @@ export const AdminPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => switchSection('students')}
-                  className="rounded-2xl border border-slate-200 bg-white p-4 text-left transition-colors hover:border-[#102544] dark:border-[#24385c] dark:bg-[#122443] dark:hover:border-[#facc15]"
+                  className="rounded-2xl border border-slate-200 bg-white p-4 text-left transition-colors hover:border-[var(--navy)] dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)] dark:hover:border-[var(--yellow)]"
                 >
-                  <div className="text-xs text-slate-500 dark:text-[#9fb0c8]">Registered Students</div>
+                  <div className="text-xs text-slate-500 dark:text-[var(--dark-muted)]">Registered Students</div>
                   <div className="mt-1 font-mono-num text-2xl font-extrabold text-slate-900 dark:text-white">
                     {dashboardCounts ? dashboardCounts.studentsTotal : '…'}
                   </div>
-                  <div className="mt-1 font-mono-num text-[11px] text-slate-500 dark:text-[#9fb0c8]">
+                  <div className="mt-1 font-mono-num text-[11px] text-slate-500 dark:text-[var(--dark-muted)]">
                     {dashboardCounts
                       ? `${dashboardCounts.studentsActive} active · ${dashboardCounts.studentsSuspended} suspended`
                       : 'Counting…'}
@@ -1726,46 +1751,46 @@ export const AdminPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => switchSection('quizzes')}
-                  className="rounded-2xl border border-slate-200 bg-white p-4 text-left transition-colors hover:border-[#102544] dark:border-[#24385c] dark:bg-[#122443] dark:hover:border-[#facc15]"
+                  className="rounded-2xl border border-slate-200 bg-white p-4 text-left transition-colors hover:border-[var(--navy)] dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)] dark:hover:border-[var(--yellow)]"
                 >
-                  <div className="text-xs text-slate-500 dark:text-[#9fb0c8]">Quizzes &amp; Mocks</div>
+                  <div className="text-xs text-slate-500 dark:text-[var(--dark-muted)]">Quizzes &amp; Mocks</div>
                   <div className="mt-1 font-mono-num text-2xl font-extrabold text-slate-900 dark:text-white">
                     {dashboardCounts ? dashboardCounts.testsTotal : '…'}
                   </div>
-                  <div className="mt-1 font-mono-num text-[11px] text-slate-500 dark:text-[#9fb0c8]">
+                  <div className="mt-1 font-mono-num text-[11px] text-slate-500 dark:text-[var(--dark-muted)]">
                     {dashboardCounts ? `${dashboardCounts.testsPublished} published` : 'Counting…'}
                   </div>
                 </button>
                 <button
                   type="button"
                   onClick={() => switchSection('qb')}
-                  className="rounded-2xl border border-slate-200 bg-white p-4 text-left transition-colors hover:border-[#102544] dark:border-[#24385c] dark:bg-[#122443] dark:hover:border-[#facc15]"
+                  className="rounded-2xl border border-slate-200 bg-white p-4 text-left transition-colors hover:border-[var(--navy)] dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)] dark:hover:border-[var(--yellow)]"
                 >
-                  <div className="text-xs text-slate-500 dark:text-[#9fb0c8]">{t.admin.totalQuestions}</div>
+                  <div className="text-xs text-slate-500 dark:text-[var(--dark-muted)]">{t.admin.totalQuestions}</div>
                   <div className="mt-1 font-mono-num text-2xl font-extrabold text-slate-900 dark:text-white">
                     {dashboardCounts ? dashboardCounts.questionsTotal : '…'}
                   </div>
-                  <div className="mt-1 font-mono-num text-[11px] text-slate-500 dark:text-[#9fb0c8]">
+                  <div className="mt-1 font-mono-num text-[11px] text-slate-500 dark:text-[var(--dark-muted)]">
                     {dashboardCounts ? `${dashboardCounts.questionsPublished} published` : 'Counting…'}
                   </div>
                 </button>
                 <button
                   type="button"
                   onClick={() => switchSection('materials')}
-                  className="rounded-2xl border border-slate-200 bg-white p-4 text-left transition-colors hover:border-[#102544] dark:border-[#24385c] dark:bg-[#122443] dark:hover:border-[#facc15]"
+                  className="rounded-2xl border border-slate-200 bg-white p-4 text-left transition-colors hover:border-[var(--navy)] dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)] dark:hover:border-[var(--yellow)]"
                 >
-                  <div className="text-xs text-slate-500 dark:text-[#9fb0c8]">Study Materials / PDFs</div>
+                  <div className="text-xs text-slate-500 dark:text-[var(--dark-muted)]">Study Materials / PDFs</div>
                   <div className="mt-1 font-mono-num text-2xl font-extrabold text-slate-900 dark:text-white">
                     {dashboardCounts ? dashboardCounts.materialsTotal : '…'}
                   </div>
-                  <div className="mt-1 font-mono-num text-[11px] text-slate-500 dark:text-[#9fb0c8]">
+                  <div className="mt-1 font-mono-num text-[11px] text-slate-500 dark:text-[var(--dark-muted)]">
                     {dashboardCounts ? `${dashboardCounts.materialsPublished} published` : 'Counting…'}
                   </div>
                 </button>
               </div>
 
               {/* Step 3: Manage Everything Directory */}
-              <div className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5 dark:border-[#24385c] dark:bg-[#122443]">
+              <div className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5 dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)]">
                 <h2 className="mb-3 font-display text-base font-bold text-slate-900 dark:text-white">
                   Manage Sections — Click to Open
                 </h2>
@@ -1853,6 +1878,14 @@ export const AdminPage: React.FC = () => {
                           : `${state.banners.length} banners`,
                     },
                     {
+                      key: 'theme' as SectionKey,
+                      title: 'Website Theme & Colors',
+                      hint: 'Change entire site palette live',
+                      stat:
+                        SITE_THEME_PRESETS.find((p) => p.id === state.siteTheme.presetId)?.name ||
+                        'Custom Colors',
+                    },
+                    {
                       key: 'exams' as SectionKey,
                       title: 'Exams, Subjects & Categories',
                       hint: 'Catalog lists & syllabus',
@@ -1882,17 +1915,17 @@ export const AdminPage: React.FC = () => {
                       key={tile.key}
                       type="button"
                       onClick={() => switchSection(tile.key)}
-                      className="flex items-center justify-between gap-2 rounded-xl border border-slate-200 px-3.5 py-2.5 text-left transition-colors hover:border-[#102544] hover:bg-slate-50 dark:border-[#24385c] dark:hover:border-[#facc15] dark:hover:bg-[#16294b]"
+                      className="flex items-center justify-between gap-2 rounded-xl border border-slate-200 px-3.5 py-2.5 text-left transition-colors hover:border-[var(--navy)] hover:bg-slate-50 dark:border-[var(--dark-line)] dark:hover:border-[var(--yellow)] dark:hover:bg-[var(--dark-soft)]"
                     >
                       <div className="min-w-0">
                         <div className="truncate text-sm font-semibold text-slate-900 dark:text-white">
                           {tile.title}
                         </div>
-                        <div className="truncate text-xs text-slate-500 dark:text-[#9fb0c8]">
+                        <div className="truncate text-xs text-slate-500 dark:text-[var(--dark-muted)]">
                           {tile.hint}
                         </div>
                       </div>
-                      <span className="shrink-0 font-mono-num text-xs font-semibold text-slate-600 dark:text-[#facc15]">
+                      <span className="shrink-0 font-mono-num text-xs font-semibold text-slate-600 dark:text-[var(--yellow)]">
                         {tile.stat}
                       </span>
                     </button>
@@ -1901,7 +1934,7 @@ export const AdminPage: React.FC = () => {
               </div>
 
               <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-                <div className="rounded-2xl border border-slate-200 bg-white p-5 lg:col-span-7 dark:border-[#24385c] dark:bg-[#122443]">
+                <div className="rounded-2xl border border-slate-200 bg-white p-5 lg:col-span-7 dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)]">
                   <h2 className="mb-4 font-display text-base font-bold text-slate-900 dark:text-white">
                     Published vs Draft Overview
                   </h2>
@@ -1913,9 +1946,9 @@ export const AdminPage: React.FC = () => {
                         <YAxis allowDecimals={false} tick={{ fill: tickColor, fontSize: 12 }} />
                         <Tooltip
                           contentStyle={{
-                            backgroundColor: isDark ? '#122443' : '#ffffff',
+                            backgroundColor: isDark ? 'var(--dark-surface)' : 'var(--light-surface)',
                             borderColor: gridColor,
-                            color: isDark ? '#f1f5f9' : '#0f172a',
+                            color: isDark ? '#FDF6EC' : '#0f172a',
                             borderRadius: 12,
                           }}
                         />
@@ -1923,7 +1956,7 @@ export const AdminPage: React.FC = () => {
                         <Bar
                           dataKey="published"
                           name="Published"
-                          fill={isDark ? '#facc15' : '#102544'}
+                          fill={isDark ? 'var(--yellow)' : 'var(--navy)'}
                           radius={[4, 4, 0, 0]}
                         />
                         <Bar
@@ -1938,7 +1971,7 @@ export const AdminPage: React.FC = () => {
                 </div>
 
                 {isSuperAdmin ? (
-                  <div className="rounded-2xl border border-slate-200 bg-white p-5 lg:col-span-5 dark:border-[#24385c] dark:bg-[#122443]">
+                  <div className="rounded-2xl border border-slate-200 bg-white p-5 lg:col-span-5 dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)]">
                     <div className="mb-4 flex items-center justify-between gap-2">
                       <h2 className="font-display text-base font-bold text-slate-900 dark:text-white">
                         Recent Activity Logs ({dashboardCounts?.logsTotal ?? (state.adminTables.logs || []).length})
@@ -1946,23 +1979,23 @@ export const AdminPage: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => switchSection('logs')}
-                        className="text-xs font-semibold text-[#102544] hover:underline dark:text-[#facc15]"
+                        className="text-xs font-semibold text-[var(--navy)] hover:underline dark:text-[var(--yellow)]"
                       >
                         View all
                       </button>
                     </div>
                     {(state.adminTables.logs || []).length === 0 ? (
-                      <p className="text-sm text-slate-500 dark:text-[#9fb0c8]">
+                      <p className="text-sm text-slate-500 dark:text-[var(--dark-muted)]">
                         Activity logs appear here automatically as you add, edit, publish, or delete content.
                       </p>
                     ) : (
-                      <ul className="divide-y divide-slate-200 dark:divide-[#24385c]">
+                      <ul className="divide-y divide-slate-200 dark:divide-[var(--dark-line)]">
                         {(state.adminTables.logs || []).slice(0, 6).map((log) => (
                           <li key={log.id} className="py-3 text-sm">
                             <div className="font-medium text-slate-900 dark:text-slate-100">
                               {String(log.act || '')}
                             </div>
-                            <div className="mt-0.5 font-mono-num text-xs text-slate-500 dark:text-[#9fb0c8]">
+                            <div className="mt-0.5 font-mono-num text-xs text-slate-500 dark:text-[var(--dark-muted)]">
                               {String(log.time || '')} · {String(log.who || '')}
                             </div>
                           </li>
@@ -1971,11 +2004,11 @@ export const AdminPage: React.FC = () => {
                     )}
                   </div>
                 ) : (
-                  <div className="rounded-2xl border border-slate-200 bg-white p-5 lg:col-span-5 dark:border-[#24385c] dark:bg-[#122443]">
+                  <div className="rounded-2xl border border-slate-200 bg-white p-5 lg:col-span-5 dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)]">
                     <h2 className="mb-4 font-display text-base font-bold text-slate-900 dark:text-white">
                       Collection Counts Summary
                     </h2>
-                    <ul className="divide-y divide-slate-200 text-sm dark:divide-[#24385c]">
+                    <ul className="divide-y divide-slate-200 text-sm dark:divide-[var(--dark-line)]">
                       {[
                         {
                           label: 'Courses',
@@ -2005,7 +2038,7 @@ export const AdminPage: React.FC = () => {
                       ].map((row) => (
                         <li key={row.label} className="flex items-center justify-between py-2.5">
                           <span className="font-medium text-slate-800 dark:text-slate-100">{row.label}</span>
-                          <span className="font-mono-num text-xs text-slate-500 dark:text-[#9fb0c8]">
+                          <span className="font-mono-num text-xs text-slate-500 dark:text-[var(--dark-muted)]">
                             {row.total !== undefined ? `${row.pub ?? 0} published / ${row.total} total` : '…'}
                           </span>
                         </li>
@@ -2040,9 +2073,9 @@ export const AdminPage: React.FC = () => {
                     onReset={resetFilters}
                   />
                 ) : (
-                  <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white dark:border-[#24385c] dark:bg-[#122443]">
+                  <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)]">
                     <table className="w-full text-left text-sm">
-                      <thead className="border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase text-slate-500 dark:border-[#24385c] dark:bg-[#16294b] dark:text-[#9fb0c8]">
+                      <thead className="border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase text-slate-500 dark:border-[var(--dark-line)] dark:bg-[var(--dark-soft)] dark:text-[var(--dark-muted)]">
                         <tr>
                           <th className="px-4 py-3">Display Name</th>
                           <th className="px-4 py-3">Role</th>
@@ -2052,7 +2085,7 @@ export const AdminPage: React.FC = () => {
                           <th className="px-4 py-3">{t.common.status}</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-slate-200 dark:divide-[#24385c]">
+                      <tbody className="divide-y divide-slate-200 dark:divide-[var(--dark-line)]">
                         {slice.map((row) => {
                           const isSelf = row.id === firebaseUser.uid;
                           const isActive = row.status === 'Active';
@@ -2063,7 +2096,7 @@ export const AdminPage: React.FC = () => {
                                   {String(row.name || row.id)}
                                 </div>
                                 {row.email && (
-                                  <div className="text-xs text-slate-500 dark:text-[#9fb0c8]">
+                                  <div className="text-xs text-slate-500 dark:text-[var(--dark-muted)]">
                                     {String(row.email)}
                                   </div>
                                 )}
@@ -2087,7 +2120,7 @@ export const AdminPage: React.FC = () => {
                                         setRoleUpdatingUid(null);
                                       }
                                     }}
-                                    className="h-8 rounded-lg border border-slate-200 bg-white px-2 text-xs font-bold text-slate-800 disabled:opacity-60 dark:border-[#24385c] dark:bg-[#16294b] dark:text-white"
+                                    className="h-8 rounded-lg border border-slate-200 bg-white px-2 text-xs font-bold text-slate-800 disabled:opacity-60 dark:border-[var(--dark-line)] dark:bg-[var(--dark-soft)] dark:text-white"
                                   >
                                     <option value="student">student</option>
                                     <option value="admin">admin</option>
@@ -2097,23 +2130,23 @@ export const AdminPage: React.FC = () => {
                                   <span
                                     className={`inline-block rounded-md px-2 py-0.5 text-[11px] font-bold uppercase ${
                                       row.role === 'super_admin'
-                                        ? 'bg-[#facc15]/25 text-[#102544] dark:text-[#facc15]'
+                                        ? 'bg-[var(--yellow)]/25 text-[var(--accent-ink)] dark:text-[var(--yellow)]'
                                         : row.role === 'admin'
                                           ? 'bg-indigo-100 text-indigo-800 dark:bg-indigo-950/50 dark:text-indigo-300'
-                                          : 'bg-slate-100 text-slate-600 dark:bg-[#16294b] dark:text-[#9fb0c8]'
+                                          : 'bg-slate-100 text-slate-600 dark:bg-[var(--dark-soft)] dark:text-[var(--dark-muted)]'
                                     }`}
                                   >
                                     {String(row.role || 'student')}
                                   </span>
                                 )}
                               </td>
-                              <td className="px-4 py-3 text-slate-600 dark:text-[#9fb0c8]">
+                              <td className="px-4 py-3 text-slate-600 dark:text-[var(--dark-muted)]">
                                 {String(row.exam || 'SSC')}
                               </td>
                               <td className="px-4 py-3 font-mono-num text-slate-700 dark:text-slate-200">
                                 {String(row.points || '0')}
                               </td>
-                              <td className="px-4 py-3 font-mono-num text-xs text-slate-500 dark:text-[#9fb0c8]">
+                              <td className="px-4 py-3 font-mono-num text-xs text-slate-500 dark:text-[var(--dark-muted)]">
                                 {row.updatedAt || '—'}
                               </td>
                               <td className="px-4 py-3">
@@ -2189,7 +2222,7 @@ export const AdminPage: React.FC = () => {
                           },
                         })
                       }
-                      className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-[#102544] px-4 text-sm font-bold text-white hover:bg-[#1b3a6b] dark:bg-[#facc15] dark:text-[#102544]"
+                      className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-[var(--navy)] px-4 text-sm font-bold text-white hover:bg-[var(--navy-soft)] dark:bg-[var(--yellow)] dark:text-[var(--accent-ink)]"
                     >
                       <Plus className="h-4 w-4" />
                       <span>Add Question</span>
@@ -2200,9 +2233,9 @@ export const AdminPage: React.FC = () => {
                 {slice.length === 0 ? (
                   <EmptyState onReset={resetFilters} />
                 ) : (
-                  <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white dark:border-[#24385c] dark:bg-[#122443]">
+                  <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)]">
                     <table className="w-full text-left text-sm">
-                      <thead className="border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase text-slate-500 dark:border-[#24385c] dark:bg-[#16294b] dark:text-[#9fb0c8]">
+                      <thead className="border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase text-slate-500 dark:border-[var(--dark-line)] dark:bg-[var(--dark-soft)] dark:text-[var(--dark-muted)]">
                         <tr>
                           <th className="px-4 py-3">Question</th>
                           <th className="px-4 py-3">Subject &amp; Lang</th>
@@ -2211,19 +2244,19 @@ export const AdminPage: React.FC = () => {
                           <th className="px-4 py-3 text-right">{t.common.actions}</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-slate-200 dark:divide-[#24385c]">
+                      <tbody className="divide-y divide-slate-200 dark:divide-[var(--dark-line)]">
                         {slice.map((q) => (
                           <tr key={q.id}>
                             <td className="max-w-md px-4 py-3 font-medium text-slate-900 dark:text-white">
                               {q.question}
                             </td>
-                            <td className="px-4 py-3 text-slate-600 dark:text-[#9fb0c8]">
+                            <td className="px-4 py-3 text-slate-600 dark:text-[var(--dark-muted)]">
                               <div>{q.subjectName}</div>
-                              <span className="mt-0.5 inline-block rounded bg-[#eef2f8] px-1.5 py-0.5 text-[10px] font-bold text-[#102544] dark:bg-[#16294b] dark:text-[#facc15]">
+                              <span className="mt-0.5 inline-block rounded bg-[var(--soft-tint)] px-1.5 py-0.5 text-[10px] font-bold text-[var(--navy)] dark:bg-[var(--dark-soft)] dark:text-[var(--yellow)]">
                                 {q.language || 'English'}
                               </span>
                             </td>
-                            <td className="px-4 py-3 font-mono-num text-xs text-slate-500 dark:text-[#9fb0c8]">
+                            <td className="px-4 py-3 font-mono-num text-xs text-slate-500 dark:text-[var(--dark-muted)]">
                               {q.updatedAt || '—'}
                             </td>
                             <td className="px-4 py-3">
@@ -2287,10 +2320,10 @@ export const AdminPage: React.FC = () => {
             return (
               <div className="space-y-4">
                 {/* Admin Countdown Timer ON / OFF Control */}
-                <div className="rounded-2xl border border-slate-200 bg-white p-4 dark:border-[#24385c] dark:bg-[#122443]">
+                <div className="rounded-2xl border border-slate-200 bg-white p-4 dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)]">
                   <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
                     <div className="flex items-start gap-3">
-                      <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[#102544] text-[#facc15] dark:bg-[#16294b]">
+                      <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[var(--navy)] text-[var(--yellow)] dark:bg-[var(--dark-soft)]">
                         <CalendarClock className="h-5 w-5" />
                       </div>
                       <div>
@@ -2304,13 +2337,13 @@ export const AdminPage: React.FC = () => {
                               ON
                             </span>
                           ) : (
-                            <span className="inline-flex items-center rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-bold text-slate-600 dark:bg-[#16294b] dark:text-[#9fb0c8]">
+                            <span className="inline-flex items-center rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-bold text-slate-600 dark:bg-[var(--dark-soft)] dark:text-[var(--dark-muted)]">
                               OFF
                             </span>
                           )}
                         </div>
                         {primaryTimerTest ? (
-                          <p className="mt-0.5 text-xs text-slate-600 dark:text-[#9fb0c8]">
+                          <p className="mt-0.5 text-xs text-slate-600 dark:text-[var(--dark-muted)]">
                             Active on{' '}
                             <strong className="text-slate-900 dark:text-white">
                               {primaryTimerTest.name}
@@ -2325,7 +2358,7 @@ export const AdminPage: React.FC = () => {
                               : ' · Live Now (Banner ON)'}
                           </p>
                         ) : (
-                          <p className="mt-0.5 text-xs text-slate-500 dark:text-[#9fb0c8]">
+                          <p className="mt-0.5 text-xs text-slate-500 dark:text-[var(--dark-muted)]">
                             Currently OFF — Homepage countdown banner is hidden and all tests are unlocked.
                           </p>
                         )}
@@ -2357,7 +2390,7 @@ export const AdminPage: React.FC = () => {
                               bankSearch: '',
                             })
                           }
-                          className="h-9 rounded-xl border border-slate-200 px-3 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-[#24385c] dark:text-slate-200 dark:hover:bg-[#16294b]"
+                          className="h-9 rounded-xl border border-slate-200 px-3 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-[var(--dark-line)] dark:text-slate-200 dark:hover:bg-[var(--dark-soft)]"
                         >
                           Edit Time
                         </button>
@@ -2387,7 +2420,7 @@ export const AdminPage: React.FC = () => {
                               aria-label="Select test for countdown timer"
                               value={selectedPickId}
                               onChange={(e) => setMegaPickerId(e.target.value)}
-                              className="h-9 max-w-[210px] rounded-xl border border-slate-200 bg-white px-2.5 text-xs font-medium dark:border-[#24385c] dark:bg-[#16294b] dark:text-white"
+                              className="h-9 max-w-[210px] rounded-xl border border-slate-200 bg-white px-2.5 text-xs font-medium dark:border-[var(--dark-line)] dark:bg-[var(--dark-soft)] dark:text-white"
                             >
                               {selectableTests.map((tItem) => (
                                 <option key={tItem.id} value={tItem.id}>
@@ -2400,7 +2433,7 @@ export const AdminPage: React.FC = () => {
                               aria-label="Timer unlock date and time"
                               value={megaScheduleInput}
                               onChange={(e) => setMegaScheduleInput(e.target.value)}
-                              className="h-9 rounded-xl border border-slate-200 bg-white px-2.5 font-mono-num text-xs dark:border-[#24385c] dark:bg-[#16294b] dark:text-white"
+                              className="h-9 rounded-xl border border-slate-200 bg-white px-2.5 font-mono-num text-xs dark:border-[var(--dark-line)] dark:bg-[var(--dark-soft)] dark:text-white"
                             />
                             <button
                               type="button"
@@ -2465,7 +2498,7 @@ export const AdminPage: React.FC = () => {
                         bankSearch: '',
                       })
                     }
-                    className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-[#102544] px-4 text-sm font-bold text-white hover:bg-[#1b3a6b] dark:bg-[#facc15] dark:text-[#102544]"
+                    className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-[var(--navy)] px-4 text-sm font-bold text-white hover:bg-[var(--navy-soft)] dark:bg-[var(--yellow)] dark:text-[var(--accent-ink)]"
                   >
                     <Plus className="h-4 w-4" />
                     <span>{section === 'quizzes' ? 'Add Quiz' : 'Add Mock Test'}</span>
@@ -2475,9 +2508,9 @@ export const AdminPage: React.FC = () => {
                 {slice.length === 0 ? (
                   <EmptyState onReset={resetFilters} />
                 ) : (
-                  <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white dark:border-[#24385c] dark:bg-[#122443]">
+                  <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)]">
                     <table className="w-full text-left text-sm">
-                      <thead className="border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase text-slate-500 dark:border-[#24385c] dark:bg-[#16294b] dark:text-[#9fb0c8]">
+                      <thead className="border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase text-slate-500 dark:border-[var(--dark-line)] dark:bg-[var(--dark-soft)] dark:text-[var(--dark-muted)]">
                         <tr>
                           <th className="px-4 py-3">Test Title</th>
                           <th className="px-4 py-3">Section &amp; Exams</th>
@@ -2488,7 +2521,7 @@ export const AdminPage: React.FC = () => {
                           <th className="px-4 py-3 text-right">{t.common.actions}</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-slate-200 dark:divide-[#24385c]">
+                      <tbody className="divide-y divide-slate-200 dark:divide-[var(--dark-line)]">
                         {slice.map((tst) => {
                           const defaultCount =
                             tst.type === 'Daily Quiz' ? 10 : tst.type === 'Mock Test' ? 50 : 20;
@@ -2503,12 +2536,12 @@ export const AdminPage: React.FC = () => {
                                 {(tst.isMegaMock || tst.scheduledAt) && (
                                   <div className="mt-1 flex flex-wrap items-center gap-1.5">
                                     {tst.isMegaMock && (
-                                      <span className="inline-flex items-center gap-1 rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-800 dark:bg-amber-950/60 dark:text-[#facc15]">
+                                      <span className="inline-flex items-center gap-1 rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-800 dark:bg-amber-950/60 dark:text-[var(--yellow)]">
                                         MEGA LIVE
                                       </span>
                                     )}
                                     {tst.scheduledAt && (
-                                      <span className="inline-flex items-center gap-1 rounded bg-slate-100 px-1.5 py-0.5 font-mono-num text-[10px] font-semibold text-slate-700 dark:bg-[#16294b] dark:text-[#9fb0c8]">
+                                      <span className="inline-flex items-center gap-1 rounded bg-slate-100 px-1.5 py-0.5 font-mono-num text-[10px] font-semibold text-slate-700 dark:bg-[var(--dark-soft)] dark:text-[var(--dark-muted)]">
                                         <CalendarClock className="h-3 w-3" />
                                         {new Date(tst.scheduledAt).toLocaleString('en-IN', {
                                           day: '2-digit',
@@ -2521,7 +2554,7 @@ export const AdminPage: React.FC = () => {
                                   </div>
                                 )}
                               </td>
-                              <td className="px-4 py-3 text-slate-600 dark:text-[#9fb0c8]">
+                              <td className="px-4 py-3 text-slate-600 dark:text-[var(--dark-muted)]">
                                 <div className="font-medium text-slate-800 dark:text-slate-100">
                                   {tst.type}
                                 </div>
@@ -2530,7 +2563,7 @@ export const AdminPage: React.FC = () => {
                                     {assignedExams.map((exName) => (
                                       <span
                                         key={exName}
-                                        className="rounded-md bg-[#eef2f8] px-1.5 py-0.5 text-[10px] font-semibold text-[#102544] dark:bg-[#16294b] dark:text-[#facc15]"
+                                        className="rounded-md bg-[var(--soft-tint)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--navy)] dark:bg-[var(--dark-soft)] dark:text-[var(--yellow)]"
                                       >
                                         {exName}
                                       </span>
@@ -2540,13 +2573,13 @@ export const AdminPage: React.FC = () => {
                                   <span className="text-[11px] text-slate-400">General / All Exams</span>
                                 )}
                               </td>
-                              <td className="px-4 py-3 font-mono-num text-slate-600 dark:text-[#9fb0c8]">
+                              <td className="px-4 py-3 font-mono-num text-slate-600 dark:text-[var(--dark-muted)]">
                                 {tst.minutes} min
                               </td>
-                              <td className="px-4 py-3 font-mono-num text-slate-600 dark:text-[#9fb0c8]">
+                              <td className="px-4 py-3 font-mono-num text-slate-600 dark:text-[var(--dark-muted)]">
                                 {qCount} Qs{tst.shuffle ? ' · Random' : ''}
                               </td>
-                              <td className="px-4 py-3 font-mono-num text-xs text-slate-500 dark:text-[#9fb0c8]">
+                              <td className="px-4 py-3 font-mono-num text-xs text-slate-500 dark:text-[var(--dark-muted)]">
                                 {tst.updatedAt || '—'}
                               </td>
                               <td className="px-4 py-3">
@@ -2605,7 +2638,7 @@ export const AdminPage: React.FC = () => {
                                         className={`inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-bold transition-colors disabled:opacity-50 ${
                                           isRowTimerOn
                                             ? 'bg-emerald-100 text-emerald-800 hover:bg-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300'
-                                            : 'border border-slate-200 text-slate-600 hover:bg-slate-100 dark:border-[#24385c] dark:text-[#9fb0c8] dark:hover:bg-[#16294b]'
+                                            : 'border border-slate-200 text-slate-600 hover:bg-slate-100 dark:border-[var(--dark-line)] dark:text-[var(--dark-muted)] dark:hover:bg-[var(--dark-soft)]'
                                         }`}
                                       >
                                         <CalendarClock className="h-3.5 w-3.5" />
@@ -2618,7 +2651,7 @@ export const AdminPage: React.FC = () => {
                                     disabled={pdfExportBusyId === tst.id}
                                     onClick={() => void handleExportTestPdf(tst)}
                                     title="Download Questions & Answers PDF with Brand Logo"
-                                    className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2 py-1 text-xs font-semibold text-[#102544] hover:bg-slate-100 disabled:opacity-50 dark:border-[#24385c] dark:text-[#facc15] dark:hover:bg-[#16294b]"
+                                    className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2 py-1 text-xs font-semibold text-[var(--navy)] hover:bg-slate-100 disabled:opacity-50 dark:border-[var(--dark-line)] dark:text-[var(--yellow)] dark:hover:bg-[var(--dark-soft)]"
                                   >
                                     <Download className="h-3.5 w-3.5" />
                                     <span className="hidden sm:inline">
@@ -2720,14 +2753,14 @@ export const AdminPage: React.FC = () => {
                       value={analyticsSearch}
                       onChange={setAnalyticsSearch}
                     />
-                    <div className="inline-flex rounded-xl border border-slate-200 bg-white p-1 dark:border-[#24385c] dark:bg-[#122443]">
+                    <div className="inline-flex rounded-xl border border-slate-200 bg-white p-1 dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)]">
                       <button
                         type="button"
                         onClick={() => setAnalyticsTab('tests')}
                         className={`rounded-lg px-3 py-1.5 text-xs font-bold transition-colors ${
                           analyticsTab === 'tests'
-                            ? 'bg-[#102544] text-white dark:bg-[#facc15] dark:text-[#102544]'
-                            : 'text-slate-600 hover:text-slate-900 dark:text-[#9fb0c8] dark:hover:text-white'
+                            ? 'bg-[var(--navy)] text-white dark:bg-[var(--yellow)] dark:text-[var(--accent-ink)]'
+                            : 'text-slate-600 hover:text-slate-900 dark:text-[var(--dark-muted)] dark:hover:text-white'
                         }`}
                       >
                         Attempts by Test ({perTestRows.length})
@@ -2737,8 +2770,8 @@ export const AdminPage: React.FC = () => {
                         onClick={() => setAnalyticsTab('questions')}
                         className={`rounded-lg px-3 py-1.5 text-xs font-bold transition-colors ${
                           analyticsTab === 'questions'
-                            ? 'bg-[#102544] text-white dark:bg-[#facc15] dark:text-[#102544]'
-                            : 'text-slate-600 hover:text-slate-900 dark:text-[#9fb0c8] dark:hover:text-white'
+                            ? 'bg-[var(--navy)] text-white dark:bg-[var(--yellow)] dark:text-[var(--accent-ink)]'
+                            : 'text-slate-600 hover:text-slate-900 dark:text-[var(--dark-muted)] dark:hover:text-white'
                         }`}
                       >
                         Most Missed Qs ({missedRows.length})
@@ -2750,7 +2783,7 @@ export const AdminPage: React.FC = () => {
                     type="button"
                     disabled={analyticsLoading}
                     onClick={() => void loadTestAnalytics()}
-                    className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-4 text-xs font-bold text-[#102544] hover:bg-slate-50 disabled:opacity-60 dark:border-[#24385c] dark:bg-[#122443] dark:text-[#facc15] dark:hover:bg-[#16294b]"
+                    className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-4 text-xs font-bold text-[var(--navy)] hover:bg-slate-50 disabled:opacity-60 dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)] dark:text-[var(--yellow)] dark:hover:bg-[var(--dark-soft)]"
                   >
                     <RefreshCw className={`h-3.5 w-3.5 ${analyticsLoading ? 'animate-spin' : ''}`} />
                     <span>{analyticsLoading ? 'Refreshing…' : 'Refresh Analytics'}</span>
@@ -2759,46 +2792,46 @@ export const AdminPage: React.FC = () => {
 
                 {/* KPI Strip */}
                 <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-                  <div className="rounded-2xl border border-slate-200 bg-white p-4 dark:border-[#24385c] dark:bg-[#122443]">
-                    <div className="text-xs text-slate-500 dark:text-[#9fb0c8]">Total Test Attempts</div>
+                  <div className="rounded-2xl border border-slate-200 bg-white p-4 dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)]">
+                    <div className="text-xs text-slate-500 dark:text-[var(--dark-muted)]">Total Test Attempts</div>
                     <div className="mt-1 font-mono-num text-2xl font-extrabold text-slate-900 dark:text-white">
                       {analyticsLoading && !analyticsData ? '…' : (analyticsData?.totalAttempts ?? 0).toLocaleString()}
                     </div>
-                    <div className="mt-1 font-mono-num text-[11px] text-slate-500 dark:text-[#9fb0c8]">
+                    <div className="mt-1 font-mono-num text-[11px] text-slate-500 dark:text-[var(--dark-muted)]">
                       {analyticsData
                         ? `${analyticsData.cbtAttempts} CBT · ${analyticsData.omrAttempts} OMR`
                         : 'Loading split…'}
                     </div>
                   </div>
 
-                  <div className="rounded-2xl border border-slate-200 bg-white p-4 dark:border-[#24385c] dark:bg-[#122443]">
-                    <div className="text-xs text-slate-500 dark:text-[#9fb0c8]">Overall Avg Accuracy</div>
+                  <div className="rounded-2xl border border-slate-200 bg-white p-4 dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)]">
+                    <div className="text-xs text-slate-500 dark:text-[var(--dark-muted)]">Overall Avg Accuracy</div>
                     <div className="mt-1 font-mono-num text-2xl font-extrabold text-emerald-700 dark:text-emerald-400">
                       {analyticsLoading && !analyticsData ? '…' : `${analyticsData?.avgAccuracy ?? 0}%`}
                     </div>
-                    <div className="mt-1 font-mono-num text-[11px] text-slate-500 dark:text-[#9fb0c8]">
+                    <div className="mt-1 font-mono-num text-[11px] text-slate-500 dark:text-[var(--dark-muted)]">
                       Across {analyticsData?.perTest.length ?? 0} active tests
                     </div>
                   </div>
 
-                  <div className="rounded-2xl border border-slate-200 bg-white p-4 dark:border-[#24385c] dark:bg-[#122443]">
-                    <div className="text-xs text-slate-500 dark:text-[#9fb0c8]">Question Responses</div>
+                  <div className="rounded-2xl border border-slate-200 bg-white p-4 dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)]">
+                    <div className="text-xs text-slate-500 dark:text-[var(--dark-muted)]">Question Responses</div>
                     <div className="mt-1 font-mono-num text-2xl font-extrabold text-slate-900 dark:text-white">
                       {analyticsLoading && !analyticsData
                         ? '…'
                         : (analyticsData?.totalQuestionResponses ?? 0).toLocaleString()}
                     </div>
-                    <div className="mt-1 text-[11px] text-slate-500 dark:text-[#9fb0c8]">
+                    <div className="mt-1 text-[11px] text-slate-500 dark:text-[var(--dark-muted)]">
                       Tracked per-question answers
                     </div>
                   </div>
 
-                  <div className="rounded-2xl border border-slate-200 bg-white p-4 dark:border-[#24385c] dark:bg-[#122443]">
-                    <div className="text-xs text-slate-500 dark:text-[#9fb0c8]">Highest Q Miss Rate</div>
+                  <div className="rounded-2xl border border-slate-200 bg-white p-4 dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)]">
+                    <div className="text-xs text-slate-500 dark:text-[var(--dark-muted)]">Highest Q Miss Rate</div>
                     <div className="mt-1 font-mono-num text-2xl font-extrabold text-rose-700 dark:text-rose-400">
                       {analyticsLoading && !analyticsData ? '…' : `${topMissRate}%`}
                     </div>
-                    <div className="mt-1 font-mono-num text-[11px] text-slate-500 dark:text-[#9fb0c8]">
+                    <div className="mt-1 font-mono-num text-[11px] text-slate-500 dark:text-[var(--dark-muted)]">
                       {analyticsData?.mostMissedQuestions.length ?? 0} tracked questions
                     </div>
                   </div>
@@ -2810,12 +2843,12 @@ export const AdminPage: React.FC = () => {
                   <>
                     {/* Chart Overview */}
                     {chartTests.length > 0 && analyticsTab === 'tests' && (
-                      <div className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-[#24385c] dark:bg-[#122443]">
+                      <div className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)]">
                         <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
                           <h2 className="font-display text-base font-bold text-slate-900 dark:text-white">
                             Top Tests — Attempts &amp; Avg Accuracy (%)
                           </h2>
-                          <span className="text-xs text-slate-500 dark:text-[#9fb0c8]">
+                          <span className="text-xs text-slate-500 dark:text-[var(--dark-muted)]">
                             Top {chartTests.length} tests by attempt volume
                           </span>
                         </div>
@@ -2827,9 +2860,9 @@ export const AdminPage: React.FC = () => {
                               <YAxis allowDecimals={false} tick={{ fill: tickColor, fontSize: 12 }} />
                               <Tooltip
                                 contentStyle={{
-                                  backgroundColor: isDark ? '#122443' : '#ffffff',
+                                  backgroundColor: isDark ? 'var(--dark-surface)' : 'var(--light-surface)',
                                   borderColor: gridColor,
-                                  color: isDark ? '#f1f5f9' : '#0f172a',
+                                  color: isDark ? '#FDF6EC' : '#0f172a',
                                   borderRadius: 12,
                                 }}
                               />
@@ -2837,7 +2870,7 @@ export const AdminPage: React.FC = () => {
                               <Bar
                                 dataKey="attempts"
                                 name="Attempts"
-                                fill={isDark ? '#facc15' : '#102544'}
+                                fill={isDark ? 'var(--yellow)' : 'var(--navy)'}
                                 radius={[4, 4, 0, 0]}
                               />
                               <Bar
@@ -2861,9 +2894,9 @@ export const AdminPage: React.FC = () => {
                           onReset={() => setAnalyticsSearch('')}
                         />
                       ) : (
-                        <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white dark:border-[#24385c] dark:bg-[#122443]">
+                        <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)]">
                           <table className="w-full text-left text-sm">
-                            <thead className="border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase text-slate-500 dark:border-[#24385c] dark:bg-[#16294b] dark:text-[#9fb0c8]">
+                            <thead className="border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase text-slate-500 dark:border-[var(--dark-line)] dark:bg-[var(--dark-soft)] dark:text-[var(--dark-muted)]">
                               <tr>
                                 <th className="px-4 py-3">Test / Quiz Name</th>
                                 <th className="px-4 py-3">Type</th>
@@ -2875,19 +2908,19 @@ export const AdminPage: React.FC = () => {
                                 <th className="px-4 py-3 text-right">Last Attempt</th>
                               </tr>
                             </thead>
-                            <tbody className="divide-y divide-slate-200 dark:divide-[#24385c]">
+                            <tbody className="divide-y divide-slate-200 dark:divide-[var(--dark-line)]">
                               {perTestRows.map((row) => (
                                 <tr key={row.testId}>
                                   <td className="px-4 py-3 font-semibold text-slate-900 dark:text-white">
                                     {row.testName}
                                   </td>
-                                  <td className="px-4 py-3 text-xs font-medium text-slate-600 dark:text-[#9fb0c8]">
+                                  <td className="px-4 py-3 text-xs font-medium text-slate-600 dark:text-[var(--dark-muted)]">
                                     {row.testType}
                                   </td>
-                                  <td className="px-4 py-3 text-right font-mono-num font-bold text-[#102544] dark:text-[#facc15]">
+                                  <td className="px-4 py-3 text-right font-mono-num font-bold text-[var(--navy)] dark:text-[var(--yellow)]">
                                     {row.attempts}
                                   </td>
-                                  <td className="px-4 py-3 text-right font-mono-num text-slate-600 dark:text-[#9fb0c8]">
+                                  <td className="px-4 py-3 text-right font-mono-num text-slate-600 dark:text-[var(--dark-muted)]">
                                     {row.omrAttempts}
                                   </td>
                                   <td className="px-4 py-3 text-right font-mono-num text-slate-800 dark:text-slate-100">
@@ -2906,10 +2939,10 @@ export const AdminPage: React.FC = () => {
                                       {row.avgAccuracy}%
                                     </span>
                                   </td>
-                                  <td className="px-4 py-3 text-right font-mono-num text-xs text-slate-600 dark:text-[#9fb0c8]">
+                                  <td className="px-4 py-3 text-right font-mono-num text-xs text-slate-600 dark:text-[var(--dark-muted)]">
                                     {formatDuration(row.avgTimeSec)}
                                   </td>
-                                  <td className="px-4 py-3 text-right font-mono-num text-xs text-slate-500 dark:text-[#9fb0c8]">
+                                  <td className="px-4 py-3 text-right font-mono-num text-xs text-slate-500 dark:text-[var(--dark-muted)]">
                                     {row.lastAttemptIso
                                       ? new Date(row.lastAttemptIso).toLocaleDateString('en-IN', {
                                           day: '2-digit',
@@ -2935,9 +2968,9 @@ export const AdminPage: React.FC = () => {
                           onReset={() => setAnalyticsSearch('')}
                         />
                       ) : (
-                        <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white dark:border-[#24385c] dark:bg-[#122443]">
+                        <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)]">
                           <table className="w-full text-left text-sm">
-                            <thead className="border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase text-slate-500 dark:border-[#24385c] dark:bg-[#16294b] dark:text-[#9fb0c8]">
+                            <thead className="border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase text-slate-500 dark:border-[var(--dark-line)] dark:bg-[var(--dark-soft)] dark:text-[var(--dark-muted)]">
                               <tr>
                                 <th className="px-4 py-3">Question</th>
                                 <th className="px-4 py-3">Subject</th>
@@ -2947,7 +2980,7 @@ export const AdminPage: React.FC = () => {
                                 <th className="px-4 py-3 text-right">{t.common.actions}</th>
                               </tr>
                             </thead>
-                            <tbody className="divide-y divide-slate-200 dark:divide-[#24385c]">
+                            <tbody className="divide-y divide-slate-200 dark:divide-[var(--dark-line)]">
                               {missedRows.map((qStat) => {
                                 const matchedQ = state.questions.find((item) => item.id === qStat.questionId);
                                 return (
@@ -2957,7 +2990,7 @@ export const AdminPage: React.FC = () => {
                                         {qStat.questionText}
                                       </div>
                                     </td>
-                                    <td className="px-4 py-3 text-xs text-slate-600 dark:text-[#9fb0c8]">
+                                    <td className="px-4 py-3 text-xs text-slate-600 dark:text-[var(--dark-muted)]">
                                       {qStat.subjectName}
                                     </td>
                                     <td className="px-4 py-3 text-right font-mono-num text-slate-700 dark:text-slate-200">
@@ -2984,7 +3017,7 @@ export const AdminPage: React.FC = () => {
                                         <button
                                           type="button"
                                           onClick={() => setQbModal({ mode: 'edit', item: { ...matchedQ } })}
-                                          className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-semibold text-[#102544] hover:bg-slate-100 dark:border-[#24385c] dark:text-[#facc15] dark:hover:bg-[#16294b]"
+                                          className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-semibold text-[var(--navy)] hover:bg-slate-100 dark:border-[var(--dark-line)] dark:text-[var(--yellow)] dark:hover:bg-[var(--dark-soft)]"
                                         >
                                           <Edit3 className="h-3.5 w-3.5" />
                                           <span>Edit Q</span>
@@ -3048,7 +3081,7 @@ export const AdminPage: React.FC = () => {
                         },
                       })
                     }
-                    className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-[#102544] px-4 text-sm font-bold text-white hover:bg-[#1b3a6b] dark:bg-[#facc15] dark:text-[#102544]"
+                    className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-[var(--navy)] px-4 text-sm font-bold text-white hover:bg-[var(--navy-soft)] dark:bg-[var(--yellow)] dark:text-[var(--accent-ink)]"
                   >
                     <Plus className="h-4 w-4" />
                     <span>Add Flashcard</span>
@@ -3058,9 +3091,9 @@ export const AdminPage: React.FC = () => {
                 {slice.length === 0 ? (
                   <EmptyState onReset={resetFilters} />
                 ) : (
-                  <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white dark:border-[#24385c] dark:bg-[#122443]">
+                  <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)]">
                     <table className="w-full text-left text-sm">
-                      <thead className="border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase text-slate-500 dark:border-[#24385c] dark:bg-[#16294b] dark:text-[#9fb0c8]">
+                      <thead className="border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase text-slate-500 dark:border-[var(--dark-line)] dark:bg-[var(--dark-soft)] dark:text-[var(--dark-muted)]">
                         <tr>
                           <th className="px-4 py-3">Category</th>
                           <th className="px-4 py-3">Front (Prompt)</th>
@@ -3070,21 +3103,21 @@ export const AdminPage: React.FC = () => {
                           <th className="px-4 py-3 text-right">{t.common.actions}</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-slate-200 dark:divide-[#24385c]">
+                      <tbody className="divide-y divide-slate-200 dark:divide-[var(--dark-line)]">
                         {slice.map((fc) => (
                           <tr key={fc.id}>
                             <td className="px-4 py-3">
-                              <span className="inline-block rounded-md bg-[#eef2f8] px-2 py-0.5 text-xs font-semibold text-[#102544] dark:bg-[#16294b] dark:text-[#facc15]">
+                              <span className="inline-block rounded-md bg-[var(--soft-tint)] px-2 py-0.5 text-xs font-semibold text-[var(--navy)] dark:bg-[var(--dark-soft)] dark:text-[var(--yellow)]">
                                 {fc.category}
                               </span>
                             </td>
                             <td className="max-w-xs px-4 py-3 font-medium text-slate-900 dark:text-white">
                               <div className="line-clamp-2">{fc.front}</div>
                             </td>
-                            <td className="max-w-xs px-4 py-3 text-slate-600 dark:text-[#9fb0c8]">
+                            <td className="max-w-xs px-4 py-3 text-slate-600 dark:text-[var(--dark-muted)]">
                               <div className="line-clamp-2">{fc.back}</div>
                             </td>
-                            <td className="px-4 py-3 font-mono-num text-xs text-slate-500 dark:text-[#9fb0c8]">
+                            <td className="px-4 py-3 font-mono-num text-xs text-slate-500 dark:text-[var(--dark-muted)]">
                               {fc.updatedAt || '—'}
                             </td>
                             <td className="px-4 py-3">
@@ -3152,7 +3185,7 @@ export const AdminPage: React.FC = () => {
                         },
                       });
                     }}
-                    className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-[#102544] px-4 text-sm font-bold text-white hover:bg-[#1b3a6b] dark:bg-[#facc15] dark:text-[#102544]"
+                    className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-[var(--navy)] px-4 text-sm font-bold text-white hover:bg-[var(--navy-soft)] dark:bg-[var(--yellow)] dark:text-[var(--accent-ink)]"
                   >
                     <Upload className="h-4 w-4" />
                     <span>Add Material</span>
@@ -3162,9 +3195,9 @@ export const AdminPage: React.FC = () => {
                 {slice.length === 0 ? (
                   <EmptyState onReset={resetFilters} />
                 ) : (
-                  <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white dark:border-[#24385c] dark:bg-[#122443]">
+                  <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)]">
                     <table className="w-full text-left text-sm">
-                      <thead className="border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase text-slate-500 dark:border-[#24385c] dark:bg-[#16294b] dark:text-[#9fb0c8]">
+                      <thead className="border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase text-slate-500 dark:border-[var(--dark-line)] dark:bg-[var(--dark-soft)] dark:text-[var(--dark-muted)]">
                         <tr>
                           <th className="px-4 py-3">Title</th>
                           <th className="px-4 py-3">Subject</th>
@@ -3175,13 +3208,13 @@ export const AdminPage: React.FC = () => {
                           <th className="px-4 py-3 text-right">{t.common.actions}</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-slate-200 dark:divide-[#24385c]">
+                      <tbody className="divide-y divide-slate-200 dark:divide-[var(--dark-line)]">
                         {slice.map((m) => (
                           <tr key={m.id}>
                             <td className="px-4 py-3 font-medium text-slate-900 dark:text-white">
                               {m.title}
                             </td>
-                            <td className="px-4 py-3 text-slate-600 dark:text-[#9fb0c8]">
+                            <td className="px-4 py-3 text-slate-600 dark:text-[var(--dark-muted)]">
                               {m.subject}
                             </td>
                             <td className="px-4 py-3 text-xs">
@@ -3200,10 +3233,10 @@ export const AdminPage: React.FC = () => {
                                 <span className="text-slate-400">Summary only</span>
                               )}
                             </td>
-                            <td className="px-4 py-3 font-mono-num text-xs text-slate-700 dark:text-[#CBD5E1]">
+                            <td className="px-4 py-3 font-mono-num text-xs text-slate-700 dark:text-[var(--hero-muted)]">
                               {(m.viewCount || 0).toLocaleString()} views · {(m.downloadCount || 0).toLocaleString()} dl
                             </td>
-                            <td className="px-4 py-3 font-mono-num text-xs text-slate-500 dark:text-[#9fb0c8]">
+                            <td className="px-4 py-3 font-mono-num text-xs text-slate-500 dark:text-[var(--dark-muted)]">
                               {m.updatedAt || '—'}
                             </td>
                             <td className="px-4 py-3">
@@ -3268,7 +3301,7 @@ export const AdminPage: React.FC = () => {
                         lessonsText: '01. Introduction',
                       })
                     }
-                    className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-[#102544] px-4 text-sm font-bold text-white hover:bg-[#1b3a6b] dark:bg-[#facc15] dark:text-[#102544]"
+                    className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-[var(--navy)] px-4 text-sm font-bold text-white hover:bg-[var(--navy-soft)] dark:bg-[var(--yellow)] dark:text-[var(--accent-ink)]"
                   >
                     <Plus className="h-4 w-4" />
                     <span>Add Course</span>
@@ -3278,9 +3311,9 @@ export const AdminPage: React.FC = () => {
                 {slice.length === 0 ? (
                   <EmptyState onReset={resetFilters} />
                 ) : (
-                  <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white dark:border-[#24385c] dark:bg-[#122443]">
+                  <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)]">
                     <table className="w-full text-left text-sm">
-                      <thead className="border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase text-slate-500 dark:border-[#24385c] dark:bg-[#16294b] dark:text-[#9fb0c8]">
+                      <thead className="border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase text-slate-500 dark:border-[var(--dark-line)] dark:bg-[var(--dark-soft)] dark:text-[var(--dark-muted)]">
                         <tr>
                           <th className="px-4 py-3">Course Title</th>
                           <th className="px-4 py-3">Lessons</th>
@@ -3289,16 +3322,16 @@ export const AdminPage: React.FC = () => {
                           <th className="px-4 py-3 text-right">{t.common.actions}</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-slate-200 dark:divide-[#24385c]">
+                      <tbody className="divide-y divide-slate-200 dark:divide-[var(--dark-line)]">
                         {slice.map((c) => (
                           <tr key={c.id}>
                             <td className="px-4 py-3 font-semibold text-slate-900 dark:text-white">
                               {c.title}
                             </td>
-                            <td className="px-4 py-3 font-mono-num text-slate-600 dark:text-[#9fb0c8]">
+                            <td className="px-4 py-3 font-mono-num text-slate-600 dark:text-[var(--dark-muted)]">
                               {c.lessons.length}
                             </td>
-                            <td className="px-4 py-3 font-mono-num text-xs text-slate-500 dark:text-[#9fb0c8]">
+                            <td className="px-4 py-3 font-mono-num text-xs text-slate-500 dark:text-[var(--dark-muted)]">
                               {c.updatedAt || '—'}
                             </td>
                             <td className="px-4 py-3">
@@ -3377,7 +3410,7 @@ export const AdminPage: React.FC = () => {
                         setVideoCategoryFilter(e.target.value);
                         setPage(1);
                       }}
-                      className="h-10 rounded-xl border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 dark:border-[#24385c] dark:bg-[#122443] dark:text-white"
+                      className="h-10 rounded-xl border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)] dark:text-white"
                     >
                       <option value="all">All Categories</option>
                       {videoCategoryChoices.map((cat) => (
@@ -3398,7 +3431,7 @@ export const AdminPage: React.FC = () => {
                   <div className="flex flex-wrap items-center gap-2">
                     <Link
                       to="/videos"
-                      className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 text-xs font-bold text-[#102544] hover:bg-slate-50 dark:border-[#24385c] dark:bg-[#122443] dark:text-[#facc15]"
+                      className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 text-xs font-bold text-[var(--navy)] hover:bg-slate-50 dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)] dark:text-[var(--yellow)]"
                     >
                       <ExternalLink className="h-3.5 w-3.5" />
                       <span>Open Videos Page</span>
@@ -3428,7 +3461,7 @@ export const AdminPage: React.FC = () => {
                           formError: null,
                         })
                       }
-                      className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-[#102544] px-4 text-sm font-bold text-white hover:bg-[#1b3a6b] dark:bg-[#facc15] dark:text-[#102544]"
+                      className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-[var(--navy)] px-4 text-sm font-bold text-white hover:bg-[var(--navy-soft)] dark:bg-[var(--yellow)] dark:text-[var(--accent-ink)]"
                     >
                       <Plus className="h-4 w-4" />
                       <span>Add Video</span>
@@ -3474,9 +3507,9 @@ export const AdminPage: React.FC = () => {
                     onReset={state.videos.length > 0 ? resetFilters : undefined}
                   />
                 ) : (
-                  <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white dark:border-[#24385c] dark:bg-[#122443]">
+                  <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)]">
                     <table className="w-full text-left text-sm">
-                      <thead className="border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase text-slate-500 dark:border-[#24385c] dark:bg-[#16294b] dark:text-[#9fb0c8]">
+                      <thead className="border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase text-slate-500 dark:border-[var(--dark-line)] dark:bg-[var(--dark-soft)] dark:text-[var(--dark-muted)]">
                         <tr>
                           <th className="px-4 py-3">Preview</th>
                           <th className="px-4 py-3">Title &amp; YouTube ID</th>
@@ -3487,11 +3520,11 @@ export const AdminPage: React.FC = () => {
                           <th className="px-4 py-3 text-right">{t.common.actions}</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-slate-200 dark:divide-[#24385c]">
+                      <tbody className="divide-y divide-slate-200 dark:divide-[var(--dark-line)]">
                         {slice.map((vid) => (
                           <tr key={vid.id}>
                             <td className="px-4 py-3">
-                              <div className="relative aspect-video w-28 overflow-hidden rounded-lg bg-[#102544]">
+                              <div className="relative aspect-video w-28 overflow-hidden rounded-lg bg-[var(--navy)]">
                                 <YouTubeThumbnail
                                   videoId={vid.youtubeVideoId}
                                   customThumbnailUrl={vid.thumbnailUrl}
@@ -3499,7 +3532,7 @@ export const AdminPage: React.FC = () => {
                                   isShort={vid.isShort}
                                 />
                                 {vid.isShort && (
-                                  <span className="absolute left-1 top-1 rounded bg-[#102544]/90 px-1 py-0.5 text-[9px] font-bold text-[#facc15]">
+                                  <span className="absolute left-1 top-1 rounded bg-[var(--navy)]/90 px-1 py-0.5 text-[9px] font-bold text-[var(--yellow)]">
                                     SHORT
                                   </span>
                                 )}
@@ -3514,17 +3547,17 @@ export const AdminPage: React.FC = () => {
                               <div className="line-clamp-2 font-semibold text-slate-900 dark:text-white">
                                 {vid.title}
                               </div>
-                              <div className="mt-0.5 flex flex-wrap items-center gap-2 font-mono-num text-[11px] text-slate-500 dark:text-[#9fb0c8]">
+                              <div className="mt-0.5 flex flex-wrap items-center gap-2 font-mono-num text-[11px] text-slate-500 dark:text-[var(--dark-muted)]">
                                 <span>ID: {vid.youtubeVideoId}</span>
                                 {vid.tags.slice(0, 3).map((tag) => (
-                                  <span key={tag} className="rounded bg-slate-100 px-1.5 py-0.5 dark:bg-[#16294b]">
+                                  <span key={tag} className="rounded bg-slate-100 px-1.5 py-0.5 dark:bg-[var(--dark-soft)]">
                                     #{tag}
                                   </span>
                                 ))}
                               </div>
                             </td>
                             <td className="px-4 py-3">
-                              <span className="inline-block rounded-md bg-[#eef2f8] px-2 py-0.5 text-xs font-semibold text-[#102544] dark:bg-[#16294b] dark:text-[#facc15]">
+                              <span className="inline-block rounded-md bg-[var(--soft-tint)] px-2 py-0.5 text-xs font-semibold text-[var(--navy)] dark:bg-[var(--dark-soft)] dark:text-[var(--yellow)]">
                                 {vid.category}
                               </span>
                             </td>
@@ -3541,7 +3574,7 @@ export const AdminPage: React.FC = () => {
                                 className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-semibold transition-colors ${
                                   vid.featured
                                     ? 'bg-amber-100 text-amber-800 hover:bg-amber-200 dark:bg-amber-950/60 dark:text-amber-300'
-                                    : 'bg-slate-100 text-slate-500 hover:bg-slate-200 dark:bg-[#16294b] dark:text-[#9fb0c8]'
+                                    : 'bg-slate-100 text-slate-500 hover:bg-slate-200 dark:bg-[var(--dark-soft)] dark:text-[var(--dark-muted)]'
                                 }`}
                               >
                                 <Star className={`h-3.5 w-3.5 ${vid.featured ? 'fill-current' : ''}`} />
@@ -3559,7 +3592,7 @@ export const AdminPage: React.FC = () => {
                                 }
                               />
                             </td>
-                            <td className="px-4 py-3 font-mono-num text-xs text-slate-500 dark:text-[#9fb0c8]">
+                            <td className="px-4 py-3 font-mono-num text-xs text-slate-500 dark:text-[var(--dark-muted)]">
                               {vid.updatedAt || '—'}
                             </td>
                             <td className="px-4 py-3 text-right">
@@ -3624,7 +3657,7 @@ export const AdminPage: React.FC = () => {
                         },
                       })
                     }
-                    className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-[#102544] px-4 text-sm font-bold text-white hover:bg-[#1b3a6b] dark:bg-[#facc15] dark:text-[#102544]"
+                    className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-[var(--navy)] px-4 text-sm font-bold text-white hover:bg-[var(--navy-soft)] dark:bg-[var(--yellow)] dark:text-[var(--accent-ink)]"
                   >
                     <Plus className="h-4 w-4" />
                     <span>Add Current Affair</span>
@@ -3634,9 +3667,9 @@ export const AdminPage: React.FC = () => {
                 {slice.length === 0 ? (
                   <EmptyState onReset={resetFilters} />
                 ) : (
-                  <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white dark:border-[#24385c] dark:bg-[#122443]">
+                  <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)]">
                     <table className="w-full text-left text-sm">
-                      <thead className="border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase text-slate-500 dark:border-[#24385c] dark:bg-[#16294b] dark:text-[#9fb0c8]">
+                      <thead className="border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase text-slate-500 dark:border-[var(--dark-line)] dark:bg-[var(--dark-soft)] dark:text-[var(--dark-muted)]">
                         <tr>
                           <th className="px-4 py-3">Headline</th>
                           <th className="px-4 py-3">Category</th>
@@ -3646,15 +3679,15 @@ export const AdminPage: React.FC = () => {
                           <th className="px-4 py-3 text-right">{t.common.actions}</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-slate-200 dark:divide-[#24385c]">
+                      <tbody className="divide-y divide-slate-200 dark:divide-[var(--dark-line)]">
                         {slice.map((a) => (
                           <tr key={a.id}>
                             <td className="max-w-md px-4 py-3 font-medium text-slate-900 dark:text-white">
                               {a.title}
                             </td>
-                            <td className="px-4 py-3 text-slate-600 dark:text-[#9fb0c8]">{a.category}</td>
-                            <td className="px-4 py-3 text-slate-600 dark:text-[#9fb0c8]">{a.period}</td>
-                            <td className="px-4 py-3 font-mono-num text-xs text-slate-500 dark:text-[#9fb0c8]">
+                            <td className="px-4 py-3 text-slate-600 dark:text-[var(--dark-muted)]">{a.category}</td>
+                            <td className="px-4 py-3 text-slate-600 dark:text-[var(--dark-muted)]">{a.period}</td>
+                            <td className="px-4 py-3 font-mono-num text-xs text-slate-500 dark:text-[var(--dark-muted)]">
                               {a.updatedAt || '—'}
                             </td>
                             <td className="px-4 py-3">
@@ -3720,7 +3753,7 @@ export const AdminPage: React.FC = () => {
                         },
                       })
                     }
-                    className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-[#102544] px-4 text-sm font-bold text-white hover:bg-[#1b3a6b] dark:bg-[#facc15] dark:text-[#102544]"
+                    className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-[var(--navy)] px-4 text-sm font-bold text-white hover:bg-[var(--navy-soft)] dark:bg-[var(--yellow)] dark:text-[var(--accent-ink)]"
                   >
                     <Plus className="h-4 w-4" />
                     <span>Add Job Update</span>
@@ -3730,9 +3763,9 @@ export const AdminPage: React.FC = () => {
                 {slice.length === 0 ? (
                   <EmptyState onReset={resetFilters} />
                 ) : (
-                  <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white dark:border-[#24385c] dark:bg-[#122443]">
+                  <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)]">
                     <table className="w-full text-left text-sm">
-                      <thead className="border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase text-slate-500 dark:border-[#24385c] dark:bg-[#16294b] dark:text-[#9fb0c8]">
+                      <thead className="border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase text-slate-500 dark:border-[var(--dark-line)] dark:bg-[var(--dark-soft)] dark:text-[var(--dark-muted)]">
                         <tr>
                           <th className="px-4 py-3">Title</th>
                           <th className="px-4 py-3">Tab</th>
@@ -3742,13 +3775,13 @@ export const AdminPage: React.FC = () => {
                           <th className="px-4 py-3 text-right">{t.common.actions}</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-slate-200 dark:divide-[#24385c]">
+                      <tbody className="divide-y divide-slate-200 dark:divide-[var(--dark-line)]">
                         {slice.map((j) => (
                           <tr key={j.id}>
                             <td className="px-4 py-3 font-medium text-slate-900 dark:text-white">{j.title}</td>
-                            <td className="px-4 py-3 text-slate-600 dark:text-[#9fb0c8]">{j.tab}</td>
-                            <td className="px-4 py-3 font-mono-num text-slate-600 dark:text-[#9fb0c8]">{j.deadline}</td>
-                            <td className="px-4 py-3 font-mono-num text-xs text-slate-500 dark:text-[#9fb0c8]">
+                            <td className="px-4 py-3 text-slate-600 dark:text-[var(--dark-muted)]">{j.tab}</td>
+                            <td className="px-4 py-3 font-mono-num text-slate-600 dark:text-[var(--dark-muted)]">{j.deadline}</td>
+                            <td className="px-4 py-3 font-mono-num text-xs text-slate-500 dark:text-[var(--dark-muted)]">
                               {j.updatedAt || '—'}
                             </td>
                             <td className="px-4 py-3">
@@ -3808,7 +3841,7 @@ export const AdminPage: React.FC = () => {
                         },
                       })
                     }
-                    className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-[#102544] px-4 text-sm font-bold text-white hover:bg-[#1b3a6b] dark:bg-[#facc15] dark:text-[#102544]"
+                    className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-[var(--navy)] px-4 text-sm font-bold text-white hover:bg-[var(--navy-soft)] dark:bg-[var(--yellow)] dark:text-[var(--accent-ink)]"
                   >
                     <Plus className="h-4 w-4" />
                     <span>Add Typing Passage</span>
@@ -3818,9 +3851,9 @@ export const AdminPage: React.FC = () => {
                 {slice.length === 0 ? (
                   <EmptyState onReset={resetFilters} />
                 ) : (
-                  <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white dark:border-[#24385c] dark:bg-[#122443]">
+                  <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)]">
                     <table className="w-full text-left text-sm">
-                      <thead className="border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase text-slate-500 dark:border-[#24385c] dark:bg-[#16294b] dark:text-[#9fb0c8]">
+                      <thead className="border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase text-slate-500 dark:border-[var(--dark-line)] dark:bg-[var(--dark-soft)] dark:text-[var(--dark-muted)]">
                         <tr>
                           <th className="px-4 py-3">Title</th>
                           <th className="px-4 py-3">Language</th>
@@ -3829,12 +3862,12 @@ export const AdminPage: React.FC = () => {
                           <th className="px-4 py-3 text-right">{t.common.actions}</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-slate-200 dark:divide-[#24385c]">
+                      <tbody className="divide-y divide-slate-200 dark:divide-[var(--dark-line)]">
                         {slice.map((tp) => (
                           <tr key={tp.id}>
                             <td className="px-4 py-3 font-medium text-slate-900 dark:text-white">{tp.title}</td>
-                            <td className="px-4 py-3 text-slate-600 dark:text-[#9fb0c8]">{tp.langLabel}</td>
-                            <td className="px-4 py-3 font-mono-num text-xs text-slate-500 dark:text-[#9fb0c8]">
+                            <td className="px-4 py-3 text-slate-600 dark:text-[var(--dark-muted)]">{tp.langLabel}</td>
+                            <td className="px-4 py-3 font-mono-num text-xs text-slate-500 dark:text-[var(--dark-muted)]">
                               {tp.updatedAt || '—'}
                             </td>
                             <td className="px-4 py-3">
@@ -3896,7 +3929,7 @@ export const AdminPage: React.FC = () => {
                         },
                       })
                     }
-                    className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-[#102544] px-4 text-sm font-bold text-white hover:bg-[#1b3a6b] dark:bg-[#facc15] dark:text-[#102544]"
+                    className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-[var(--navy)] px-4 text-sm font-bold text-white hover:bg-[var(--navy-soft)] dark:bg-[var(--yellow)] dark:text-[var(--accent-ink)]"
                   >
                     <Plus className="h-4 w-4" />
                     <span>Add Notification</span>
@@ -3906,9 +3939,9 @@ export const AdminPage: React.FC = () => {
                 {slice.length === 0 ? (
                   <EmptyState onReset={resetFilters} />
                 ) : (
-                  <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white dark:border-[#24385c] dark:bg-[#122443]">
+                  <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)]">
                     <table className="w-full text-left text-sm">
-                      <thead className="border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase text-slate-500 dark:border-[#24385c] dark:bg-[#16294b] dark:text-[#9fb0c8]">
+                      <thead className="border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase text-slate-500 dark:border-[var(--dark-line)] dark:bg-[var(--dark-soft)] dark:text-[var(--dark-muted)]">
                         <tr>
                           <th className="px-4 py-3">Title</th>
                           <th className="px-4 py-3">Audience</th>
@@ -3918,16 +3951,16 @@ export const AdminPage: React.FC = () => {
                           <th className="px-4 py-3 text-right">{t.common.actions}</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-slate-200 dark:divide-[#24385c]">
+                      <tbody className="divide-y divide-slate-200 dark:divide-[var(--dark-line)]">
                         {slice.map((n) => {
                           const docId = n.docId || `nt_${n.id}`;
                           const isPub = n.published !== false;
                           return (
                             <tr key={docId}>
                               <td className="px-4 py-3 font-medium text-slate-900 dark:text-white">{n.title}</td>
-                              <td className="px-4 py-3 text-slate-600 dark:text-[#9fb0c8]">{n.audience}</td>
-                              <td className="px-4 py-3 text-slate-600 dark:text-[#9fb0c8]">{n.type}</td>
-                              <td className="px-4 py-3 font-mono-num text-xs text-slate-500 dark:text-[#9fb0c8]">
+                              <td className="px-4 py-3 text-slate-600 dark:text-[var(--dark-muted)]">{n.audience}</td>
+                              <td className="px-4 py-3 text-slate-600 dark:text-[var(--dark-muted)]">{n.type}</td>
+                              <td className="px-4 py-3 font-mono-num text-xs text-slate-500 dark:text-[var(--dark-muted)]">
                                 {n.updatedAt || '—'}
                               </td>
                               <td className="px-4 py-3">
@@ -3978,7 +4011,7 @@ export const AdminPage: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => void addNewBanner()}
-                    className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-[#102544] px-4 text-sm font-bold text-white hover:bg-[#1b3a6b] dark:bg-[#facc15] dark:text-[#102544]"
+                    className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-[var(--navy)] px-4 text-sm font-bold text-white hover:bg-[var(--navy-soft)] dark:bg-[var(--yellow)] dark:text-[var(--accent-ink)]"
                   >
                     <Plus className="h-4 w-4" />
                     <span>Add Banner</span>
@@ -3996,8 +4029,8 @@ export const AdminPage: React.FC = () => {
                             key={b.id}
                             className={`flex items-center justify-between gap-2 rounded-xl border p-3.5 transition-colors ${
                               currentBanner?.id === b.id
-                                ? 'border-[#102544] bg-[#eef2f8]/60 dark:border-[#facc15] dark:bg-[#16294b]'
-                                : 'border-slate-200 bg-white dark:border-[#24385c] dark:bg-[#122443]'
+                                ? 'border-[var(--navy)] bg-[var(--soft-tint)]/60 dark:border-[var(--yellow)] dark:bg-[var(--dark-soft)]'
+                                : 'border-slate-200 bg-white dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)]'
                             }`}
                           >
                             <button
@@ -4011,7 +4044,7 @@ export const AdminPage: React.FC = () => {
                               <div className="truncate text-sm font-semibold text-slate-900 dark:text-white">
                                 {b.title}
                               </div>
-                              <div className="mt-0.5 font-mono-num text-[11px] text-slate-500 dark:text-[#9fb0c8]">
+                              <div className="mt-0.5 font-mono-num text-[11px] text-slate-500 dark:text-[var(--dark-muted)]">
                                 Last updated: {b.updatedAt || '—'}
                               </div>
                             </button>
@@ -4050,8 +4083,8 @@ export const AdminPage: React.FC = () => {
 
                   {currentBanner && (
                     <div className="space-y-5 lg:col-span-7">
-                      <div className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-[#24385c] dark:bg-[#122443]">
-                        <div className="mb-3 text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-[#9fb0c8]">
+                      <div className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)]">
+                        <div className="mb-3 text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-[var(--dark-muted)]">
                           {t.admin.bannerPreview}
                         </div>
                         {(() => {
@@ -4091,8 +4124,8 @@ export const AdminPage: React.FC = () => {
                               <span
                                 className={`mt-4 inline-block rounded-lg px-4 py-2 text-xs font-bold ${
                                   isLight
-                                    ? 'bg-[#102544] text-white'
-                                    : 'bg-[#facc15] text-[#102544]'
+                                    ? 'bg-[var(--navy)] text-white'
+                                    : 'bg-[var(--yellow)] text-[var(--accent-ink)]'
                                 }`}
                               >
                                 {currentBanner.buttonText}
@@ -4102,14 +4135,14 @@ export const AdminPage: React.FC = () => {
                         })()}
                       </div>
 
-                      <div className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5 dark:border-[#24385c] dark:bg-[#122443]">
+                      <div className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5 dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)]">
                         <div>
                           <label className="mb-1 block text-xs font-semibold">Title</label>
                           <input
                             type="text"
                             value={currentBanner.title}
                             onChange={(e) => updateDraftBanner('title', e.target.value)}
-                            className="h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm dark:border-[#24385c] dark:bg-[#16294b] dark:text-white"
+                            className="h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm dark:border-[var(--dark-line)] dark:bg-[var(--dark-soft)] dark:text-white"
                           />
                         </div>
                         <div>
@@ -4118,7 +4151,7 @@ export const AdminPage: React.FC = () => {
                             type="text"
                             value={currentBanner.subtitle}
                             onChange={(e) => updateDraftBanner('subtitle', e.target.value)}
-                            className="h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm dark:border-[#24385c] dark:bg-[#16294b] dark:text-white"
+                            className="h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm dark:border-[var(--dark-line)] dark:bg-[var(--dark-soft)] dark:text-white"
                           />
                         </div>
                         <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
@@ -4128,7 +4161,7 @@ export const AdminPage: React.FC = () => {
                               type="text"
                               value={currentBanner.buttonText}
                               onChange={(e) => updateDraftBanner('buttonText', e.target.value)}
-                              className="h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm dark:border-[#24385c] dark:bg-[#16294b] dark:text-white"
+                              className="h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm dark:border-[var(--dark-line)] dark:bg-[var(--dark-soft)] dark:text-white"
                             />
                           </div>
                           <div>
@@ -4137,7 +4170,7 @@ export const AdminPage: React.FC = () => {
                               type="color"
                               value={currentBanner.bgColor}
                               onChange={(e) => updateDraftBanner('bgColor', e.target.value)}
-                              className="h-10 w-full cursor-pointer rounded-xl border border-slate-200 bg-white p-1 dark:border-[#24385c] dark:bg-[#16294b]"
+                              className="h-10 w-full cursor-pointer rounded-xl border border-slate-200 bg-white p-1 dark:border-[var(--dark-line)] dark:bg-[var(--dark-soft)]"
                             />
                           </div>
                           <div>
@@ -4147,7 +4180,7 @@ export const AdminPage: React.FC = () => {
                               onChange={(e) =>
                                 updateDraftBanner('align', e.target.value as 'left' | 'center' | 'right')
                               }
-                              className="h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm dark:border-[#24385c] dark:bg-[#16294b] dark:text-white"
+                              className="h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm dark:border-[var(--dark-line)] dark:bg-[var(--dark-soft)] dark:text-white"
                             >
                               <option value="left">Left</option>
                               <option value="center">Center</option>
@@ -4162,7 +4195,7 @@ export const AdminPage: React.FC = () => {
                               type="checkbox"
                               checked={currentBanner.visible}
                               onChange={(e) => updateDraftBanner('visible', e.target.checked)}
-                              className="h-4 w-4 accent-[#102544]"
+                              className="h-4 w-4 accent-[var(--navy)]"
                             />
                             <span>{t.admin.bannerVisible}</span>
                           </label>
@@ -4170,7 +4203,7 @@ export const AdminPage: React.FC = () => {
                             type="button"
                             disabled={savingBusy}
                             onClick={() => void saveCurrentBanner()}
-                            className="rounded-xl bg-[#102544] px-5 py-2 text-sm font-bold text-white hover:bg-[#1b3a6b] disabled:opacity-60 dark:bg-[#facc15] dark:text-[#102544]"
+                            className="rounded-xl bg-[var(--navy)] px-5 py-2 text-sm font-bold text-white hover:bg-[var(--navy-soft)] disabled:opacity-60 dark:bg-[var(--yellow)] dark:text-[var(--accent-ink)]"
                           >
                             {savingBusy ? 'Saving…' : 'Save Banner'}
                           </button>
@@ -4205,7 +4238,7 @@ export const AdminPage: React.FC = () => {
                       );
                       showToast('Homepage layout published to Firebase!');
                     }}
-                    className="rounded-xl bg-[#102544] px-4 py-2 text-sm font-bold text-white hover:bg-[#1b3a6b] dark:bg-[#facc15] dark:text-[#102544]"
+                    className="rounded-xl bg-[var(--navy)] px-4 py-2 text-sm font-bold text-white hover:bg-[var(--navy-soft)] dark:bg-[var(--yellow)] dark:text-[var(--accent-ink)]"
                   >
                     Save &amp; Publish Layout
                   </button>
@@ -4214,9 +4247,9 @@ export const AdminPage: React.FC = () => {
                 {slice.length === 0 ? (
                   <EmptyState onReset={resetFilters} />
                 ) : (
-                  <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white dark:border-[#24385c] dark:bg-[#122443]">
+                  <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)]">
                     <table className="w-full text-left text-sm">
-                      <thead className="border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase text-slate-500 dark:border-[#24385c] dark:bg-[#16294b] dark:text-[#9fb0c8]">
+                      <thead className="border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase text-slate-500 dark:border-[var(--dark-line)] dark:bg-[var(--dark-soft)] dark:text-[var(--dark-muted)]">
                         <tr>
                           <th className="px-4 py-3">Section</th>
                           <th className="px-4 py-3">Heading</th>
@@ -4225,7 +4258,7 @@ export const AdminPage: React.FC = () => {
                           <th className="px-4 py-3 text-right">Order</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-slate-200 dark:divide-[#24385c]">
+                      <tbody className="divide-y divide-slate-200 dark:divide-[var(--dark-line)]">
                         {slice.map((sec) => {
                           const globalIdx = state.homepageSections.findIndex((s) => s.id === sec.id);
                           return (
@@ -4248,10 +4281,10 @@ export const AdminPage: React.FC = () => {
                                       `Updated homepage section heading: ${sec.name}`
                                     );
                                   }}
-                                  className="h-9 w-full min-w-[200px] max-w-md rounded-lg border border-slate-200 bg-white px-3 text-sm font-medium text-slate-900 dark:border-[#24385c] dark:bg-[#16294b] dark:text-white"
+                                  className="h-9 w-full min-w-[200px] max-w-md rounded-lg border border-slate-200 bg-white px-3 text-sm font-medium text-slate-900 dark:border-[var(--dark-line)] dark:bg-[var(--dark-soft)] dark:text-white"
                                 />
                               </td>
-                              <td className="px-4 py-3 font-mono-num text-xs text-slate-500 dark:text-[#9fb0c8]">
+                              <td className="px-4 py-3 font-mono-num text-xs text-slate-500 dark:text-[var(--dark-muted)]">
                                 {sec.updatedAt || '—'}
                               </td>
                               <td className="px-4 py-3">
@@ -4277,7 +4310,7 @@ export const AdminPage: React.FC = () => {
                                     onClick={() => void moveHomepageSection(sec.id, -1)}
                                     disabled={globalIdx <= 0}
                                     aria-label="Move up"
-                                    className="rounded-lg border border-slate-200 p-1.5 text-slate-600 disabled:opacity-40 dark:border-[#24385c] dark:text-slate-200"
+                                    className="rounded-lg border border-slate-200 p-1.5 text-slate-600 disabled:opacity-40 dark:border-[var(--dark-line)] dark:text-slate-200"
                                   >
                                     <ArrowUp className="h-4 w-4" />
                                   </button>
@@ -4286,7 +4319,7 @@ export const AdminPage: React.FC = () => {
                                     onClick={() => void moveHomepageSection(sec.id, 1)}
                                     disabled={globalIdx >= state.homepageSections.length - 1}
                                     aria-label="Move down"
-                                    className="rounded-lg border border-slate-200 p-1.5 text-slate-600 disabled:opacity-40 dark:border-[#24385c] dark:text-slate-200"
+                                    className="rounded-lg border border-slate-200 p-1.5 text-slate-600 disabled:opacity-40 dark:border-[var(--dark-line)] dark:text-slate-200"
                                   >
                                     <ArrowDown className="h-4 w-4" />
                                   </button>
@@ -4308,16 +4341,464 @@ export const AdminPage: React.FC = () => {
                     value={newSectionName}
                     onChange={(e) => setNewSectionName(e.target.value)}
                     placeholder={t.admin.newSectionPlaceholder}
-                    className="h-10 min-w-0 flex-1 rounded-xl border border-slate-200 bg-white px-3 text-sm dark:border-[#24385c] dark:bg-[#122443] dark:text-white"
+                    className="h-10 min-w-0 flex-1 rounded-xl border border-slate-200 bg-white px-3 text-sm dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)] dark:text-white"
                   />
                   <button
                     type="submit"
-                    className="inline-flex items-center gap-1.5 rounded-xl bg-[#102544] px-4 text-sm font-bold text-white hover:bg-[#1b3a6b] dark:bg-[#facc15] dark:text-[#102544]"
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-[var(--navy)] px-4 text-sm font-bold text-white hover:bg-[var(--navy-soft)] dark:bg-[var(--yellow)] dark:text-[var(--accent-ink)]"
                   >
                     <Plus className="h-4 w-4" />
                     <span>Add Homepage Section</span>
                   </button>
                 </form>
+              </div>
+            );
+          })()}
+
+          {/* 12B. WEBSITE THEME & COLORS STUDIO */}
+          {section === 'theme' && (() => {
+            const previewTokens = computeThemeTokens(themeDraft);
+            const activePreset = SITE_THEME_PRESETS.find((p) => p.id === themeDraft.presetId);
+            const hasUnsavedChanges =
+              normalizeHex(themeDraft.primaryColor, DEFAULT_SITE_THEME.primaryColor) !==
+                normalizeHex(state.siteTheme.primaryColor, DEFAULT_SITE_THEME.primaryColor) ||
+              normalizeHex(themeDraft.accentColor, DEFAULT_SITE_THEME.accentColor) !==
+                normalizeHex(state.siteTheme.accentColor, DEFAULT_SITE_THEME.accentColor) ||
+              normalizeHex(themeDraft.lightBgColor, DEFAULT_SITE_THEME.lightBgColor) !==
+                normalizeHex(state.siteTheme.lightBgColor, DEFAULT_SITE_THEME.lightBgColor) ||
+              normalizeHex(themeDraft.lightSurfaceColor, DEFAULT_SITE_THEME.lightSurfaceColor) !==
+                normalizeHex(state.siteTheme.lightSurfaceColor, DEFAULT_SITE_THEME.lightSurfaceColor) ||
+              normalizeHex(themeDraft.darkBgColor, DEFAULT_SITE_THEME.darkBgColor) !==
+                normalizeHex(state.siteTheme.darkBgColor, DEFAULT_SITE_THEME.darkBgColor);
+
+            const colorFields: Array<{
+              key: 'primaryColor' | 'accentColor' | 'lightBgColor' | 'lightSurfaceColor' | 'darkBgColor';
+              label: string;
+              hint: string;
+            }> = [
+              {
+                key: 'primaryColor',
+                label: 'Primary Brand Color',
+                hint: 'Navbar, headings, primary buttons, footer & hero slide 1',
+              },
+              {
+                key: 'accentColor',
+                label: 'Accent Highlight Color',
+                hint: 'CTA buttons, badges, focus rings & active pills',
+              },
+              {
+                key: 'lightBgColor',
+                label: 'Light Mode Page Background',
+                hint: 'Main backdrop color behind sections in light mode',
+              },
+              {
+                key: 'lightSurfaceColor',
+                label: 'Light Mode Card Surface',
+                hint: 'Cards, modals, quiz containers & panels in light mode',
+              },
+              {
+                key: 'darkBgColor',
+                label: 'Dark Mode Background',
+                hint: 'Base background color when users switch to dark mode',
+              },
+            ];
+
+            return (
+              <div className="space-y-6">
+                {siteThemeRulePending && (
+                  <div className="flex items-start gap-2.5 rounded-xl border border-amber-300 bg-amber-50 p-3.5 text-xs font-medium text-amber-900 dark:border-amber-700/60 dark:bg-amber-950/40 dark:text-amber-200">
+                    <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
+                    <div>
+                      <strong>Firestore rule publish pending:</strong> Deploy the updated{' '}
+                      <code className="rounded bg-amber-100 px-1 py-0.5 font-mono text-[11px] dark:bg-amber-900/50">
+                        siteTheme
+                      </code>{' '}
+                      rule in <code className="font-mono text-[11px]">firestore.rules</code> via Firebase Console so every student &amp; visitor sees your theme changes globally. Right now changes still apply locally in this browser.
+                    </div>
+                  </div>
+                )}
+
+                {/* Preset Palettes Grid */}
+                <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)]">
+                  <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-4 dark:border-[var(--dark-line)]">
+                    <div>
+                      <h3 className="font-display text-lg font-bold text-slate-900 dark:text-white">
+                        1-Click Designer Color Themes
+                      </h3>
+                      <p className="mt-0.5 text-xs text-slate-600 dark:text-[var(--dark-muted)]">
+                        Choose a curated palette to recolor the entire website instantly, or fine-tune individual colors below.
+                      </p>
+                    </div>
+                    <span className="rounded-full bg-[var(--soft)] px-3 py-1 text-xs font-bold text-[var(--navy)] dark:text-[var(--yellow)]">
+                      Active: {activePreset ? activePreset.name : 'Custom Palette'}
+                    </span>
+                  </div>
+
+                  <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                    {SITE_THEME_PRESETS.map((preset) => {
+                      const isSelected =
+                        normalizeHex(themeDraft.primaryColor, '') === preset.primaryColor &&
+                        normalizeHex(themeDraft.accentColor, '') === preset.accentColor &&
+                        normalizeHex(themeDraft.lightBgColor, '') === preset.lightBgColor;
+                      return (
+                        <button
+                          key={preset.id}
+                          type="button"
+                          onClick={() =>
+                            setThemeDraft({
+                              id: 'main',
+                              presetId: preset.id,
+                              primaryColor: preset.primaryColor,
+                              accentColor: preset.accentColor,
+                              lightBgColor: preset.lightBgColor,
+                              lightSurfaceColor: preset.lightSurfaceColor,
+                              darkBgColor: preset.darkBgColor,
+                              published: true,
+                            })
+                          }
+                          className={`group rounded-2xl border p-3.5 text-left transition-all ${
+                            isSelected
+                              ? 'border-[var(--navy)] bg-[var(--soft)] ring-2 ring-[var(--yellow)] dark:border-[var(--yellow)] dark:bg-[var(--dark-soft)]'
+                              : 'border-slate-200 bg-slate-50/70 hover:border-[var(--navy)]/40 dark:border-[var(--dark-line)] dark:bg-[var(--dark-bg)]'
+                          }`}
+                        >
+                          <div className="flex items-center gap-1.5">
+                            {[
+                              preset.primaryColor,
+                              preset.accentColor,
+                              preset.lightBgColor,
+                              preset.darkBgColor,
+                            ].map((swatch, idx) => (
+                              <span
+                                key={`${preset.id}_${idx}`}
+                                className="h-6 flex-1 rounded-md border border-black/10"
+                                style={{ backgroundColor: swatch }}
+                              />
+                            ))}
+                          </div>
+                          <div className="mt-2.5 flex items-center justify-between gap-2">
+                            <span className="text-xs font-bold text-slate-900 dark:text-white">
+                              {preset.name}
+                            </span>
+                            {isSelected && (
+                              <Check className="h-4 w-4 shrink-0 text-[var(--navy)] dark:text-[var(--yellow)]" />
+                            )}
+                          </div>
+                          <p className="mt-0.5 line-clamp-2 text-[11px] text-slate-500 dark:text-[var(--dark-muted)]">
+                            {preset.subtitle}
+                          </p>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Custom Color Pickers + Live Mini Website Preview */}
+                <div className="grid grid-cols-1 gap-6 xl:grid-cols-12">
+                  {/* Left: Color Pickers */}
+                  <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm xl:col-span-6 dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)]">
+                    <h3 className="font-display text-lg font-bold text-slate-900 dark:text-white">
+                      Custom Website Colors
+                    </h3>
+                    <p className="mt-0.5 text-xs text-slate-600 dark:text-[var(--dark-muted)]">
+                      Secondary shades, borders, hover states, and readable text ink are derived automatically with high contrast.
+                    </p>
+
+                    <div className="mt-4 space-y-3.5">
+                      {colorFields.map((field) => {
+                        const val = themeDraft[field.key];
+                        return (
+                          <div
+                            key={field.key}
+                            className="flex flex-col gap-2 rounded-xl border border-slate-200 p-3 sm:flex-row sm:items-center sm:justify-between dark:border-[var(--dark-line)]"
+                          >
+                            <div className="min-w-0">
+                              <div className="text-xs font-bold text-slate-900 dark:text-white">
+                                {field.label}
+                              </div>
+                              <div className="text-[11px] text-slate-500 dark:text-[var(--dark-muted)]">
+                                {field.hint}
+                              </div>
+                            </div>
+                            <div className="flex shrink-0 items-center gap-2">
+                              <input
+                                type="color"
+                                value={normalizeHex(val, DEFAULT_SITE_THEME[field.key])}
+                                onChange={(e) =>
+                                  setThemeDraft({
+                                    ...themeDraft,
+                                    presetId: 'custom',
+                                    [field.key]: e.target.value.toUpperCase(),
+                                  })
+                                }
+                                aria-label={field.label}
+                                className="h-9 w-12 cursor-pointer rounded-lg border border-slate-200 bg-white p-0.5 dark:border-[var(--dark-line)] dark:bg-[var(--dark-soft)]"
+                              />
+                              <input
+                                type="text"
+                                maxLength={9}
+                                value={val}
+                                onChange={(e) =>
+                                  setThemeDraft({
+                                    ...themeDraft,
+                                    presetId: 'custom',
+                                    [field.key]: e.target.value.toUpperCase(),
+                                  })
+                                }
+                                className="h-9 w-24 rounded-lg border border-slate-200 bg-white px-2.5 font-mono text-xs font-semibold uppercase dark:border-[var(--dark-line)] dark:bg-[var(--dark-soft)] dark:text-white"
+                              />
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+
+                    <div className="mt-5 flex flex-wrap items-center justify-between gap-2.5 border-t border-slate-200 pt-4 dark:border-[var(--dark-line)]">
+                      <button
+                        type="button"
+                        disabled={themeSaving}
+                        onClick={async () => {
+                          setThemeSaving(true);
+                          try {
+                            setThemeDraft({ ...DEFAULT_SITE_THEME });
+                            await resetSiteThemeDoc();
+                            showToast('Website colors reset to Royal Maroon + Warm Cream!');
+                          } finally {
+                            setThemeSaving(false);
+                          }
+                        }}
+                        className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-slate-200 px-3.5 text-xs font-bold text-slate-700 hover:bg-slate-100 disabled:opacity-60 dark:border-[var(--dark-line)] dark:text-[var(--dark-muted)] dark:hover:bg-[var(--dark-soft)]"
+                      >
+                        <RotateCcw className="h-3.5 w-3.5" />
+                        <span>Reset Default</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        disabled={themeSaving}
+                        onClick={async () => {
+                          setThemeSaving(true);
+                          try {
+                            await saveSiteThemeDoc(themeDraft);
+                            showToast('Website color theme saved and applied site-wide!');
+                          } catch (err) {
+                            showToast(
+                              err instanceof Error ? err.message : 'Failed to save website theme.'
+                            );
+                          } finally {
+                            setThemeSaving(false);
+                          }
+                        }}
+                        className="inline-flex h-10 items-center gap-2 rounded-xl bg-[var(--navy)] px-5 text-sm font-bold text-white shadow-xs transition-colors hover:bg-[var(--navy-soft)] disabled:opacity-60 dark:bg-[var(--yellow)] dark:text-[var(--accent-ink)] dark:hover:bg-[var(--yellow-hover)]"
+                      >
+                        <CheckCircle2 className="h-4 w-4" />
+                        <span>
+                          {themeSaving
+                            ? 'Applying…'
+                            : hasUnsavedChanges
+                              ? 'Apply & Publish Site-Wide'
+                              : 'Save Current Theme'}
+                        </span>
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Right: Live Mini Website Preview */}
+                  <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm xl:col-span-6 dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)]">
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3.5 dark:border-[var(--dark-line)]">
+                      <div>
+                        <h3 className="font-display text-lg font-bold text-slate-900 dark:text-white">
+                          Live Website Preview
+                        </h3>
+                        <p className="text-xs text-slate-500 dark:text-[var(--dark-muted)]">
+                          Preview navbar, hero banner, cards &amp; buttons before publishing.
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setThemePreviewDark((v) => !v)}
+                        className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-slate-200 px-3 text-xs font-bold text-slate-700 hover:bg-slate-100 dark:border-[var(--dark-line)] dark:text-white dark:hover:bg-[var(--dark-soft)]"
+                      >
+                        {themePreviewDark ? <Sun className="h-3.5 w-3.5" /> : <Moon className="h-3.5 w-3.5" />}
+                        <span>{themePreviewDark ? 'Dark Preview' : 'Light Preview'}</span>
+                      </button>
+                    </div>
+
+                    <div
+                      className="mt-4 overflow-hidden rounded-2xl border shadow-sm transition-colors"
+                      style={{
+                        backgroundColor: themePreviewDark ? previewTokens.darkBg : previewTokens.lightBg,
+                        borderColor: themePreviewDark ? previewTokens.darkLine : previewTokens.lightLine,
+                        color: themePreviewDark ? previewTokens.darkText : previewTokens.lightText,
+                      }}
+                    >
+                      {/* Mini Announcement Bar */}
+                      <div
+                        className="px-4 py-1.5 text-center text-[11px] font-semibold"
+                        style={{
+                          backgroundColor: previewTokens.brandDeep,
+                          color: previewTokens.darkText,
+                        }}
+                      >
+                        100% Free Exam Prep · SSC, Railway, Banking &amp; WBPSC
+                      </div>
+
+                      {/* Mini Navbar */}
+                      <div
+                        className="flex items-center justify-between border-b px-4 py-2.5"
+                        style={{
+                          backgroundColor: themePreviewDark ? previewTokens.darkBg : previewTokens.lightBg,
+                          borderColor: themePreviewDark ? previewTokens.darkLine : previewTokens.lightLine,
+                        }}
+                      >
+                        <div className="flex items-center gap-2">
+                          <span
+                            className="flex h-7 w-7 items-center justify-center rounded-full text-xs font-extrabold"
+                            style={{
+                              backgroundColor: previewTokens.primary,
+                              color: previewTokens.accent,
+                            }}
+                          >
+                            TG
+                          </span>
+                          <span className="font-display text-xs font-extrabold">LEARN WITH TG</span>
+                        </div>
+                        <span
+                          className="rounded-lg px-2.5 py-1 text-[11px] font-bold"
+                          style={{
+                            backgroundColor: themePreviewDark ? previewTokens.accent : previewTokens.primary,
+                            color: themePreviewDark ? previewTokens.accentInk : '#FFFFFF',
+                          }}
+                        >
+                          Sign In
+                        </span>
+                      </div>
+
+                      {/* Mini Hero Banner */}
+                      <div
+                        className="p-4"
+                        style={{
+                          background: `linear-gradient(135deg, ${previewTokens.brandDeep}, ${previewTokens.primary}, ${previewTokens.brandBright})`,
+                          color: '#FDF6EC',
+                        }}
+                      >
+                        <span
+                          className="inline-block rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider"
+                          style={{
+                            backgroundColor: previewTokens.accent,
+                            color: previewTokens.accentInk,
+                          }}
+                        >
+                          Featured Hero Banner
+                        </span>
+                        <h4 className="mt-2 font-editorial text-base font-bold leading-snug text-white">
+                          Your Complete Destination for Exam Preparation
+                        </h4>
+                        <p className="mt-1 text-xs" style={{ color: previewTokens.heroMuted }}>
+                          Free mock tests, daily GK quizzes, study PDFs &amp; live battles.
+                        </p>
+                        <div className="mt-3 flex flex-wrap gap-2">
+                          <span
+                            className="inline-flex items-center rounded-lg px-3 py-1.5 text-xs font-bold"
+                            style={{
+                              backgroundColor: previewTokens.accent,
+                              color: previewTokens.accentInk,
+                            }}
+                          >
+                            Start Learning
+                          </span>
+                          <span className="inline-flex items-center rounded-lg border border-white/30 bg-white/10 px-3 py-1.5 text-xs font-semibold text-white">
+                            Explore Mocks
+                          </span>
+                        </div>
+                      </div>
+
+                      {/* Mini Cards Area */}
+                      <div className="grid grid-cols-2 gap-3 p-4">
+                        <div
+                          className="rounded-xl border p-3"
+                          style={{
+                            backgroundColor: themePreviewDark
+                              ? previewTokens.darkSurface
+                              : previewTokens.lightSurface,
+                            borderColor: themePreviewDark ? previewTokens.darkLine : previewTokens.lightLine,
+                          }}
+                        >
+                          <span
+                            className="inline-block rounded-md px-2 py-0.5 text-[10px] font-bold"
+                            style={{
+                              backgroundColor: themePreviewDark
+                                ? previewTokens.darkSoft
+                                : previewTokens.lightSoft,
+                              color: themePreviewDark ? previewTokens.accent : previewTokens.primary,
+                            }}
+                          >
+                            Mock Test
+                          </span>
+                          <div className="mt-1.5 text-xs font-bold">SSC CGL Full Mock</div>
+                          <div
+                            className="mt-0.5 text-[11px]"
+                            style={{
+                              color: themePreviewDark ? previewTokens.darkMuted : previewTokens.lightMuted,
+                            }}
+                          >
+                            50 Qs · 45 Mins
+                          </div>
+                          <div
+                            className="mt-2.5 rounded-lg py-1.5 text-center text-[11px] font-bold"
+                            style={{
+                              backgroundColor: themePreviewDark ? previewTokens.accent : previewTokens.primary,
+                              color: themePreviewDark ? previewTokens.accentInk : '#FFFFFF',
+                            }}
+                          >
+                            Start Test
+                          </div>
+                        </div>
+
+                        <div
+                          className="rounded-xl border p-3"
+                          style={{
+                            backgroundColor: themePreviewDark
+                              ? previewTokens.darkSurface
+                              : previewTokens.lightSurface,
+                            borderColor: themePreviewDark ? previewTokens.darkLine : previewTokens.lightLine,
+                          }}
+                        >
+                          <span
+                            className="inline-block rounded-md px-2 py-0.5 text-[10px] font-bold"
+                            style={{
+                              backgroundColor: previewTokens.accent,
+                              color: previewTokens.accentInk,
+                            }}
+                          >
+                            Daily GK
+                          </span>
+                          <div className="mt-1.5 text-xs font-bold">Indian Polity Set</div>
+                          <div
+                            className="mt-0.5 text-[11px]"
+                            style={{
+                              color: themePreviewDark ? previewTokens.darkMuted : previewTokens.lightMuted,
+                            }}
+                          >
+                            PDF Notes &amp; Quiz
+                          </div>
+                          <div
+                            className="mt-2.5 rounded-lg border py-1.5 text-center text-[11px] font-bold"
+                            style={{
+                              borderColor: themePreviewDark ? previewTokens.darkLine : previewTokens.lightLine,
+                              backgroundColor: themePreviewDark
+                                ? previewTokens.darkSoft
+                                : previewTokens.lightSoft,
+                              color: themePreviewDark ? previewTokens.darkText : previewTokens.primary,
+                            }}
+                          >
+                            Open Notes
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
               </div>
             );
           })()}
@@ -4332,7 +4813,7 @@ export const AdminPage: React.FC = () => {
             return (
               <div className="space-y-6">
                 {section === 'sitesettings' && isSuperAdmin && (
-                  <div className="flex flex-wrap gap-1.5 rounded-xl border border-slate-200 bg-white p-1.5 dark:border-[#24385c] dark:bg-[#122443]">
+                  <div className="flex flex-wrap gap-1.5 rounded-xl border border-slate-200 bg-white p-1.5 dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)]">
                     {(
                       [
                         { key: 'pdf', label: '1. PDF Logo & Watermark' },
@@ -4346,8 +4827,8 @@ export const AdminPage: React.FC = () => {
                         onClick={() => setSettingsTab(tabItem.key)}
                         className={`rounded-lg px-3.5 py-2 text-xs font-bold transition-colors sm:text-sm ${
                           settingsTab === tabItem.key
-                            ? 'bg-[#102544] text-white dark:bg-[#facc15] dark:text-[#102544]'
-                            : 'text-slate-600 hover:bg-slate-100 dark:text-[#9fb0c8] dark:hover:bg-[#16294b]'
+                            ? 'bg-[var(--navy)] text-white dark:bg-[var(--yellow)] dark:text-[var(--accent-ink)]'
+                            : 'text-slate-600 hover:bg-slate-100 dark:text-[var(--dark-muted)] dark:hover:bg-[var(--dark-soft)]'
                         }`}
                       >
                         {tabItem.label}
@@ -4357,13 +4838,13 @@ export const AdminPage: React.FC = () => {
                 )}
 
                 {section === 'sitesettings' && isSuperAdmin && settingsTab === 'pdf' && (
-                  <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-[#24385c] dark:bg-[#122443]">
-                    <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-200 pb-4 dark:border-[#24385c]">
+                  <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)]">
+                    <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-200 pb-4 dark:border-[var(--dark-line)]">
                       <div>
                         <h3 className="font-display text-lg font-bold text-slate-900 dark:text-white">
                           Quiz PDF Header, Logo & Custom Watermark Studio
                         </h3>
-                        <p className="mt-0.5 text-xs text-slate-600 dark:text-[#9fb0c8]">
+                        <p className="mt-0.5 text-xs text-slate-600 dark:text-[var(--dark-muted)]">
                           Customize the header Brand Name, Logo, Color, and Center Watermark (Logo Image + Colored Text) for every Quiz &amp; Mock Test PDF. Short questions auto-arrange into 2 clean columns; detailed Q&amp;As auto-expand when needed.
                         </p>
                       </div>
@@ -4382,6 +4863,7 @@ export const AdminPage: React.FC = () => {
                               return;
                             }
                             try {
+                              const { exportQuizToPdf } = await import('../utils/quizPdfExport');
                               await exportQuizToPdf({
                                 testName: sampleTest?.name || 'Sample Branded Question Paper',
                                 testType: sampleTest?.type || 'Daily Quiz',
@@ -4395,7 +4877,7 @@ export const AdminPage: React.FC = () => {
                               showToast(err instanceof Error ? err.message : 'PDF preview failed.');
                             }
                           }}
-                          className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs font-bold text-[#102544] hover:bg-slate-100 dark:border-[#24385c] dark:bg-[#16294b] dark:text-white"
+                          className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs font-bold text-[var(--navy)] hover:bg-slate-100 dark:border-[var(--dark-line)] dark:bg-[var(--dark-soft)] dark:text-white"
                         >
                           <Download className="h-3.5 w-3.5" />
                           <span>Sample Questions Only</span>
@@ -4414,6 +4896,7 @@ export const AdminPage: React.FC = () => {
                               return;
                             }
                             try {
+                              const { exportQuizToPdf } = await import('../utils/quizPdfExport');
                               await exportQuizToPdf({
                                 testName: sampleTest?.name || 'Sample Branded Q&A Set',
                                 testType: sampleTest?.type || 'Daily Quiz',
@@ -4427,7 +4910,7 @@ export const AdminPage: React.FC = () => {
                               showToast(err instanceof Error ? err.message : 'PDF preview failed.');
                             }
                           }}
-                          className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-[#102544]/20 bg-[#eef2f8] px-3 text-xs font-bold text-[#102544] hover:bg-slate-200 dark:border-[#24385c] dark:bg-[#16294b] dark:text-[#facc15]"
+                          className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-[var(--navy)]/20 bg-[var(--soft-tint)] px-3 text-xs font-bold text-[var(--navy)] hover:bg-slate-200 dark:border-[var(--dark-line)] dark:bg-[var(--dark-soft)] dark:text-[var(--yellow)]"
                         >
                           <Download className="h-3.5 w-3.5" />
                           <span>Sample With Answers</span>
@@ -4436,14 +4919,14 @@ export const AdminPage: React.FC = () => {
                     </div>
 
                     {/* Live PDF Header + Center Watermark Preview */}
-                    <div className="mt-4 overflow-hidden rounded-xl border border-slate-200 bg-white dark:border-[#24385c]">
+                    <div className="mt-4 overflow-hidden rounded-xl border border-slate-200 bg-white dark:border-[var(--dark-line)]">
                       <div
                         className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 text-white"
                         style={{
                           backgroundColor: /^#[0-9a-fA-F]{3,8}$/.test(pdfDraft.accentColor || '')
                             ? pdfDraft.accentColor
-                            : '#102544',
-                          borderBottom: '3px solid #facc15',
+                            : '#6B1224',
+                          borderBottom: '3px solid #F3B73F',
                         }}
                       >
                         <div className="flex items-center gap-3">
@@ -4456,7 +4939,7 @@ export const AdminPage: React.FC = () => {
                             <div className="font-display text-base font-extrabold tracking-tight">
                               {pdfDraft.brandName || 'LEARN WITH TG'}
                             </div>
-                            <div className="text-xs font-semibold text-[#facc15]">
+                            <div className="text-xs font-semibold text-[var(--yellow)]">
                               {pdfDraft.tagline || 'Learn Smart, Grow Every Day.'}
                             </div>
                           </div>
@@ -4484,7 +4967,7 @@ export const AdminPage: React.FC = () => {
                                     pdfDraft.watermarkColor || ''
                                   )
                                     ? pdfDraft.watermarkColor
-                                    : pdfDraft.accentColor || '#102544',
+                                    : pdfDraft.accentColor || '#6B1224',
                                 }}
                               >
                                 <img
@@ -4509,7 +4992,7 @@ export const AdminPage: React.FC = () => {
                                 style={{
                                   color: /^#[0-9a-fA-F]{3,8}$/.test(pdfDraft.watermarkColor || '')
                                     ? pdfDraft.watermarkColor
-                                    : pdfDraft.accentColor || '#102544',
+                                    : pdfDraft.accentColor || '#6B1224',
                                 }}
                               >
                                 {pdfDraft.watermarkText || pdfDraft.brandName || 'LEARN WITH TG'}
@@ -4531,7 +5014,7 @@ export const AdminPage: React.FC = () => {
                         </div>
                       </div>
 
-                      <div className="flex items-center justify-between border-t border-slate-200 bg-slate-50 px-4 py-2 text-[11px] text-slate-500 dark:border-[#24385c] dark:bg-[#0b1730] dark:text-[#9fb0c8]">
+                      <div className="flex items-center justify-between border-t border-slate-200 bg-slate-50 px-4 py-2 text-[11px] text-slate-500 dark:border-[var(--dark-line)] dark:bg-[var(--dark-bg)] dark:text-[var(--dark-muted)]">
                         <span>Footer: {pdfDraft.footerNote || pdfDraft.brandName}</span>
                         <span>Page 1 of 1</span>
                       </div>
@@ -4554,7 +5037,7 @@ export const AdminPage: React.FC = () => {
                             logoUrl: (pdfDraft.logoUrl || LOGO_URL).trim(),
                             watermarkMode: pdfDraft.watermarkMode || 'both',
                             watermarkText: (pdfDraft.watermarkText ?? pdfDraft.brandName).trim(),
-                            watermarkColor: pdfDraft.watermarkColor || pdfDraft.accentColor || '#102544',
+                            watermarkColor: pdfDraft.watermarkColor || pdfDraft.accentColor || '#6B1224',
                             watermarkOpacity: pdfDraft.watermarkOpacity ?? 0.08,
                           });
                           showToast('PDF Brand Name, Logo & Watermark saved to Firebase!');
@@ -4577,7 +5060,7 @@ export const AdminPage: React.FC = () => {
                           value={pdfDraft.brandName}
                           onChange={(e) => setPdfDraft({ ...pdfDraft, brandName: e.target.value })}
                           placeholder="e.g. LEARN WITH TG"
-                          className="h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm dark:border-[#24385c] dark:bg-[#16294b] dark:text-white"
+                          className="h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm dark:border-[var(--dark-line)] dark:bg-[var(--dark-soft)] dark:text-white"
                         />
                       </div>
 
@@ -4591,7 +5074,7 @@ export const AdminPage: React.FC = () => {
                           value={pdfDraft.tagline}
                           onChange={(e) => setPdfDraft({ ...pdfDraft, tagline: e.target.value })}
                           placeholder="e.g. Learn Smart, Grow Every Day."
-                          className="h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm dark:border-[#24385c] dark:bg-[#16294b] dark:text-white"
+                          className="h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm dark:border-[var(--dark-line)] dark:bg-[var(--dark-soft)] dark:text-white"
                         />
                       </div>
 
@@ -4605,7 +5088,7 @@ export const AdminPage: React.FC = () => {
                           value={pdfDraft.footerNote}
                           onChange={(e) => setPdfDraft({ ...pdfDraft, footerNote: e.target.value })}
                           placeholder="e.g. LEARN WITH TG • Free Practice Platform"
-                          className="h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm dark:border-[#24385c] dark:bg-[#16294b] dark:text-white"
+                          className="h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm dark:border-[var(--dark-line)] dark:bg-[var(--dark-soft)] dark:text-white"
                         />
                       </div>
 
@@ -4616,19 +5099,19 @@ export const AdminPage: React.FC = () => {
                         <div className="flex flex-wrap items-center gap-2">
                           <input
                             type="color"
-                            value={pdfDraft.accentColor || '#102544'}
+                            value={pdfDraft.accentColor || '#6B1224'}
                             onChange={(e) => setPdfDraft({ ...pdfDraft, accentColor: e.target.value })}
-                            className="h-10 w-14 cursor-pointer rounded-xl border border-slate-200 bg-white p-1 dark:border-[#24385c] dark:bg-[#16294b]"
+                            className="h-10 w-14 cursor-pointer rounded-xl border border-slate-200 bg-white p-1 dark:border-[var(--dark-line)] dark:bg-[var(--dark-soft)]"
                           />
-                          {['#102544', '#065f46', '#1e1b4b', '#7c2d12', '#0f172a'].map((hex) => (
+                          {['#6B1224', '#065f46', '#1e1b4b', '#7c2d12', '#0f172a'].map((hex) => (
                             <button
                               key={hex}
                               type="button"
                               onClick={() => setPdfDraft({ ...pdfDraft, accentColor: hex })}
                               className={`h-7 w-7 rounded-lg border-2 ${
                                 pdfDraft.accentColor === hex
-                                  ? 'border-[#facc15] scale-110'
-                                  : 'border-slate-300 dark:border-[#24385c]'
+                                  ? 'border-[var(--yellow)] scale-110'
+                                  : 'border-slate-300 dark:border-[var(--dark-line)]'
                               }`}
                               style={{ backgroundColor: hex }}
                               aria-label={`Select header color ${hex}`}
@@ -4642,7 +5125,7 @@ export const AdminPage: React.FC = () => {
                           Main PDF Header Logo (Upload PNG / JPG from Device or Paste Logo URL)
                         </label>
                         <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center">
-                          <label className="inline-flex h-10 cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-dashed border-[#102544]/40 bg-[#eef2f8] px-4 text-xs font-bold text-[#102544] hover:bg-slate-200 dark:border-[#facc15]/40 dark:bg-[#16294b] dark:text-[#facc15]">
+                          <label className="inline-flex h-10 cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-dashed border-[var(--navy)]/40 bg-[var(--soft-tint)] px-4 text-xs font-bold text-[var(--navy)] hover:bg-slate-200 dark:border-[var(--yellow)]/40 dark:bg-[var(--dark-soft)] dark:text-[var(--yellow)]">
                             <Upload className="h-4 w-4" />
                             <span>{logoBusy ? 'Resizing…' : 'Upload Main Logo'}</span>
                             <input
@@ -4668,7 +5151,7 @@ export const AdminPage: React.FC = () => {
                               })
                             }
                             placeholder="Or paste Logo URL (e.g. /assets/logo.png)"
-                            className="h-10 min-w-0 flex-1 rounded-xl border border-slate-200 bg-white px-3 text-xs sm:text-sm dark:border-[#24385c] dark:bg-[#16294b] dark:text-white"
+                            className="h-10 min-w-0 flex-1 rounded-xl border border-slate-200 bg-white px-3 text-xs sm:text-sm dark:border-[var(--dark-line)] dark:bg-[var(--dark-soft)] dark:text-white"
                           />
                           <button
                             type="button"
@@ -4677,7 +5160,7 @@ export const AdminPage: React.FC = () => {
                                 ...DEFAULT_PDF_BRANDING,
                               })
                             }
-                            className="h-10 rounded-xl border border-slate-200 px-3 text-xs font-semibold text-slate-600 hover:bg-slate-100 dark:border-[#24385c] dark:text-[#9fb0c8] dark:hover:bg-[#16294b]"
+                            className="h-10 rounded-xl border border-slate-200 px-3 text-xs font-semibold text-slate-600 hover:bg-slate-100 dark:border-[var(--dark-line)] dark:text-[var(--dark-muted)] dark:hover:bg-[var(--dark-soft)]"
                           >
                             Reset Default
                           </button>
@@ -4690,11 +5173,11 @@ export const AdminPage: React.FC = () => {
                       </div>
 
                       {/* Custom PDF Watermark Controls */}
-                      <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-4 md:col-span-2 dark:border-[#24385c] dark:bg-[#0b1730]">
+                      <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-4 md:col-span-2 dark:border-[var(--dark-line)] dark:bg-[var(--dark-bg)]">
                         <h4 className="text-sm font-bold text-slate-900 dark:text-white">
                           PDF Center Watermark Settings (Logo Image + Custom Color)
                         </h4>
-                        <p className="mt-0.5 text-xs text-slate-500 dark:text-[#9fb0c8]">
+                        <p className="mt-0.5 text-xs text-slate-500 dark:text-[var(--dark-muted)]">
                           Place a soft center watermark using your Logo Image, Text, or Both in your chosen color &amp; opacity.
                         </p>
 
@@ -4711,7 +5194,7 @@ export const AdminPage: React.FC = () => {
                                   watermarkMode: e.target.value as PdfBrandingConfig['watermarkMode'],
                                 })
                               }
-                              className="h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm dark:border-[#24385c] dark:bg-[#16294b] dark:text-white"
+                              className="h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm dark:border-[var(--dark-line)] dark:bg-[var(--dark-soft)] dark:text-white"
                             >
                               <option value="both">Logo Image + Text</option>
                               <option value="logo">Logo Image Only</option>
@@ -4732,7 +5215,7 @@ export const AdminPage: React.FC = () => {
                                 setPdfDraft({ ...pdfDraft, watermarkText: e.target.value })
                               }
                               placeholder="e.g. LEARN WITH TG"
-                              className="h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm dark:border-[#24385c] dark:bg-[#16294b] dark:text-white"
+                              className="h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm dark:border-[var(--dark-line)] dark:bg-[var(--dark-soft)] dark:text-white"
                             />
                           </div>
 
@@ -4746,14 +5229,14 @@ export const AdminPage: React.FC = () => {
                                 value={
                                   /^#[0-9a-fA-F]{3,8}$/.test(pdfDraft.watermarkColor || '')
                                     ? pdfDraft.watermarkColor
-                                    : pdfDraft.accentColor || '#102544'
+                                    : pdfDraft.accentColor || '#6B1224'
                                 }
                                 onChange={(e) =>
                                   setPdfDraft({ ...pdfDraft, watermarkColor: e.target.value })
                                 }
-                                className="h-10 w-14 cursor-pointer rounded-xl border border-slate-200 bg-white p-1 dark:border-[#24385c] dark:bg-[#16294b]"
+                                className="h-10 w-14 cursor-pointer rounded-xl border border-slate-200 bg-white p-1 dark:border-[var(--dark-line)] dark:bg-[var(--dark-soft)]"
                               />
-                              {['#102544', '#065f46', '#dc2626', '#6d28d9', '#64748b', '#b45309'].map(
+                              {['#6B1224', '#065f46', '#dc2626', '#6d28d9', '#6E5A5E', '#b45309'].map(
                                 (hex) => (
                                   <button
                                     key={hex}
@@ -4763,8 +5246,8 @@ export const AdminPage: React.FC = () => {
                                     }
                                     className={`h-7 w-7 rounded-lg border-2 ${
                                       pdfDraft.watermarkColor === hex
-                                        ? 'border-[#facc15] scale-110'
-                                        : 'border-slate-300 dark:border-[#24385c]'
+                                        ? 'border-[var(--yellow)] scale-110'
+                                        : 'border-slate-300 dark:border-[var(--dark-line)]'
                                     }`}
                                     style={{ backgroundColor: hex }}
                                     aria-label={`Select watermark color ${hex}`}
@@ -4791,7 +5274,7 @@ export const AdminPage: React.FC = () => {
                                     watermarkOpacity: Number(e.target.value),
                                   })
                                 }
-                                className="w-full accent-[#102544] dark:accent-[#facc15]"
+                                className="w-full accent-[var(--navy)] dark:accent-[var(--yellow)]"
                               />
                             </div>
                           </div>
@@ -4801,7 +5284,7 @@ export const AdminPage: React.FC = () => {
                               Dedicated Watermark Logo Image (optional — leaves Main PDF Logo if blank)
                             </label>
                             <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center">
-                              <label className="inline-flex h-10 cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-dashed border-[#102544]/40 bg-white px-4 text-xs font-bold text-[#102544] hover:bg-slate-100 dark:border-[#facc15]/40 dark:bg-[#16294b] dark:text-[#facc15]">
+                              <label className="inline-flex h-10 cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-dashed border-[var(--navy)]/40 bg-white px-4 text-xs font-bold text-[var(--navy)] hover:bg-slate-100 dark:border-[var(--yellow)]/40 dark:bg-[var(--dark-soft)] dark:text-[var(--yellow)]">
                                 <Upload className="h-4 w-4" />
                                 <span>{wmLogoBusy ? 'Resizing…' : 'Upload Watermark Logo'}</span>
                                 <input
@@ -4827,7 +5310,7 @@ export const AdminPage: React.FC = () => {
                                   })
                                 }
                                 placeholder="Or paste Watermark Image URL (leave blank to reuse Main Logo)"
-                                className="h-10 min-w-0 flex-1 rounded-xl border border-slate-200 bg-white px-3 text-xs sm:text-sm dark:border-[#24385c] dark:bg-[#16294b] dark:text-white"
+                                className="h-10 min-w-0 flex-1 rounded-xl border border-slate-200 bg-white px-3 text-xs sm:text-sm dark:border-[var(--dark-line)] dark:bg-[var(--dark-soft)] dark:text-white"
                               />
                               {(pdfDraft.watermarkLogoDataUrl || pdfDraft.watermarkLogoUrl) && (
                                 <button
@@ -4839,7 +5322,7 @@ export const AdminPage: React.FC = () => {
                                       watermarkLogoDataUrl: '',
                                     })
                                   }
-                                  className="h-10 rounded-xl border border-slate-200 px-3 text-xs font-semibold text-slate-600 hover:bg-slate-100 dark:border-[#24385c] dark:text-[#9fb0c8]"
+                                  className="h-10 rounded-xl border border-slate-200 px-3 text-xs font-semibold text-slate-600 hover:bg-slate-100 dark:border-[var(--dark-line)] dark:text-[var(--dark-muted)]"
                                 >
                                   Use Main Logo
                                 </button>
@@ -4858,7 +5341,7 @@ export const AdminPage: React.FC = () => {
                         <button
                           type="submit"
                           disabled={pdfBrandSaving}
-                          className="inline-flex h-10 items-center gap-2 rounded-xl bg-[#102544] px-5 text-sm font-bold text-white hover:bg-[#1b3a6b] disabled:opacity-60 dark:bg-[#facc15] dark:text-[#102544]"
+                          className="inline-flex h-10 items-center gap-2 rounded-xl bg-[var(--navy)] px-5 text-sm font-bold text-white hover:bg-[var(--navy-soft)] disabled:opacity-60 dark:bg-[var(--yellow)] dark:text-[var(--accent-ink)]"
                         >
                           <CheckCircle2 className="h-4 w-4" />
                           <span>{pdfBrandSaving ? 'Saving…' : 'Save PDF Branding'}</span>
@@ -4869,20 +5352,20 @@ export const AdminPage: React.FC = () => {
                 )}
 
                 {section === 'sitesettings' && isSuperAdmin && settingsTab === 'social' && (
-                  <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-[#24385c] dark:bg-[#122443]">
-                    <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-200 pb-4 dark:border-[#24385c]">
+                  <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)]">
+                    <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-200 pb-4 dark:border-[var(--dark-line)]">
                       <div>
                         <h3 className="font-display text-lg font-bold text-slate-900 dark:text-white">
                           Social Media Channel Links & Visit Welcome Popup
                         </h3>
-                        <p className="mt-0.5 text-xs text-slate-600 dark:text-[#9fb0c8]">
+                        <p className="mt-0.5 text-xs text-slate-600 dark:text-[var(--dark-muted)]">
                           Set your YouTube, Telegram, Instagram, WhatsApp & other channel URLs for the Footer and automatic Visit Notification Popup. Leave optional URLs blank to hide them.
                         </p>
                       </div>
                       <button
                         type="button"
                         onClick={() => setPreviewCommunityPopup(true)}
-                        className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs font-bold text-[#102544] hover:bg-slate-100 dark:border-[#24385c] dark:bg-[#16294b] dark:text-[#facc15]"
+                        className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs font-bold text-[var(--navy)] hover:bg-slate-100 dark:border-[var(--dark-line)] dark:bg-[var(--dark-soft)] dark:text-[var(--yellow)]"
                       >
                         <Eye className="h-3.5 w-3.5" />
                         <span>Preview Popup</span>
@@ -4919,7 +5402,7 @@ export const AdminPage: React.FC = () => {
                               setCommunityDraft({ ...communityDraft, youtubeUrl: e.target.value })
                             }
                             placeholder="https://www.youtube.com/@learnwithtg"
-                            className="h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm dark:border-[#24385c] dark:bg-[#16294b] dark:text-white"
+                            className="h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm dark:border-[var(--dark-line)] dark:bg-[var(--dark-soft)] dark:text-white"
                           />
                         </div>
 
@@ -4935,7 +5418,7 @@ export const AdminPage: React.FC = () => {
                               setCommunityDraft({ ...communityDraft, telegramUrl: e.target.value })
                             }
                             placeholder="https://t.me/learnwithtg"
-                            className="h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm dark:border-[#24385c] dark:bg-[#16294b] dark:text-white"
+                            className="h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm dark:border-[var(--dark-line)] dark:bg-[var(--dark-soft)] dark:text-white"
                           />
                         </div>
 
@@ -4951,7 +5434,7 @@ export const AdminPage: React.FC = () => {
                               setCommunityDraft({ ...communityDraft, instagramUrl: e.target.value })
                             }
                             placeholder="https://www.instagram.com/learnwithtg"
-                            className="h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm dark:border-[#24385c] dark:bg-[#16294b] dark:text-white"
+                            className="h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm dark:border-[var(--dark-line)] dark:bg-[var(--dark-soft)] dark:text-white"
                           />
                         </div>
 
@@ -4967,7 +5450,7 @@ export const AdminPage: React.FC = () => {
                               setCommunityDraft({ ...communityDraft, whatsappUrl: e.target.value })
                             }
                             placeholder="https://whatsapp.com/channel/..."
-                            className="h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm dark:border-[#24385c] dark:bg-[#16294b] dark:text-white"
+                            className="h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm dark:border-[var(--dark-line)] dark:bg-[var(--dark-soft)] dark:text-white"
                           />
                         </div>
 
@@ -4983,7 +5466,7 @@ export const AdminPage: React.FC = () => {
                               setCommunityDraft({ ...communityDraft, facebookUrl: e.target.value })
                             }
                             placeholder="https://www.facebook.com/learnwithtg"
-                            className="h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm dark:border-[#24385c] dark:bg-[#16294b] dark:text-white"
+                            className="h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm dark:border-[var(--dark-line)] dark:bg-[var(--dark-soft)] dark:text-white"
                           />
                         </div>
 
@@ -4999,12 +5482,12 @@ export const AdminPage: React.FC = () => {
                               setCommunityDraft({ ...communityDraft, twitterUrl: e.target.value })
                             }
                             placeholder="https://x.com/learnwithtg"
-                            className="h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm dark:border-[#24385c] dark:bg-[#16294b] dark:text-white"
+                            className="h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm dark:border-[var(--dark-line)] dark:bg-[var(--dark-soft)] dark:text-white"
                           />
                         </div>
                       </div>
 
-                      <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 space-y-3 dark:border-[#24385c] dark:bg-[#0b1730]">
+                      <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 space-y-3 dark:border-[var(--dark-line)] dark:bg-[var(--dark-bg)]">
                         <label className="flex items-center gap-2.5 text-sm font-bold text-slate-900 dark:text-white">
                           <input
                             type="checkbox"
@@ -5015,7 +5498,7 @@ export const AdminPage: React.FC = () => {
                                 popupEnabled: e.target.checked,
                               })
                             }
-                            className="h-4 w-4 accent-[#102544]"
+                            className="h-4 w-4 accent-[var(--navy)]"
                           />
                           <span>
                             Show Welcome Notification & Social Media Popup automatically on website visit
@@ -5039,7 +5522,7 @@ export const AdminPage: React.FC = () => {
                                 })
                               }
                               placeholder="Welcome to LEARN WITH TG!"
-                              className="h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm dark:border-[#24385c] dark:bg-[#16294b] dark:text-white"
+                              className="h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm dark:border-[var(--dark-line)] dark:bg-[var(--dark-soft)] dark:text-white"
                             />
                           </div>
 
@@ -5058,7 +5541,7 @@ export const AdminPage: React.FC = () => {
                                 })
                               }
                               placeholder="Join our official channels for daily PDFs, free classes & alerts."
-                              className="h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm dark:border-[#24385c] dark:bg-[#16294b] dark:text-white"
+                              className="h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm dark:border-[var(--dark-line)] dark:bg-[var(--dark-soft)] dark:text-white"
                             />
                           </div>
 
@@ -5077,7 +5560,7 @@ export const AdminPage: React.FC = () => {
                                 })
                               }
                               placeholder="Important announcement shown at top of the visit popup…"
-                              className="w-full rounded-xl border border-slate-200 bg-white p-3 text-sm dark:border-[#24385c] dark:bg-[#16294b] dark:text-white"
+                              className="w-full rounded-xl border border-slate-200 bg-white p-3 text-sm dark:border-[var(--dark-line)] dark:bg-[var(--dark-soft)] dark:text-white"
                             />
                           </div>
                         </div>
@@ -5087,14 +5570,14 @@ export const AdminPage: React.FC = () => {
                         <button
                           type="button"
                           onClick={() => setCommunityDraft({ ...DEFAULT_SITE_COMMUNITY })}
-                          className="h-10 rounded-xl border border-slate-200 px-3 text-xs font-semibold text-slate-600 hover:bg-slate-100 dark:border-[#24385c] dark:text-[#9fb0c8] dark:hover:bg-[#16294b]"
+                          className="h-10 rounded-xl border border-slate-200 px-3 text-xs font-semibold text-slate-600 hover:bg-slate-100 dark:border-[var(--dark-line)] dark:text-[var(--dark-muted)] dark:hover:bg-[var(--dark-soft)]"
                         >
                           Reset Defaults
                         </button>
                         <button
                           type="submit"
                           disabled={communitySaving}
-                          className="inline-flex h-10 items-center gap-2 rounded-xl bg-[#102544] px-5 text-sm font-bold text-white hover:bg-[#1b3a6b] disabled:opacity-60 dark:bg-[#facc15] dark:text-[#102544]"
+                          className="inline-flex h-10 items-center gap-2 rounded-xl bg-[var(--navy)] px-5 text-sm font-bold text-white hover:bg-[var(--navy-soft)] disabled:opacity-60 dark:bg-[var(--yellow)] dark:text-[var(--accent-ink)]"
                         >
                           <CheckCircle2 className="h-4 w-4" />
                           <span>
@@ -5117,7 +5600,7 @@ export const AdminPage: React.FC = () => {
                         <h3 className="mt-1 font-display text-lg font-bold text-slate-900 dark:text-white">
                           Sync Starter Data to Firestore
                         </h3>
-                        <p className="mt-0.5 text-xs text-slate-600 dark:text-[#9fb0c8]">
+                        <p className="mt-0.5 text-xs text-slate-600 dark:text-[var(--dark-muted)]">
                           Resets and writes starter questions, default quizzes/mock tests, courses, and catalog rows to Firestore. Existing items with matching IDs will be overwritten.
                         </p>
                       </div>
@@ -5155,7 +5638,7 @@ export const AdminPage: React.FC = () => {
                           });
                           setCatalogModal({ mode: 'add', kind: section, row: blank });
                         }}
-                        className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-[#102544] px-4 text-sm font-bold text-white hover:bg-[#1b3a6b] dark:bg-[#facc15] dark:text-[#102544]"
+                        className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-[var(--navy)] px-4 text-sm font-bold text-white hover:bg-[var(--navy-soft)] dark:bg-[var(--yellow)] dark:text-[var(--accent-ink)]"
                       >
                         <Plus className="h-4 w-4" />
                         <span>{CATALOG_ADD_LABELS[section]}</span>
@@ -5165,9 +5648,9 @@ export const AdminPage: React.FC = () => {
                     {slice.length === 0 ? (
                       <EmptyState onReset={resetFilters} />
                     ) : (
-                      <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white dark:border-[#24385c] dark:bg-[#122443]">
+                      <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)]">
                         <table className="w-full text-left text-sm">
-                          <thead className="border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase text-slate-500 dark:border-[#24385c] dark:bg-[#16294b] dark:text-[#9fb0c8]">
+                          <thead className="border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase text-slate-500 dark:border-[var(--dark-line)] dark:bg-[var(--dark-soft)] dark:text-[var(--dark-muted)]">
                             <tr>
                               {cols.map((c) => (
                                 <th key={c.key} className="px-4 py-3">{c.label}</th>
@@ -5177,7 +5660,7 @@ export const AdminPage: React.FC = () => {
                               <th className="px-4 py-3 text-right">{t.common.actions}</th>
                             </tr>
                           </thead>
-                          <tbody className="divide-y divide-slate-200 dark:divide-[#24385c]">
+                          <tbody className="divide-y divide-slate-200 dark:divide-[var(--dark-line)]">
                             {slice.map((row) => (
                               <tr key={row.id}>
                                 {cols.map((c) => (
@@ -5185,7 +5668,7 @@ export const AdminPage: React.FC = () => {
                                     {String(row[c.key] ?? '')}
                                   </td>
                                 ))}
-                                <td className="px-4 py-3 font-mono-num text-xs text-slate-500 dark:text-[#9fb0c8]">
+                                <td className="px-4 py-3 font-mono-num text-xs text-slate-500 dark:text-[var(--dark-muted)]">
                                   {row.updatedAt || '—'}
                                 </td>
                                 <td className="px-4 py-3">
@@ -5247,7 +5730,7 @@ export const AdminPage: React.FC = () => {
                         row: { id: `rp_${Date.now()}`, name: '', period: 'Nov 2026', status: 'Ready', pub: true },
                       })
                     }
-                    className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-[#102544] px-4 text-sm font-bold text-white hover:bg-[#1b3a6b] dark:bg-[#facc15] dark:text-[#102544]"
+                    className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-[var(--navy)] px-4 text-sm font-bold text-white hover:bg-[var(--navy-soft)] dark:bg-[var(--yellow)] dark:text-[var(--accent-ink)]"
                   >
                     <Plus className="h-4 w-4" />
                     <span>Add Report</span>
@@ -5257,9 +5740,9 @@ export const AdminPage: React.FC = () => {
                 {slice.length === 0 ? (
                   <EmptyState onReset={resetFilters} />
                 ) : (
-                  <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white dark:border-[#24385c] dark:bg-[#122443]">
+                  <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)]">
                     <table className="w-full text-left text-sm">
-                      <thead className="border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase text-slate-500 dark:border-[#24385c] dark:bg-[#16294b] dark:text-[#9fb0c8]">
+                      <thead className="border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase text-slate-500 dark:border-[var(--dark-line)] dark:bg-[var(--dark-soft)] dark:text-[var(--dark-muted)]">
                         <tr>
                           <th className="px-4 py-3">Report Name</th>
                           <th className="px-4 py-3">Period</th>
@@ -5269,13 +5752,13 @@ export const AdminPage: React.FC = () => {
                           <th className="px-4 py-3 text-right">{t.common.actions}</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-slate-200 dark:divide-[#24385c]">
+                      <tbody className="divide-y divide-slate-200 dark:divide-[var(--dark-line)]">
                         {slice.map((row) => (
                           <tr key={row.id}>
                             <td className="px-4 py-3 font-medium text-slate-900 dark:text-white">{String(row.name || '')}</td>
-                            <td className="px-4 py-3 text-slate-600 dark:text-[#9fb0c8]">{String(row.period || '')}</td>
-                            <td className="px-4 py-3 text-slate-600 dark:text-[#9fb0c8]">{String(row.status || '')}</td>
-                            <td className="px-4 py-3 font-mono-num text-xs text-slate-500 dark:text-[#9fb0c8]">
+                            <td className="px-4 py-3 text-slate-600 dark:text-[var(--dark-muted)]">{String(row.period || '')}</td>
+                            <td className="px-4 py-3 text-slate-600 dark:text-[var(--dark-muted)]">{String(row.status || '')}</td>
+                            <td className="px-4 py-3 font-mono-num text-xs text-slate-500 dark:text-[var(--dark-muted)]">
                               {row.updatedAt || '—'}
                             </td>
                             <td className="px-4 py-3">
@@ -5322,19 +5805,19 @@ export const AdminPage: React.FC = () => {
                     onReset={resetFilters}
                   />
                 ) : (
-                  <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white dark:border-[#24385c] dark:bg-[#122443]">
+                  <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)]">
                     <table className="w-full text-left text-sm">
-                      <thead className="border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase text-slate-500 dark:border-[#24385c] dark:bg-[#16294b] dark:text-[#9fb0c8]">
+                      <thead className="border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase text-slate-500 dark:border-[var(--dark-line)] dark:bg-[var(--dark-soft)] dark:text-[var(--dark-muted)]">
                         <tr>
                           <th className="px-4 py-3">Timestamp (Server)</th>
                           <th className="px-4 py-3">Admin</th>
                           <th className="px-4 py-3">Action</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-slate-200 dark:divide-[#24385c]">
+                      <tbody className="divide-y divide-slate-200 dark:divide-[var(--dark-line)]">
                         {slice.map((row) => (
                           <tr key={row.id}>
-                            <td className="px-4 py-3 font-mono-num text-xs text-slate-600 dark:text-[#9fb0c8]">
+                            <td className="px-4 py-3 font-mono-num text-xs text-slate-600 dark:text-[var(--dark-muted)]">
                               {String(row.time || '')}
                             </td>
                             <td className="px-4 py-3 text-slate-700 dark:text-slate-200">
@@ -5368,17 +5851,17 @@ export const AdminPage: React.FC = () => {
           deleteTarget.kind === 'videos';
         return (
           <ModalShell title={t.admin.deleteConfirmTitle} onClose={() => setDeleteTarget(null)}>
-            <p className="text-sm text-slate-600 dark:text-[#9fb0c8]">
+            <p className="text-sm text-slate-600 dark:text-[var(--dark-muted)]">
               This permanently removes the entry from Firebase Firestore.
               {supportsUnpublishInstead && deleteTarget.isPublished !== false
                 ? ' If you only want to hide it from students, you can unpublish it instead.'
                 : ''}
             </p>
-            <p className="mt-2 rounded-lg bg-slate-100 p-2.5 text-xs font-semibold text-slate-800 dark:bg-[#16294b] dark:text-slate-200">
+            <p className="mt-2 rounded-lg bg-slate-100 p-2.5 text-xs font-semibold text-slate-800 dark:bg-[var(--dark-soft)] dark:text-slate-200">
               {deleteTarget.label}
             </p>
             {supportsUnpublishInstead && deleteTarget.isPublished === false && (
-              <p className="mt-2 text-xs font-medium text-slate-500 dark:text-[#9fb0c8]">
+              <p className="mt-2 text-xs font-medium text-slate-500 dark:text-[var(--dark-muted)]">
                 This item is already unpublished (Draft).
               </p>
             )}
@@ -5386,7 +5869,7 @@ export const AdminPage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setDeleteTarget(null)}
-                className="rounded-xl border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-700 dark:border-[#24385c] dark:text-slate-200"
+                className="rounded-xl border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-700 dark:border-[var(--dark-line)] dark:text-slate-200"
               >
                 {t.common.cancel}
               </button>
@@ -5454,7 +5937,7 @@ export const AdminPage: React.FC = () => {
                       },
                     });
                   }}
-                  className="h-9 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm dark:border-[#24385c] dark:bg-[#16294b] dark:text-white"
+                  className="h-9 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm dark:border-[var(--dark-line)] dark:bg-[var(--dark-soft)] dark:text-white"
                 >
                   <option value="gk">General Knowledge</option>
                   <option value="cs">Computer Knowledge</option>
@@ -5473,7 +5956,7 @@ export const AdminPage: React.FC = () => {
                       },
                     })
                   }
-                  className="h-9 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm dark:border-[#24385c] dark:bg-[#16294b] dark:text-white"
+                  className="h-9 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm dark:border-[var(--dark-line)] dark:bg-[var(--dark-soft)] dark:text-white"
                 >
                   <option value="English">English</option>
                   <option value="Bengali">Bengali</option>
@@ -5490,7 +5973,7 @@ export const AdminPage: React.FC = () => {
                 onChange={(e) =>
                   setQbModal({ ...qbModal, item: { ...qbModal.item, question: e.target.value } })
                 }
-                className="w-full rounded-lg border border-slate-200 bg-white p-2.5 text-sm dark:border-[#24385c] dark:bg-[#16294b] dark:text-white"
+                className="w-full rounded-lg border border-slate-200 bg-white p-2.5 text-sm dark:border-[var(--dark-line)] dark:bg-[var(--dark-soft)] dark:text-white"
               />
             </div>
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
@@ -5508,7 +5991,7 @@ export const AdminPage: React.FC = () => {
                       nextOpts[idx] = e.target.value;
                       setQbModal({ ...qbModal, item: { ...qbModal.item, options: nextOpts } });
                     }}
-                    className="h-9 w-full rounded-lg border border-slate-200 bg-white px-2.5 text-sm dark:border-[#24385c] dark:bg-[#16294b] dark:text-white"
+                    className="h-9 w-full rounded-lg border border-slate-200 bg-white px-2.5 text-sm dark:border-[var(--dark-line)] dark:bg-[var(--dark-soft)] dark:text-white"
                   />
                 </div>
               ))}
@@ -5524,7 +6007,7 @@ export const AdminPage: React.FC = () => {
                       item: { ...qbModal.item, correctIndex: Number(e.target.value) },
                     })
                   }
-                  className="h-9 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm dark:border-[#24385c] dark:bg-[#16294b] dark:text-white"
+                  className="h-9 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm dark:border-[var(--dark-line)] dark:bg-[var(--dark-soft)] dark:text-white"
                 >
                   <option value={0}>Option A</option>
                   <option value={1}>Option B</option>
@@ -5543,7 +6026,7 @@ export const AdminPage: React.FC = () => {
                         item: { ...qbModal.item, published: e.target.checked },
                       })
                     }
-                    className="h-4 w-4 accent-[#102544]"
+                    className="h-4 w-4 accent-[var(--navy)]"
                   />
                   <span>{t.common.published}</span>
                 </label>
@@ -5560,21 +6043,21 @@ export const AdminPage: React.FC = () => {
                     item: { ...qbModal.item, explanation: e.target.value },
                   })
                 }
-                className="h-9 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm dark:border-[#24385c] dark:bg-[#16294b] dark:text-white"
+                className="h-9 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm dark:border-[var(--dark-line)] dark:bg-[var(--dark-soft)] dark:text-white"
               />
             </div>
             <div className="flex justify-end gap-2 pt-2">
               <button
                 type="button"
                 onClick={() => setQbModal(null)}
-                className="rounded-xl border border-slate-200 px-4 py-2 text-sm font-semibold dark:border-[#24385c]"
+                className="rounded-xl border border-slate-200 px-4 py-2 text-sm font-semibold dark:border-[var(--dark-line)]"
               >
                 {t.common.cancel}
               </button>
               <button
                 type="submit"
                 disabled={savingBusy}
-                className="rounded-xl bg-[#102544] px-4 py-2 text-sm font-bold text-white disabled:opacity-60 dark:bg-[#facc15] dark:text-[#102544]"
+                className="rounded-xl bg-[var(--navy)] px-4 py-2 text-sm font-bold text-white disabled:opacity-60 dark:bg-[var(--yellow)] dark:text-[var(--accent-ink)]"
               >
                 {savingBusy ? 'Saving…' : t.common.save}
               </button>
@@ -5622,10 +6105,10 @@ export const AdminPage: React.FC = () => {
             }}
             className="space-y-4"
           >
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50 p-3 dark:border-[#24385c] dark:bg-[#16294b]">
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50 p-3 dark:border-[var(--dark-line)] dark:bg-[var(--dark-soft)]">
               <div className="flex flex-wrap items-center gap-3">
                 <div>
-                  <label className="mb-1 block text-[11px] font-semibold text-slate-600 dark:text-[#9fb0c8]">
+                  <label className="mb-1 block text-[11px] font-semibold text-slate-600 dark:text-[var(--dark-muted)]">
                     Subject
                   </label>
                   <select
@@ -5636,14 +6119,14 @@ export const AdminPage: React.FC = () => {
                         subjectKey: e.target.value as 'gk' | 'cs',
                       })
                     }
-                    className="h-9 rounded-lg border border-slate-200 bg-white px-3 text-sm dark:border-[#24385c] dark:bg-[#122443] dark:text-white"
+                    className="h-9 rounded-lg border border-slate-200 bg-white px-3 text-sm dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)] dark:text-white"
                   >
                     <option value="gk">General Knowledge</option>
                     <option value="cs">Computer Knowledge</option>
                   </select>
                 </div>
                 <div>
-                  <label className="mb-1 block text-[11px] font-semibold text-slate-600 dark:text-[#9fb0c8]">
+                  <label className="mb-1 block text-[11px] font-semibold text-slate-600 dark:text-[var(--dark-muted)]">
                     Language
                   </label>
                   <select
@@ -5654,7 +6137,7 @@ export const AdminPage: React.FC = () => {
                         language: e.target.value as QuestionLanguage,
                       })
                     }
-                    className="h-9 rounded-lg border border-slate-200 bg-white px-3 text-sm dark:border-[#24385c] dark:bg-[#122443] dark:text-white"
+                    className="h-9 rounded-lg border border-slate-200 bg-white px-3 text-sm dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)] dark:text-white"
                   >
                     <option value="English">English</option>
                     <option value="Bengali">Bengali</option>
@@ -5668,7 +6151,7 @@ export const AdminPage: React.FC = () => {
                     onChange={(e) =>
                       setBulkQbModal({ ...bulkQbModal, published: e.target.checked })
                     }
-                    className="h-4 w-4 accent-[#102544]"
+                    className="h-4 w-4 accent-[var(--navy)]"
                   />
                   <span>Publish immediately</span>
                 </label>
@@ -5692,7 +6175,7 @@ export const AdminPage: React.FC = () => {
                   onClick={() =>
                     setBulkQbModal({ ...bulkQbModal, rawText: '', correctOverrides: {} })
                   }
-                  className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-100 dark:border-[#24385c] dark:bg-[#122443] dark:text-slate-300"
+                  className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-100 dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)] dark:text-slate-300"
                 >
                   Clear
                 </button>
@@ -5714,18 +6197,18 @@ export const AdminPage: React.FC = () => {
               }
             />
 
-            <div className="flex flex-wrap items-center justify-end gap-2 border-t border-slate-200 pt-3 dark:border-[#24385c]">
+            <div className="flex flex-wrap items-center justify-end gap-2 border-t border-slate-200 pt-3 dark:border-[var(--dark-line)]">
               <button
                 type="button"
                 onClick={() => setBulkQbModal(null)}
-                className="rounded-xl border border-slate-200 px-4 py-2 text-sm font-semibold dark:border-[#24385c]"
+                className="rounded-xl border border-slate-200 px-4 py-2 text-sm font-semibold dark:border-[var(--dark-line)]"
               >
                 {t.common.cancel}
               </button>
               <button
                 type="submit"
                 disabled={savingBusy || parsedQbBulk.items.length === 0}
-                className="rounded-xl bg-[#102544] px-5 py-2 text-sm font-bold text-white disabled:opacity-50 dark:bg-[#facc15] dark:text-[#102544]"
+                className="rounded-xl bg-[var(--navy)] px-5 py-2 text-sm font-bold text-white disabled:opacity-50 dark:bg-[var(--yellow)] dark:text-[var(--accent-ink)]"
               >
                 {savingBusy
                   ? 'Importing…'
@@ -5821,12 +6304,12 @@ export const AdminPage: React.FC = () => {
             className="space-y-4"
           >
             {/* Step 1: Test Configuration Grid */}
-            <div className="grid grid-cols-1 gap-3 rounded-xl border border-slate-200 bg-slate-50 p-3.5 sm:grid-cols-12 dark:border-[#24385c] dark:bg-[#16294b]">
-              <div className="sm:col-span-12 flex items-center justify-between border-b border-slate-200 pb-2 dark:border-[#24385c]">
-                <span className="text-xs font-bold text-[#102544] dark:text-[#facc15]">
+            <div className="grid grid-cols-1 gap-3 rounded-xl border border-slate-200 bg-slate-50 p-3.5 sm:grid-cols-12 dark:border-[var(--dark-line)] dark:bg-[var(--dark-soft)]">
+              <div className="sm:col-span-12 flex items-center justify-between border-b border-slate-200 pb-2 dark:border-[var(--dark-line)]">
+                <span className="text-xs font-bold text-[var(--navy)] dark:text-[var(--yellow)]">
                   Step 1 — Name, Timing &amp; Target Exam
                 </span>
-                <span className="text-[11px] text-slate-500 dark:text-[#9fb0c8]">
+                <span className="text-[11px] text-slate-500 dark:text-[var(--dark-muted)]">
                   Fill basic test details first
                 </span>
               </div>
@@ -5840,7 +6323,7 @@ export const AdminPage: React.FC = () => {
                     setTestModal({ ...testModal, item: { ...testModal.item, name: e.target.value } })
                   }
                   placeholder="e.g. WBCS History Practice Set 1"
-                  className="h-9 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm dark:border-[#24385c] dark:bg-[#122443] dark:text-white"
+                  className="h-9 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)] dark:text-white"
                 />
               </div>
 
@@ -5879,7 +6362,7 @@ export const AdminPage: React.FC = () => {
                       },
                     });
                   }}
-                  className="h-9 w-full rounded-lg border border-slate-200 bg-white px-2 text-xs sm:text-sm dark:border-[#24385c] dark:bg-[#122443] dark:text-white"
+                  className="h-9 w-full rounded-lg border border-slate-200 bg-white px-2 text-xs sm:text-sm dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)] dark:text-white"
                 >
                   <option value="Daily Quiz">Daily Quiz (Quizzes Section)</option>
                   <option value="Mock Test">Mock Test (Mock Tests Section)</option>
@@ -5907,7 +6390,7 @@ export const AdminPage: React.FC = () => {
                       },
                     })
                   }
-                  className="h-9 w-full rounded-lg border border-slate-200 bg-white px-2.5 text-sm dark:border-[#24385c] dark:bg-[#122443] dark:text-white"
+                  className="h-9 w-full rounded-lg border border-slate-200 bg-white px-2.5 text-sm dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)] dark:text-white"
                 />
               </div>
 
@@ -5924,7 +6407,7 @@ export const AdminPage: React.FC = () => {
                       item: { ...testModal.item, minutes: Number(e.target.value) || 5 },
                     })
                   }
-                  className="h-9 w-full rounded-lg border border-slate-200 bg-white px-2 text-sm dark:border-[#24385c] dark:bg-[#122443] dark:text-white"
+                  className="h-9 w-full rounded-lg border border-slate-200 bg-white px-2 text-sm dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)] dark:text-white"
                 />
               </div>
 
@@ -5942,7 +6425,7 @@ export const AdminPage: React.FC = () => {
                       item: { ...testModal.item, negativeMarking: Number(e.target.value) || 0 },
                     })
                   }
-                  className="h-9 w-full rounded-lg border border-slate-200 bg-white px-2.5 text-sm dark:border-[#24385c] dark:bg-[#122443] dark:text-white"
+                  className="h-9 w-full rounded-lg border border-slate-200 bg-white px-2.5 text-sm dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)] dark:text-white"
                 />
               </div>
 
@@ -5961,7 +6444,7 @@ export const AdminPage: React.FC = () => {
                           item: { ...testModal.item, examIds: [] },
                         })
                       }
-                      className="text-[11px] font-semibold text-slate-500 hover:underline dark:text-[#9fb0c8]"
+                      className="text-[11px] font-semibold text-slate-500 hover:underline dark:text-[var(--dark-muted)]"
                     >
                       Clear Exams
                     </button>
@@ -5986,8 +6469,8 @@ export const AdminPage: React.FC = () => {
                         }}
                         className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-xs font-semibold transition-colors ${
                           selected
-                            ? 'border-[#102544] bg-[#102544] text-white dark:border-[#facc15] dark:bg-[#facc15] dark:text-[#102544]'
-                            : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-100 dark:border-[#24385c] dark:bg-[#122443] dark:text-slate-200'
+                            ? 'border-[var(--navy)] bg-[var(--navy)] text-white dark:border-[var(--yellow)] dark:bg-[var(--yellow)] dark:text-[var(--accent-ink)]'
+                            : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-100 dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)] dark:text-slate-200'
                         }`}
                       >
                         {selected && <Check className="h-3 w-3" />}
@@ -5998,10 +6481,10 @@ export const AdminPage: React.FC = () => {
                 </div>
               </div>
 
-              <div className="sm:col-span-12 rounded-xl border border-slate-200 bg-white p-3 dark:border-[#24385c] dark:bg-[#122443]">
+              <div className="sm:col-span-12 rounded-xl border border-slate-200 bg-white p-3 dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)]">
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-12 sm:items-center">
                   <div className="sm:col-span-5">
-                    <label className="flex cursor-pointer items-center gap-2 text-xs font-bold text-[#102544] dark:text-[#facc15]">
+                    <label className="flex cursor-pointer items-center gap-2 text-xs font-bold text-[var(--navy)] dark:text-[var(--yellow)]">
                       <input
                         type="checkbox"
                         checked={Boolean(testModal.item.isMegaMock)}
@@ -6011,17 +6494,17 @@ export const AdminPage: React.FC = () => {
                             item: { ...testModal.item, isMegaMock: e.target.checked },
                           })
                         }
-                        className="h-4 w-4 accent-[#102544]"
+                        className="h-4 w-4 accent-[var(--navy)]"
                       />
                       <span>Feature as Mega Live Mock (Home Countdown)</span>
                     </label>
-                    <p className="mt-1 text-[11px] text-slate-500 dark:text-[#9fb0c8]">
+                    <p className="mt-1 text-[11px] text-slate-500 dark:text-[var(--dark-muted)]">
                       Shows a live countdown banner on the Homepage &amp; highlights this test.
                     </p>
                   </div>
                   <div className="sm:col-span-7">
                     <label className="mb-1 flex items-center gap-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200">
-                      <CalendarClock className="h-3.5 w-3.5 text-[#102544] dark:text-[#facc15]" />
+                      <CalendarClock className="h-3.5 w-3.5 text-[var(--navy)] dark:text-[var(--yellow)]" />
                       <span>Scheduled Unlock Date &amp; Time (Optional — locks test until countdown hits 0)</span>
                     </label>
                     <div className="flex flex-wrap items-center gap-2">
@@ -6037,7 +6520,7 @@ export const AdminPage: React.FC = () => {
                             },
                           })
                         }
-                        className="h-9 flex-1 rounded-lg border border-slate-200 bg-white px-2.5 font-mono-num text-xs dark:border-[#24385c] dark:bg-[#16294b] dark:text-white"
+                        className="h-9 flex-1 rounded-lg border border-slate-200 bg-white px-2.5 font-mono-num text-xs dark:border-[var(--dark-line)] dark:bg-[var(--dark-soft)] dark:text-white"
                       />
                       {testModal.item.scheduledAt && (
                         <button
@@ -6048,7 +6531,7 @@ export const AdminPage: React.FC = () => {
                               item: { ...testModal.item, scheduledAt: undefined },
                             })
                           }
-                          className="h-9 rounded-lg border border-slate-200 px-3 text-xs font-semibold text-slate-600 hover:bg-slate-100 dark:border-[#24385c] dark:text-slate-300 dark:hover:bg-[#16294b]"
+                          className="h-9 rounded-lg border border-slate-200 px-3 text-xs font-semibold text-slate-600 hover:bg-slate-100 dark:border-[var(--dark-line)] dark:text-slate-300 dark:hover:bg-[var(--dark-soft)]"
                         >
                           Clear
                         </button>
@@ -6060,7 +6543,7 @@ export const AdminPage: React.FC = () => {
 
               <div className="flex flex-wrap items-center justify-between gap-3 sm:col-span-12">
                 <div className="flex flex-wrap items-center gap-3 text-xs sm:text-sm">
-                  <span className="font-semibold text-slate-600 dark:text-[#9fb0c8]">
+                  <span className="font-semibold text-slate-600 dark:text-[var(--dark-muted)]">
                     Bulk MCQ:
                   </span>
                   <select
@@ -6071,7 +6554,7 @@ export const AdminPage: React.FC = () => {
                         bulkSubjectKey: e.target.value as 'gk' | 'cs',
                       })
                     }
-                    className="h-8 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-medium dark:border-[#24385c] dark:bg-[#122443] dark:text-white"
+                    className="h-8 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-medium dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)] dark:text-white"
                   >
                     <option value="gk">General Knowledge</option>
                     <option value="cs">Computer Knowledge</option>
@@ -6086,7 +6569,7 @@ export const AdminPage: React.FC = () => {
                         bulkLanguage: e.target.value as QuestionLanguage,
                       })
                     }
-                    className="h-8 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-medium dark:border-[#24385c] dark:bg-[#122443] dark:text-white"
+                    className="h-8 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-medium dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)] dark:text-white"
                   >
                     <option value="English">English</option>
                     <option value="Bengali">Bengali</option>
@@ -6103,7 +6586,7 @@ export const AdminPage: React.FC = () => {
                           item: { ...testModal.item, shuffle: e.target.checked },
                         })
                       }
-                      className="h-4 w-4 accent-[#102544]"
+                      className="h-4 w-4 accent-[var(--navy)]"
                     />
                     <span>Random / Shuffle</span>
                   </label>
@@ -6118,7 +6601,7 @@ export const AdminPage: React.FC = () => {
                           item: { ...testModal.item, published: e.target.checked },
                         })
                       }
-                      className="h-4 w-4 accent-[#102544]"
+                      className="h-4 w-4 accent-[var(--navy)]"
                     />
                     <span>{t.common.published}</span>
                   </label>
@@ -6149,7 +6632,7 @@ export const AdminPage: React.FC = () => {
                           correctOverrides: {},
                         })
                       }
-                      className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-semibold text-slate-600 hover:bg-slate-100 dark:border-[#24385c] dark:bg-[#122443] dark:text-slate-300"
+                      className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-semibold text-slate-600 hover:bg-slate-100 dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)] dark:text-slate-300"
                     >
                       Clear Text
                     </button>
@@ -6171,8 +6654,8 @@ export const AdminPage: React.FC = () => {
             )}
 
             {/* Step 2: Mode Switcher */}
-            <div className="space-y-2 border-b border-slate-200 pb-2 dark:border-[#24385c]">
-              <div className="text-xs font-bold text-[#102544] dark:text-[#facc15]">
+            <div className="space-y-2 border-b border-slate-200 pb-2 dark:border-[var(--dark-line)]">
+              <div className="text-xs font-bold text-[var(--navy)] dark:text-[var(--yellow)]">
                 Step 2 — Add Questions (Paste New MCQs or Pick from Question Bank)
               </div>
               <div className="flex flex-wrap items-center gap-2">
@@ -6181,8 +6664,8 @@ export const AdminPage: React.FC = () => {
                 onClick={() => setTestModal({ ...testModal, tab: 'bulk' })}
                 className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-bold transition-colors sm:text-sm ${
                   testModal.tab === 'bulk'
-                    ? 'bg-[#102544] text-white dark:bg-[#facc15] dark:text-[#102544]'
-                    : 'bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-[#16294b] dark:text-slate-200'
+                    ? 'bg-[var(--navy)] text-white dark:bg-[var(--yellow)] dark:text-[var(--accent-ink)]'
+                    : 'bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-[var(--dark-soft)] dark:text-slate-200'
                 }`}
               >
                 <Sparkles className="h-3.5 w-3.5" />
@@ -6195,8 +6678,8 @@ export const AdminPage: React.FC = () => {
                 onClick={() => setTestModal({ ...testModal, tab: 'bank' })}
                 className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-bold transition-colors sm:text-sm ${
                   testModal.tab === 'bank'
-                    ? 'bg-[#102544] text-white dark:bg-[#facc15] dark:text-[#102544]'
-                    : 'bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-[#16294b] dark:text-slate-200'
+                    ? 'bg-[var(--navy)] text-white dark:bg-[var(--yellow)] dark:text-[var(--accent-ink)]'
+                    : 'bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-[var(--dark-soft)] dark:text-slate-200'
                 }`}
               >
                 <HelpCircle className="h-3.5 w-3.5" />
@@ -6226,7 +6709,7 @@ export const AdminPage: React.FC = () => {
               <div className="space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex flex-wrap items-center gap-3 text-xs sm:text-sm">
-                    <span className="font-semibold text-slate-600 dark:text-[#9fb0c8]">
+                    <span className="font-semibold text-slate-600 dark:text-[var(--dark-muted)]">
                       Auto-include Subjects (when 0 specific selected):
                     </span>
                     {(['gk', 'cs'] as const).map((sk) => {
@@ -6248,7 +6731,7 @@ export const AdminPage: React.FC = () => {
                                 },
                               });
                             }}
-                            className="h-4 w-4 accent-[#102544]"
+                            className="h-4 w-4 accent-[var(--navy)]"
                           />
                           <span>{sk === 'gk' ? 'General Knowledge' : 'Computer Knowledge'}</span>
                         </label>
@@ -6260,11 +6743,11 @@ export const AdminPage: React.FC = () => {
                     value={testModal.bankSearch}
                     onChange={(e) => setTestModal({ ...testModal, bankSearch: e.target.value })}
                     placeholder="Filter questions…"
-                    className="h-8 w-full rounded-lg border border-slate-200 bg-white px-3 text-xs sm:w-60 dark:border-[#24385c] dark:bg-[#16294b] dark:text-white"
+                    className="h-8 w-full rounded-lg border border-slate-200 bg-white px-3 text-xs sm:w-60 dark:border-[var(--dark-line)] dark:bg-[var(--dark-soft)] dark:text-white"
                   />
                 </div>
 
-                <div className="max-h-64 space-y-1.5 overflow-y-auto rounded-xl border border-slate-200 p-3 text-xs dark:border-[#24385c]">
+                <div className="max-h-64 space-y-1.5 overflow-y-auto rounded-xl border border-slate-200 p-3 text-xs dark:border-[var(--dark-line)]">
                   {state.questions
                     .filter(
                       (q) =>
@@ -6276,7 +6759,7 @@ export const AdminPage: React.FC = () => {
                       return (
                         <label
                           key={q.id}
-                          className="flex cursor-pointer items-start gap-2 rounded-lg p-1.5 hover:bg-slate-50 dark:hover:bg-[#16294b]"
+                          className="flex cursor-pointer items-start gap-2 rounded-lg p-1.5 hover:bg-slate-50 dark:hover:bg-[var(--dark-soft)]"
                         >
                           <input
                             type="checkbox"
@@ -6291,7 +6774,7 @@ export const AdminPage: React.FC = () => {
                                 item: { ...testModal.item, questionIds: nextIds },
                               });
                             }}
-                            className="mt-0.5 h-3.5 w-3.5 accent-[#102544]"
+                            className="mt-0.5 h-3.5 w-3.5 accent-[var(--navy)]"
                           />
                           <span className="text-slate-700 dark:text-slate-200">
                             <strong>[{q.subjectKey.toUpperCase()}]</strong> {q.question}
@@ -6303,8 +6786,8 @@ export const AdminPage: React.FC = () => {
               </div>
             )}
 
-            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 pt-3 dark:border-[#24385c]">
-              <div className="text-xs text-slate-600 dark:text-[#9fb0c8]">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 pt-3 dark:border-[var(--dark-line)]">
+              <div className="text-xs text-slate-600 dark:text-[var(--dark-muted)]">
                 Total questions linked after save:{' '}
                 <strong className="font-mono-num text-slate-900 dark:text-white">
                   {(testModal.item.questionIds || []).length + parsedTestBulk.items.length}
@@ -6316,14 +6799,14 @@ export const AdminPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setTestModal(null)}
-                  className="rounded-xl border border-slate-200 px-4 py-2 text-sm font-semibold dark:border-[#24385c]"
+                  className="rounded-xl border border-slate-200 px-4 py-2 text-sm font-semibold dark:border-[var(--dark-line)]"
                 >
                   {t.common.cancel}
                 </button>
                 <button
                   type="submit"
                   disabled={savingBusy}
-                  className="rounded-xl bg-[#102544] px-5 py-2 text-sm font-bold text-white disabled:opacity-60 dark:bg-[#facc15] dark:text-[#102544]"
+                  className="rounded-xl bg-[var(--navy)] px-5 py-2 text-sm font-bold text-white disabled:opacity-60 dark:bg-[var(--yellow)] dark:text-[var(--accent-ink)]"
                 >
                   {savingBusy
                     ? 'Saving…'
@@ -6375,7 +6858,7 @@ export const AdminPage: React.FC = () => {
                     item: { ...flashcardModal.item, category: e.target.value },
                   })
                 }
-                className="h-9 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm dark:border-[#24385c] dark:bg-[#16294b] dark:text-white"
+                className="h-9 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm dark:border-[var(--dark-line)] dark:bg-[var(--dark-soft)] dark:text-white"
               />
             </div>
 
@@ -6392,7 +6875,7 @@ export const AdminPage: React.FC = () => {
                   })
                 }
                 placeholder="Enter the short question or memory trigger..."
-                className="w-full rounded-lg border border-slate-200 bg-white p-2.5 text-sm dark:border-[#24385c] dark:bg-[#16294b] dark:text-white"
+                className="w-full rounded-lg border border-slate-200 bg-white p-2.5 text-sm dark:border-[var(--dark-line)] dark:bg-[var(--dark-soft)] dark:text-white"
               />
             </div>
 
@@ -6409,7 +6892,7 @@ export const AdminPage: React.FC = () => {
                   })
                 }
                 placeholder="Enter the crisp answer students see when they flip..."
-                className="w-full rounded-lg border border-slate-200 bg-white p-2.5 text-sm dark:border-[#24385c] dark:bg-[#16294b] dark:text-white"
+                className="w-full rounded-lg border border-slate-200 bg-white p-2.5 text-sm dark:border-[var(--dark-line)] dark:bg-[var(--dark-soft)] dark:text-white"
               />
             </div>
 
@@ -6425,7 +6908,7 @@ export const AdminPage: React.FC = () => {
                   })
                 }
                 placeholder="e.g. Asked in WBCS Prelims & SSC CGL 2024"
-                className="h-9 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm dark:border-[#24385c] dark:bg-[#16294b] dark:text-white"
+                className="h-9 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm dark:border-[var(--dark-line)] dark:bg-[var(--dark-soft)] dark:text-white"
               />
             </div>
 
@@ -6439,7 +6922,7 @@ export const AdminPage: React.FC = () => {
                     item: { ...flashcardModal.item, published: e.target.checked },
                   })
                 }
-                className="h-4 w-4 accent-[#102544]"
+                className="h-4 w-4 accent-[var(--navy)]"
               />
               <span>{t.common.published}</span>
             </label>
@@ -6448,14 +6931,14 @@ export const AdminPage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setFlashcardModal(null)}
-                className="rounded-xl border border-slate-200 px-4 py-2 text-sm font-semibold dark:border-[#24385c]"
+                className="rounded-xl border border-slate-200 px-4 py-2 text-sm font-semibold dark:border-[var(--dark-line)]"
               >
                 {t.common.cancel}
               </button>
               <button
                 type="submit"
                 disabled={savingBusy}
-                className="rounded-xl bg-[#102544] px-4 py-2 text-sm font-bold text-white disabled:opacity-60 dark:bg-[#facc15] dark:text-[#102544]"
+                className="rounded-xl bg-[var(--navy)] px-4 py-2 text-sm font-bold text-white disabled:opacity-60 dark:bg-[var(--yellow)] dark:text-[var(--accent-ink)]"
               >
                 {savingBusy ? 'Saving…' : t.common.save}
               </button>
@@ -6510,7 +6993,7 @@ export const AdminPage: React.FC = () => {
                     item: { ...materialModal.item, title: e.target.value },
                   })
                 }
-                className="h-9 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm dark:border-[#24385c] dark:bg-[#16294b] dark:text-white"
+                className="h-9 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm dark:border-[var(--dark-line)] dark:bg-[var(--dark-soft)] dark:text-white"
               />
             </div>
 
@@ -6527,7 +7010,7 @@ export const AdminPage: React.FC = () => {
                       item: { ...materialModal.item, subject: e.target.value },
                     })
                   }
-                  className="h-9 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm dark:border-[#24385c] dark:bg-[#16294b] dark:text-white"
+                  className="h-9 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm dark:border-[var(--dark-line)] dark:bg-[var(--dark-soft)] dark:text-white"
                 />
               </div>
               <div>
@@ -6542,13 +7025,13 @@ export const AdminPage: React.FC = () => {
                       item: { ...materialModal.item, pages: Number(e.target.value) || 1 },
                     })
                   }
-                  className="h-9 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm dark:border-[#24385c] dark:bg-[#16294b] dark:text-white"
+                  className="h-9 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm dark:border-[var(--dark-line)] dark:bg-[var(--dark-soft)] dark:text-white"
                 />
               </div>
             </div>
 
             {/* Real PDF File Picker (up to 2 MB, lossless) */}
-            <div className="rounded-xl border border-dashed border-slate-300 bg-slate-50 p-3 dark:border-[#24385c] dark:bg-[#16294b]">
+            <div className="rounded-xl border border-dashed border-slate-300 bg-slate-50 p-3 dark:border-[var(--dark-line)] dark:bg-[var(--dark-soft)]">
               <label className="mb-1 block text-xs font-semibold text-slate-800 dark:text-slate-100">
                 Upload PDF File (.pdf · up to 2 MB)
               </label>
@@ -6588,10 +7071,10 @@ export const AdminPage: React.FC = () => {
                     setPdfUploading(false);
                   }
                 }}
-                className="block w-full text-xs text-slate-600 file:mr-3 file:rounded-lg file:border-0 file:bg-[#102544] file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-white dark:text-[#9fb0c8] dark:file:bg-[#facc15] dark:file:text-[#102544]"
+                className="block w-full text-xs text-slate-600 file:mr-3 file:rounded-lg file:border-0 file:bg-[var(--navy)] file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-white dark:text-[var(--dark-muted)] dark:file:bg-[var(--yellow)] dark:file:text-[var(--accent-ink)]"
               />
               {pdfUploading && (
-                <p className="mt-1.5 text-xs font-medium text-[#102544] dark:text-[#facc15]">
+                <p className="mt-1.5 text-xs font-medium text-[var(--navy)] dark:text-[var(--yellow)]">
                   Preparing PDF for Firebase…
                 </p>
               )}
@@ -6653,7 +7136,7 @@ export const AdminPage: React.FC = () => {
                   })
                 }
                 placeholder="https://..."
-                className="h-9 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm dark:border-[#24385c] dark:bg-[#16294b] dark:text-white"
+                className="h-9 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm dark:border-[var(--dark-line)] dark:bg-[var(--dark-soft)] dark:text-white"
               />
             </div>
 
@@ -6668,7 +7151,7 @@ export const AdminPage: React.FC = () => {
                     item: { ...materialModal.item, summary: e.target.value },
                   })
                 }
-                className="w-full rounded-lg border border-slate-200 bg-white p-2.5 text-sm dark:border-[#24385c] dark:bg-[#16294b] dark:text-white"
+                className="w-full rounded-lg border border-slate-200 bg-white p-2.5 text-sm dark:border-[var(--dark-line)] dark:bg-[var(--dark-soft)] dark:text-white"
               />
             </div>
 
@@ -6676,14 +7159,14 @@ export const AdminPage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setMaterialModal(null)}
-                className="rounded-xl border border-slate-200 px-4 py-2 text-sm font-semibold dark:border-[#24385c]"
+                className="rounded-xl border border-slate-200 px-4 py-2 text-sm font-semibold dark:border-[var(--dark-line)]"
               >
                 {t.common.cancel}
               </button>
               <button
                 type="submit"
                 disabled={savingBusy || pdfUploading}
-                className="rounded-xl bg-[#102544] px-4 py-2 text-sm font-bold text-white disabled:opacity-60 dark:bg-[#facc15] dark:text-[#102544]"
+                className="rounded-xl bg-[var(--navy)] px-4 py-2 text-sm font-bold text-white disabled:opacity-60 dark:bg-[var(--yellow)] dark:text-[var(--accent-ink)]"
               >
                 {savingBusy ? 'Saving…' : t.common.save}
               </button>
@@ -6732,7 +7215,7 @@ export const AdminPage: React.FC = () => {
                     item: { ...courseModal.item, title: e.target.value },
                   })
                 }
-                className="h-9 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm dark:border-[#24385c] dark:bg-[#16294b] dark:text-white"
+                className="h-9 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm dark:border-[var(--dark-line)] dark:bg-[var(--dark-soft)] dark:text-white"
               />
             </div>
             <div>
@@ -6746,7 +7229,7 @@ export const AdminPage: React.FC = () => {
                     item: { ...courseModal.item, description: e.target.value },
                   })
                 }
-                className="w-full rounded-lg border border-slate-200 bg-white p-2.5 text-sm dark:border-[#24385c] dark:bg-[#16294b] dark:text-white"
+                className="w-full rounded-lg border border-slate-200 bg-white p-2.5 text-sm dark:border-[var(--dark-line)] dark:bg-[var(--dark-soft)] dark:text-white"
               />
             </div>
             <div>
@@ -6759,21 +7242,21 @@ export const AdminPage: React.FC = () => {
                 onChange={(e) =>
                   setCourseModal({ ...courseModal, lessonsText: e.target.value })
                 }
-                className="w-full rounded-lg border border-slate-200 bg-white p-2.5 text-sm dark:border-[#24385c] dark:bg-[#16294b] dark:text-white"
+                className="w-full rounded-lg border border-slate-200 bg-white p-2.5 text-sm dark:border-[var(--dark-line)] dark:bg-[var(--dark-soft)] dark:text-white"
               />
             </div>
             <div className="flex justify-end gap-2 pt-2">
               <button
                 type="button"
                 onClick={() => setCourseModal(null)}
-                className="rounded-xl border border-slate-200 px-4 py-2 text-sm font-semibold dark:border-[#24385c]"
+                className="rounded-xl border border-slate-200 px-4 py-2 text-sm font-semibold dark:border-[var(--dark-line)]"
               >
                 {t.common.cancel}
               </button>
               <button
                 type="submit"
                 disabled={savingBusy}
-                className="rounded-xl bg-[#102544] px-4 py-2 text-sm font-bold text-white disabled:opacity-60 dark:bg-[#facc15] dark:text-[#102544]"
+                className="rounded-xl bg-[var(--navy)] px-4 py-2 text-sm font-bold text-white disabled:opacity-60 dark:bg-[var(--yellow)] dark:text-[var(--accent-ink)]"
               >
                 {savingBusy ? 'Saving…' : t.common.save}
               </button>
@@ -6873,7 +7356,7 @@ export const AdminPage: React.FC = () => {
                       item: { ...videoModal.item, title: e.target.value },
                     })
                   }
-                  className="h-9 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm dark:border-[#24385c] dark:bg-[#16294b] dark:text-white"
+                  className="h-9 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm dark:border-[var(--dark-line)] dark:bg-[var(--dark-soft)] dark:text-white"
                 />
               </div>
 
@@ -6894,9 +7377,9 @@ export const AdminPage: React.FC = () => {
                       item: { ...videoModal.item, youtubeUrl: e.target.value },
                     })
                   }
-                  className="h-9 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm dark:border-[#24385c] dark:bg-[#16294b] dark:text-white"
+                  className="h-9 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm dark:border-[var(--dark-line)] dark:bg-[var(--dark-soft)] dark:text-white"
                 />
-                <p className="mt-1 text-[11px] text-slate-500 dark:text-[#9fb0c8]">
+                <p className="mt-1 text-[11px] text-slate-500 dark:text-[var(--dark-muted)]">
                   Supports <code className="font-mono">watch?v=</code>,{' '}
                   <code className="font-mono">youtu.be/</code>,{' '}
                   <code className="font-mono">shorts/</code>,{' '}
@@ -6919,7 +7402,7 @@ export const AdminPage: React.FC = () => {
                         item: { ...videoModal.item, category: e.target.value },
                       })
                     }
-                    className="h-9 w-full rounded-lg border border-slate-200 bg-white px-2.5 text-sm dark:border-[#24385c] dark:bg-[#16294b] dark:text-white"
+                    className="h-9 w-full rounded-lg border border-slate-200 bg-white px-2.5 text-sm dark:border-[var(--dark-line)] dark:bg-[var(--dark-soft)] dark:text-white"
                   >
                     {videoCategoryChoices.map((cat) => (
                       <option key={cat} value={cat}>
@@ -6944,7 +7427,7 @@ export const AdminPage: React.FC = () => {
                         item: { ...videoModal.item, duration: e.target.value },
                       })
                     }
-                    className="h-9 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm dark:border-[#24385c] dark:bg-[#16294b] dark:text-white"
+                    className="h-9 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm dark:border-[var(--dark-line)] dark:bg-[var(--dark-soft)] dark:text-white"
                   />
                 </div>
               </div>
@@ -6962,7 +7445,7 @@ export const AdminPage: React.FC = () => {
                       item: { ...videoModal.item, description: e.target.value },
                     })
                   }
-                  className="w-full rounded-lg border border-slate-200 bg-white p-2.5 text-sm dark:border-[#24385c] dark:bg-[#16294b] dark:text-white"
+                  className="w-full rounded-lg border border-slate-200 bg-white p-2.5 text-sm dark:border-[var(--dark-line)] dark:bg-[var(--dark-soft)] dark:text-white"
                 />
               </div>
 
@@ -6977,7 +7460,7 @@ export const AdminPage: React.FC = () => {
                   onChange={(e) =>
                     setVideoModal({ ...videoModal, tagsText: e.target.value })
                   }
-                  className="h-9 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm dark:border-[#24385c] dark:bg-[#16294b] dark:text-white"
+                  className="h-9 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm dark:border-[var(--dark-line)] dark:bg-[var(--dark-soft)] dark:text-white"
                 />
               </div>
 
@@ -6997,7 +7480,7 @@ export const AdminPage: React.FC = () => {
                       item: { ...videoModal.item, thumbnailUrl: e.target.value },
                     })
                   }
-                  className="h-9 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm dark:border-[#24385c] dark:bg-[#16294b] dark:text-white"
+                  className="h-9 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm dark:border-[var(--dark-line)] dark:bg-[var(--dark-soft)] dark:text-white"
                 />
               </div>
 
@@ -7012,7 +7495,7 @@ export const AdminPage: React.FC = () => {
                         item: { ...videoModal.item, featured: e.target.checked },
                       })
                     }
-                    className="h-4 w-4 accent-[#102544]"
+                    className="h-4 w-4 accent-[var(--navy)]"
                   />
                   <span>Featured Video</span>
                 </label>
@@ -7027,7 +7510,7 @@ export const AdminPage: React.FC = () => {
                         item: { ...videoModal.item, published: e.target.checked },
                       })
                     }
-                    className="h-4 w-4 accent-[#102544]"
+                    className="h-4 w-4 accent-[var(--navy)]"
                   />
                   <span>
                     {videoModal.item.published ? 'Published (Visible to students)' : 'Draft (Hidden)'}
@@ -7037,10 +7520,10 @@ export const AdminPage: React.FC = () => {
             </div>
 
             {/* Right Automatic Live Preview Column */}
-            <div className="flex flex-col justify-between space-y-3 rounded-xl border border-slate-200 bg-slate-50 p-3.5 lg:col-span-5 dark:border-[#24385c] dark:bg-[#0b1730]">
+            <div className="flex flex-col justify-between space-y-3 rounded-xl border border-slate-200 bg-slate-50 p-3.5 lg:col-span-5 dark:border-[var(--dark-line)] dark:bg-[var(--dark-bg)]">
               <div className="space-y-3">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold uppercase tracking-wider text-[#102544] dark:text-[#facc15]">
+                  <span className="text-xs font-bold uppercase tracking-wider text-[var(--navy)] dark:text-[var(--yellow)]">
                     Automatic YouTube Preview
                   </span>
                   {parsedVideoPreview?.valid && (
@@ -7053,7 +7536,7 @@ export const AdminPage: React.FC = () => {
 
                 {parsedVideoPreview?.valid ? (
                   <>
-                    <div className="overflow-hidden rounded-xl border border-slate-200 bg-[#102544] dark:border-[#24385c]">
+                    <div className="overflow-hidden rounded-xl border border-slate-200 bg-[var(--navy)] dark:border-[var(--dark-line)]">
                       {videoModal.showLivePreview ? (
                         <div className="aspect-video w-full bg-black">
                           <iframe
@@ -7079,7 +7562,7 @@ export const AdminPage: React.FC = () => {
                             }
                             className="absolute inset-0 flex flex-col items-center justify-center gap-1.5 bg-black/30 text-white transition-colors hover:bg-black/45"
                           >
-                            <span className="flex h-11 w-11 items-center justify-center rounded-full bg-[#facc15] text-[#102544] shadow-md">
+                            <span className="flex h-11 w-11 items-center justify-center rounded-full bg-[var(--yellow)] text-[var(--accent-ink)] shadow-md">
                               <Play className="ml-0.5 h-5 w-5 fill-current" />
                             </span>
                             <span className="rounded-md bg-black/75 px-2 py-0.5 text-[11px] font-semibold">
@@ -7090,20 +7573,20 @@ export const AdminPage: React.FC = () => {
                       )}
                     </div>
 
-                    <div className="space-y-1.5 rounded-lg border border-slate-200 bg-white p-2.5 text-xs dark:border-[#24385c] dark:bg-[#122443]">
+                    <div className="space-y-1.5 rounded-lg border border-slate-200 bg-white p-2.5 text-xs dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)]">
                       <div className="flex items-center justify-between gap-2">
-                        <span className="text-slate-500 dark:text-[#9fb0c8]">Video ID</span>
+                        <span className="text-slate-500 dark:text-[var(--dark-muted)]">Video ID</span>
                         <code className="font-mono-num font-bold text-slate-900 dark:text-white">
                           {parsedVideoPreview.videoId}
                         </code>
                       </div>
                       <div className="flex items-center justify-between gap-2">
-                        <span className="text-slate-500 dark:text-[#9fb0c8]">Format</span>
+                        <span className="text-slate-500 dark:text-[var(--dark-muted)]">Format</span>
                         <span className="font-semibold text-slate-800 dark:text-slate-200">
                           {parsedVideoPreview.isShort ? 'YouTube Short' : 'Standard YouTube Video'}
                         </span>
                       </div>
-                      <div className="truncate text-[11px] text-slate-500 dark:text-[#9fb0c8]">
+                      <div className="truncate text-[11px] text-slate-500 dark:text-[var(--dark-muted)]">
                         Embed: {parsedVideoPreview.embedUrl}
                       </div>
                     </div>
@@ -7119,12 +7602,12 @@ export const AdminPage: React.FC = () => {
                     )}
                   </>
                 ) : (
-                  <div className="flex aspect-video flex-col items-center justify-center rounded-xl border border-dashed border-slate-300 bg-white p-4 text-center dark:border-[#24385c] dark:bg-[#122443]">
+                  <div className="flex aspect-video flex-col items-center justify-center rounded-xl border border-dashed border-slate-300 bg-white p-4 text-center dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)]">
                     <Film className="mb-2 h-8 w-8 text-slate-400" />
                     <p className="text-xs font-semibold text-slate-700 dark:text-slate-200">
                       Paste a YouTube link to preview
                     </p>
-                    <p className="mt-1 text-[11px] text-slate-500 dark:text-[#9fb0c8]">
+                    <p className="mt-1 text-[11px] text-slate-500 dark:text-[var(--dark-muted)]">
                       {videoModal.item.youtubeUrl.trim()
                         ? parsedVideoPreview?.error
                         : 'Video ID, thumbnail, and Shorts detection appear automatically.'}
@@ -7133,18 +7616,18 @@ export const AdminPage: React.FC = () => {
                 )}
               </div>
 
-              <div className="flex justify-end gap-2 border-t border-slate-200 pt-3 dark:border-[#24385c]">
+              <div className="flex justify-end gap-2 border-t border-slate-200 pt-3 dark:border-[var(--dark-line)]">
                 <button
                   type="button"
                   onClick={() => setVideoModal(null)}
-                  className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-semibold dark:border-[#24385c] dark:bg-[#122443]"
+                  className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-semibold dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)]"
                 >
                   {t.common.cancel}
                 </button>
                 <button
                   type="submit"
                   disabled={savingBusy}
-                  className="rounded-xl bg-[#102544] px-5 py-2 text-sm font-bold text-white disabled:opacity-60 dark:bg-[#facc15] dark:text-[#102544]"
+                  className="rounded-xl bg-[var(--navy)] px-5 py-2 text-sm font-bold text-white disabled:opacity-60 dark:bg-[var(--yellow)] dark:text-[var(--accent-ink)]"
                 >
                   {savingBusy ? 'Saving…' : t.common.save}
                 </button>
@@ -7190,7 +7673,7 @@ export const AdminPage: React.FC = () => {
                     item: { ...affairModal.item, title: e.target.value },
                   })
                 }
-                className="h-9 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm dark:border-[#24385c] dark:bg-[#16294b] dark:text-white"
+                className="h-9 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm dark:border-[var(--dark-line)] dark:bg-[var(--dark-soft)] dark:text-white"
               />
             </div>
             <div className="grid grid-cols-3 gap-2">
@@ -7205,7 +7688,7 @@ export const AdminPage: React.FC = () => {
                       item: { ...affairModal.item, category: e.target.value },
                     })
                   }
-                  className="h-9 w-full rounded-lg border border-slate-200 bg-white px-2.5 text-sm dark:border-[#24385c] dark:bg-[#16294b] dark:text-white"
+                  className="h-9 w-full rounded-lg border border-slate-200 bg-white px-2.5 text-sm dark:border-[var(--dark-line)] dark:bg-[var(--dark-soft)] dark:text-white"
                 />
               </div>
               <div>
@@ -7221,7 +7704,7 @@ export const AdminPage: React.FC = () => {
                       },
                     })
                   }
-                  className="h-9 w-full rounded-lg border border-slate-200 bg-white px-2 text-sm dark:border-[#24385c] dark:bg-[#16294b] dark:text-white"
+                  className="h-9 w-full rounded-lg border border-slate-200 bg-white px-2 text-sm dark:border-[var(--dark-line)] dark:bg-[var(--dark-soft)] dark:text-white"
                 >
                   <option value="Daily">Daily</option>
                   <option value="Weekly">Weekly</option>
@@ -7239,7 +7722,7 @@ export const AdminPage: React.FC = () => {
                       item: { ...affairModal.item, date: e.target.value },
                     })
                   }
-                  className="h-9 w-full rounded-lg border border-slate-200 bg-white px-2.5 text-sm dark:border-[#24385c] dark:bg-[#16294b] dark:text-white"
+                  className="h-9 w-full rounded-lg border border-slate-200 bg-white px-2.5 text-sm dark:border-[var(--dark-line)] dark:bg-[var(--dark-soft)] dark:text-white"
                 />
               </div>
             </div>
@@ -7254,21 +7737,21 @@ export const AdminPage: React.FC = () => {
                     item: { ...affairModal.item, summary: e.target.value },
                   })
                 }
-                className="w-full rounded-lg border border-slate-200 bg-white p-2.5 text-sm dark:border-[#24385c] dark:bg-[#16294b] dark:text-white"
+                className="w-full rounded-lg border border-slate-200 bg-white p-2.5 text-sm dark:border-[var(--dark-line)] dark:bg-[var(--dark-soft)] dark:text-white"
               />
             </div>
             <div className="flex justify-end gap-2 pt-2">
               <button
                 type="button"
                 onClick={() => setAffairModal(null)}
-                className="rounded-xl border border-slate-200 px-4 py-2 text-sm font-semibold dark:border-[#24385c]"
+                className="rounded-xl border border-slate-200 px-4 py-2 text-sm font-semibold dark:border-[var(--dark-line)]"
               >
                 {t.common.cancel}
               </button>
               <button
                 type="submit"
                 disabled={savingBusy}
-                className="rounded-xl bg-[#102544] px-4 py-2 text-sm font-bold text-white disabled:opacity-60 dark:bg-[#facc15] dark:text-[#102544]"
+                className="rounded-xl bg-[var(--navy)] px-4 py-2 text-sm font-bold text-white disabled:opacity-60 dark:bg-[var(--yellow)] dark:text-[var(--accent-ink)]"
               >
                 {savingBusy ? 'Saving…' : t.common.save}
               </button>
@@ -7310,7 +7793,7 @@ export const AdminPage: React.FC = () => {
                 onChange={(e) =>
                   setJobModal({ ...jobModal, item: { ...jobModal.item, title: e.target.value } })
                 }
-                className="h-9 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm dark:border-[#24385c] dark:bg-[#16294b] dark:text-white"
+                className="h-9 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm dark:border-[var(--dark-line)] dark:bg-[var(--dark-soft)] dark:text-white"
               />
             </div>
             <div className="grid grid-cols-2 gap-3">
@@ -7324,7 +7807,7 @@ export const AdminPage: React.FC = () => {
                       item: { ...jobModal.item, tab: e.target.value as JobUpdateItem['tab'] },
                     })
                   }
-                  className="h-9 w-full rounded-lg border border-slate-200 bg-white px-2.5 text-sm dark:border-[#24385c] dark:bg-[#16294b] dark:text-white"
+                  className="h-9 w-full rounded-lg border border-slate-200 bg-white px-2.5 text-sm dark:border-[var(--dark-line)] dark:bg-[var(--dark-soft)] dark:text-white"
                 >
                   <option value="Vacancies">Vacancies</option>
                   <option value="Admit Cards">Admit Cards</option>
@@ -7344,7 +7827,7 @@ export const AdminPage: React.FC = () => {
                       item: { ...jobModal.item, deadline: e.target.value },
                     })
                   }
-                  className="h-9 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm dark:border-[#24385c] dark:bg-[#16294b] dark:text-white"
+                  className="h-9 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm dark:border-[var(--dark-line)] dark:bg-[var(--dark-soft)] dark:text-white"
                 />
               </div>
             </div>
@@ -7359,7 +7842,7 @@ export const AdminPage: React.FC = () => {
                     item: { ...jobModal.item, organization: e.target.value },
                   })
                 }
-                className="h-9 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm dark:border-[#24385c] dark:bg-[#16294b] dark:text-white"
+                className="h-9 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm dark:border-[var(--dark-line)] dark:bg-[var(--dark-soft)] dark:text-white"
               />
             </div>
             <div>
@@ -7373,21 +7856,21 @@ export const AdminPage: React.FC = () => {
                     item: { ...jobModal.item, eligibility: e.target.value },
                   })
                 }
-                className="h-9 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm dark:border-[#24385c] dark:bg-[#16294b] dark:text-white"
+                className="h-9 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm dark:border-[var(--dark-line)] dark:bg-[var(--dark-soft)] dark:text-white"
               />
             </div>
             <div className="flex justify-end gap-2 pt-2">
               <button
                 type="button"
                 onClick={() => setJobModal(null)}
-                className="rounded-xl border border-slate-200 px-4 py-2 text-sm font-semibold dark:border-[#24385c]"
+                className="rounded-xl border border-slate-200 px-4 py-2 text-sm font-semibold dark:border-[var(--dark-line)]"
               >
                 {t.common.cancel}
               </button>
               <button
                 type="submit"
                 disabled={savingBusy}
-                className="rounded-xl bg-[#102544] px-4 py-2 text-sm font-bold text-white disabled:opacity-60 dark:bg-[#facc15] dark:text-[#102544]"
+                className="rounded-xl bg-[var(--navy)] px-4 py-2 text-sm font-bold text-white disabled:opacity-60 dark:bg-[var(--yellow)] dark:text-[var(--accent-ink)]"
               >
                 {savingBusy ? 'Saving…' : t.common.save}
               </button>
@@ -7435,7 +7918,7 @@ export const AdminPage: React.FC = () => {
                     item: { ...typingModal.item, title: e.target.value },
                   })
                 }
-                className="h-9 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm dark:border-[#24385c] dark:bg-[#16294b] dark:text-white"
+                className="h-9 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm dark:border-[var(--dark-line)] dark:bg-[var(--dark-soft)] dark:text-white"
               />
             </div>
             <div>
@@ -7450,7 +7933,7 @@ export const AdminPage: React.FC = () => {
                     item: { ...typingModal.item, lang, langLabel },
                   });
                 }}
-                className="h-9 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm dark:border-[#24385c] dark:bg-[#16294b] dark:text-white"
+                className="h-9 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm dark:border-[var(--dark-line)] dark:bg-[var(--dark-soft)] dark:text-white"
               >
                 <option value="en">English</option>
                 <option value="bn">Bengali (বাংলা)</option>
@@ -7469,21 +7952,21 @@ export const AdminPage: React.FC = () => {
                     item: { ...typingModal.item, text: e.target.value },
                   })
                 }
-                className="w-full rounded-lg border border-slate-200 bg-white p-2.5 text-sm dark:border-[#24385c] dark:bg-[#16294b] dark:text-white"
+                className="w-full rounded-lg border border-slate-200 bg-white p-2.5 text-sm dark:border-[var(--dark-line)] dark:bg-[var(--dark-soft)] dark:text-white"
               />
             </div>
             <div className="flex justify-end gap-2 pt-2">
               <button
                 type="button"
                 onClick={() => setTypingModal(null)}
-                className="rounded-xl border border-slate-200 px-4 py-2 text-sm font-semibold dark:border-[#24385c]"
+                className="rounded-xl border border-slate-200 px-4 py-2 text-sm font-semibold dark:border-[var(--dark-line)]"
               >
                 {t.common.cancel}
               </button>
               <button
                 type="submit"
                 disabled={savingBusy}
-                className="rounded-xl bg-[#102544] px-4 py-2 text-sm font-bold text-white disabled:opacity-60 dark:bg-[#facc15] dark:text-[#102544]"
+                className="rounded-xl bg-[var(--navy)] px-4 py-2 text-sm font-bold text-white disabled:opacity-60 dark:bg-[var(--yellow)] dark:text-[var(--accent-ink)]"
               >
                 {savingBusy ? 'Saving…' : t.common.save}
               </button>
@@ -7528,7 +8011,7 @@ export const AdminPage: React.FC = () => {
                     item: { ...notifModal.item, title: e.target.value },
                   })
                 }
-                className="h-9 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm dark:border-[#24385c] dark:bg-[#16294b] dark:text-white"
+                className="h-9 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm dark:border-[var(--dark-line)] dark:bg-[var(--dark-soft)] dark:text-white"
               />
             </div>
             <div className="grid grid-cols-2 gap-2">
@@ -7543,7 +8026,7 @@ export const AdminPage: React.FC = () => {
                       item: { ...notifModal.item, type: e.target.value },
                     })
                   }
-                  className="h-9 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm dark:border-[#24385c] dark:bg-[#16294b] dark:text-white"
+                  className="h-9 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm dark:border-[var(--dark-line)] dark:bg-[var(--dark-soft)] dark:text-white"
                 />
               </div>
               <div>
@@ -7557,7 +8040,7 @@ export const AdminPage: React.FC = () => {
                       item: { ...notifModal.item, audience: e.target.value },
                     })
                   }
-                  className="h-9 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm dark:border-[#24385c] dark:bg-[#16294b] dark:text-white"
+                  className="h-9 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm dark:border-[var(--dark-line)] dark:bg-[var(--dark-soft)] dark:text-white"
                 />
               </div>
             </div>
@@ -7572,21 +8055,21 @@ export const AdminPage: React.FC = () => {
                     item: { ...notifModal.item, message: e.target.value },
                   })
                 }
-                className="w-full rounded-lg border border-slate-200 bg-white p-2.5 text-sm dark:border-[#24385c] dark:bg-[#16294b] dark:text-white"
+                className="w-full rounded-lg border border-slate-200 bg-white p-2.5 text-sm dark:border-[var(--dark-line)] dark:bg-[var(--dark-soft)] dark:text-white"
               />
             </div>
             <div className="flex justify-end gap-2 pt-2">
               <button
                 type="button"
                 onClick={() => setNotifModal(null)}
-                className="rounded-xl border border-slate-200 px-4 py-2 text-sm font-semibold dark:border-[#24385c]"
+                className="rounded-xl border border-slate-200 px-4 py-2 text-sm font-semibold dark:border-[var(--dark-line)]"
               >
                 {t.common.cancel}
               </button>
               <button
                 type="submit"
                 disabled={savingBusy}
-                className="rounded-xl bg-[#102544] px-4 py-2 text-sm font-bold text-white disabled:opacity-60 dark:bg-[#facc15] dark:text-[#102544]"
+                className="rounded-xl bg-[var(--navy)] px-4 py-2 text-sm font-bold text-white disabled:opacity-60 dark:bg-[var(--yellow)] dark:text-[var(--accent-ink)]"
               >
                 {savingBusy ? 'Saving…' : t.common.save}
               </button>
@@ -7632,7 +8115,7 @@ export const AdminPage: React.FC = () => {
                       row: { ...catalogModal.row, [col.key]: e.target.value },
                     })
                   }
-                  className="h-9 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm dark:border-[#24385c] dark:bg-[#16294b] dark:text-white"
+                  className="h-9 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm dark:border-[var(--dark-line)] dark:bg-[var(--dark-soft)] dark:text-white"
                 />
               </div>
             ))}
@@ -7640,14 +8123,14 @@ export const AdminPage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setCatalogModal(null)}
-                className="rounded-xl border border-slate-200 px-4 py-2 text-sm font-semibold dark:border-[#24385c]"
+                className="rounded-xl border border-slate-200 px-4 py-2 text-sm font-semibold dark:border-[var(--dark-line)]"
               >
                 {t.common.cancel}
               </button>
               <button
                 type="submit"
                 disabled={savingBusy}
-                className="rounded-xl bg-[#102544] px-4 py-2 text-sm font-bold text-white disabled:opacity-60 dark:bg-[#facc15] dark:text-[#102544]"
+                className="rounded-xl bg-[var(--navy)] px-4 py-2 text-sm font-bold text-white disabled:opacity-60 dark:bg-[var(--yellow)] dark:text-[var(--accent-ink)]"
               >
                 {savingBusy ? 'Saving…' : t.common.save}
               </button>
@@ -7691,7 +8174,7 @@ export const AdminPage: React.FC = () => {
                     row: { ...reportModal.row, name: e.target.value },
                   })
                 }
-                className="h-9 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm dark:border-[#24385c] dark:bg-[#16294b] dark:text-white"
+                className="h-9 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm dark:border-[var(--dark-line)] dark:bg-[var(--dark-soft)] dark:text-white"
               />
             </div>
             <div className="grid grid-cols-2 gap-2">
@@ -7706,7 +8189,7 @@ export const AdminPage: React.FC = () => {
                       row: { ...reportModal.row, period: e.target.value },
                     })
                   }
-                  className="h-9 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm dark:border-[#24385c] dark:bg-[#16294b] dark:text-white"
+                  className="h-9 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm dark:border-[var(--dark-line)] dark:bg-[var(--dark-soft)] dark:text-white"
                 />
               </div>
               <div>
@@ -7720,7 +8203,7 @@ export const AdminPage: React.FC = () => {
                       row: { ...reportModal.row, status: e.target.value },
                     })
                   }
-                  className="h-9 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm dark:border-[#24385c] dark:bg-[#16294b] dark:text-white"
+                  className="h-9 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm dark:border-[var(--dark-line)] dark:bg-[var(--dark-soft)] dark:text-white"
                 />
               </div>
             </div>
@@ -7728,14 +8211,14 @@ export const AdminPage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setReportModal(null)}
-                className="rounded-xl border border-slate-200 px-4 py-2 text-sm font-semibold dark:border-[#24385c]"
+                className="rounded-xl border border-slate-200 px-4 py-2 text-sm font-semibold dark:border-[var(--dark-line)]"
               >
                 {t.common.cancel}
               </button>
               <button
                 type="submit"
                 disabled={savingBusy}
-                className="rounded-xl bg-[#102544] px-4 py-2 text-sm font-bold text-white disabled:opacity-60 dark:bg-[#facc15] dark:text-[#102544]"
+                className="rounded-xl bg-[var(--navy)] px-4 py-2 text-sm font-bold text-white disabled:opacity-60 dark:bg-[var(--yellow)] dark:text-[var(--accent-ink)]"
               >
                 {savingBusy ? 'Saving…' : t.common.save}
               </button>
@@ -7770,7 +8253,7 @@ export const AdminPage: React.FC = () => {
                 value={syncConfirmText}
                 onChange={(e) => setSyncConfirmText(e.target.value)}
                 placeholder="SYNC"
-                className="h-10 w-full rounded-xl border border-slate-300 bg-white px-3 font-mono-num text-sm font-bold uppercase dark:border-[#24385c] dark:bg-[#16294b] dark:text-white"
+                className="h-10 w-full rounded-xl border border-slate-300 bg-white px-3 font-mono-num text-sm font-bold uppercase dark:border-[var(--dark-line)] dark:bg-[var(--dark-soft)] dark:text-white"
               />
             </div>
 
@@ -7779,7 +8262,7 @@ export const AdminPage: React.FC = () => {
                 type="button"
                 disabled={syncBusy}
                 onClick={() => setSyncConfirmModalOpen(false)}
-                className="rounded-xl border border-slate-200 px-4 py-2 text-sm font-semibold dark:border-[#24385c]"
+                className="rounded-xl border border-slate-200 px-4 py-2 text-sm font-semibold dark:border-[var(--dark-line)]"
               >
                 {t.common.cancel}
               </button>
@@ -7829,7 +8312,7 @@ const SearchBar: React.FC<{ value: string; onChange: (val: string) => void }> = 
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder={t.common.search}
-        className="h-10 w-full rounded-xl border border-slate-200 bg-white pl-9 pr-3 text-sm dark:border-[#24385c] dark:bg-[#122443] dark:text-white"
+        className="h-10 w-full rounded-xl border border-slate-200 bg-white pl-9 pr-3 text-sm dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)] dark:text-white"
       />
     </div>
   );
@@ -7844,7 +8327,7 @@ const StatusFilter: React.FC<{
   <div
     role="group"
     aria-label="Filter by status"
-    className="inline-flex h-10 items-center rounded-xl border border-slate-200 bg-white p-1 dark:border-[#24385c] dark:bg-[#122443]"
+    className="inline-flex h-10 items-center rounded-xl border border-slate-200 bg-white p-1 dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)]"
   >
     {(
       [
@@ -7861,8 +8344,8 @@ const StatusFilter: React.FC<{
           onClick={() => onChange(opt.key)}
           className={`rounded-lg px-3 py-1 text-xs font-semibold transition-colors ${
             active
-              ? 'bg-[#102544] text-white dark:bg-[#facc15] dark:text-[#102544]'
-              : 'text-slate-600 hover:bg-slate-100 dark:text-[#9fb0c8] dark:hover:bg-[#16294b]'
+              ? 'bg-[var(--navy)] text-white dark:bg-[var(--yellow)] dark:text-[var(--accent-ink)]'
+              : 'text-slate-600 hover:bg-slate-100 dark:text-[var(--dark-muted)] dark:hover:bg-[var(--dark-soft)]'
           }`}
         >
           {opt.label}
@@ -7887,7 +8370,7 @@ const PublishToggleButton: React.FC<{
     className={`inline-flex items-center gap-2 rounded-lg px-2.5 py-1 text-xs font-semibold transition-colors ${
       published
         ? 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100 dark:bg-emerald-950/50 dark:text-emerald-300 dark:hover:bg-emerald-950/80'
-        : 'bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-[#16294b] dark:text-[#9fb0c8] dark:hover:bg-[#1d345c]'
+        : 'bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-[var(--dark-soft)] dark:text-[var(--dark-muted)] dark:hover:bg-[#1d345c]'
     }`}
   >
     <span
@@ -7915,7 +8398,7 @@ const ActionButtons: React.FC<{ onEdit: () => void; onDelete: () => void }> = ({
       <button
         type="button"
         onClick={onEdit}
-        className="rounded-lg p-1.5 text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-[#16294b]"
+        className="rounded-lg p-1.5 text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-[var(--dark-soft)]"
         aria-label={t.common.edit}
       >
         <Edit3 className="h-4 w-4" />
@@ -7940,14 +8423,14 @@ const PaginationBar: React.FC<{
 }> = ({ page, totalPages, totalCount, onPageChange }) => {
   const { t } = useApp();
   return (
-    <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600 dark:text-[#9fb0c8]">
+    <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600 dark:text-[var(--dark-muted)]">
       <span>{t.common.entriesCount.replace('{count}', String(totalCount))}</span>
       <div className="flex items-center gap-2">
         <button
           type="button"
           disabled={page <= 1}
           onClick={() => onPageChange(page - 1)}
-          className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 font-semibold disabled:opacity-40 dark:border-[#24385c] dark:bg-[#122443]"
+          className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 font-semibold disabled:opacity-40 dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)]"
         >
           {t.common.previous}
         </button>
@@ -7960,7 +8443,7 @@ const PaginationBar: React.FC<{
           type="button"
           disabled={page >= totalPages}
           onClick={() => onPageChange(page + 1)}
-          className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 font-semibold disabled:opacity-40 dark:border-[#24385c] dark:bg-[#122443]"
+          className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 font-semibold disabled:opacity-40 dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)]"
         >
           {t.common.next}
         </button>
@@ -7994,10 +8477,10 @@ const BulkMcqStudioEditor: React.FC<{
           value={rawText}
           onChange={(e) => onChangeRawText(e.target.value)}
           placeholder={`Format Model:\n\n1. Battle of Khanwa was fought between?\nA) Babur and Rana Sanga [Correct]\nB) Humayun and Sher Khan\nC) Akbar and Rana Pratap\nD) Lodi and Rana Sanga\nExplanation: This landmark battle was played on 1527.\n\n2. Next question...\nA) Option 1\nB) Option 2 *\nC) Option 3\nD) Option 4`}
-          className="w-full rounded-xl border-2 border-emerald-500/70 bg-white p-3.5 font-mono-num text-xs leading-relaxed text-slate-900 focus:border-emerald-600 focus:outline-none dark:border-emerald-500/50 dark:bg-[#0b1730] dark:text-slate-100"
+          className="w-full rounded-xl border-2 border-emerald-500/70 bg-white p-3.5 font-mono-num text-xs leading-relaxed text-slate-900 focus:border-emerald-600 focus:outline-none dark:border-emerald-500/50 dark:bg-[var(--dark-bg)] dark:text-slate-100"
         />
 
-        <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs text-slate-600 dark:border-[#24385c] dark:bg-[#16294b] dark:text-[#9fb0c8]">
+        <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs text-slate-600 dark:border-[var(--dark-line)] dark:bg-[var(--dark-soft)] dark:text-[var(--dark-muted)]">
           <div className="mb-1 font-bold text-slate-800 dark:text-white">Format Instructions:</div>
           <ol className="list-decimal space-y-1 pl-4">
             <li>
@@ -8024,14 +8507,14 @@ const BulkMcqStudioEditor: React.FC<{
           <span className="text-sm font-bold text-slate-900 dark:text-white">
             Live Auto-Separated Preview
           </span>
-          <span className="rounded-full bg-[#eef2f8] px-2.5 py-0.5 font-mono-num text-xs font-bold text-[#102544] dark:bg-[#16294b] dark:text-[#facc15]">
+          <span className="rounded-full bg-[var(--soft-tint)] px-2.5 py-0.5 font-mono-num text-xs font-bold text-[var(--navy)] dark:bg-[var(--dark-soft)] dark:text-[var(--yellow)]">
             {parsed.items.length} Ready
           </span>
         </div>
 
-        <div className="max-h-[380px] flex-1 space-y-2.5 overflow-y-auto rounded-xl border border-slate-200 bg-slate-50/70 p-3 dark:border-[#24385c] dark:bg-[#0b1730]">
+        <div className="max-h-[380px] flex-1 space-y-2.5 overflow-y-auto rounded-xl border border-slate-200 bg-slate-50/70 p-3 dark:border-[var(--dark-line)] dark:bg-[var(--dark-bg)]">
           {parsed.items.length === 0 && parsed.warnings.length === 0 ? (
-            <div className="flex h-60 flex-col items-center justify-center text-center text-xs text-slate-500 dark:text-[#9fb0c8]">
+            <div className="flex h-60 flex-col items-center justify-center text-center text-xs text-slate-500 dark:text-[var(--dark-muted)]">
               <Sparkles className="mb-2 h-6 w-6 text-slate-400" />
               <p className="font-semibold text-slate-700 dark:text-slate-200">
                 Paste 5, 20, or 100 MCQs on the left
@@ -8063,10 +8546,10 @@ const BulkMcqStudioEditor: React.FC<{
                 return (
                   <div
                     key={item.tempId}
-                    className="rounded-xl border border-slate-200 bg-white p-3 text-xs dark:border-[#24385c] dark:bg-[#122443]"
+                    className="rounded-xl border border-slate-200 bg-white p-3 text-xs dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)]"
                   >
                     <div className="font-bold text-slate-900 dark:text-white">
-                      <span className="mr-1.5 font-mono-num text-[#102544] dark:text-[#facc15]">
+                      <span className="mr-1.5 font-mono-num text-[var(--navy)] dark:text-[var(--yellow)]">
                         Q{qIdx + 1}.
                       </span>
                       {item.question}
@@ -8083,7 +8566,7 @@ const BulkMcqStudioEditor: React.FC<{
                             className={`flex items-center justify-between gap-1.5 rounded-lg border px-2.5 py-1.5 text-left transition-colors ${
                               isRight
                                 ? 'border-emerald-600 bg-emerald-50 font-semibold text-emerald-900 dark:border-emerald-500 dark:bg-emerald-950/40 dark:text-emerald-200'
-                                : 'border-slate-200 bg-slate-50 text-slate-700 hover:border-slate-300 dark:border-[#24385c] dark:bg-[#16294b] dark:text-slate-200'
+                                : 'border-slate-200 bg-slate-50 text-slate-700 hover:border-slate-300 dark:border-[var(--dark-line)] dark:bg-[var(--dark-soft)] dark:text-slate-200'
                             }`}
                           >
                             <span className="min-w-0 truncate">
@@ -8095,7 +8578,7 @@ const BulkMcqStudioEditor: React.FC<{
                       })}
                     </div>
                     {item.explanation && (
-                      <div className="mt-2 rounded-lg bg-[#eef2f8] px-2.5 py-1.5 text-[11px] text-slate-700 dark:bg-[#16294b] dark:text-slate-300">
+                      <div className="mt-2 rounded-lg bg-[var(--soft-tint)] px-2.5 py-1.5 text-[11px] text-slate-700 dark:bg-[var(--dark-soft)] dark:text-slate-300">
                         <strong>Explanation:</strong> {item.explanation}
                       </div>
                     )}
@@ -8119,7 +8602,7 @@ const ModalShell: React.FC<{
   <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4">
     <div className="fixed inset-0 bg-slate-950/60" onClick={onClose} aria-hidden="true" />
     <div
-      className={`relative z-10 max-h-[92vh] w-full ${maxWidthClass} overflow-y-auto rounded-2xl border border-slate-200 bg-white p-4 shadow-2xl sm:p-6 dark:border-[#24385c] dark:bg-[#122443]`}
+      className={`relative z-10 max-h-[92vh] w-full ${maxWidthClass} overflow-y-auto rounded-2xl border border-slate-200 bg-white p-4 shadow-2xl sm:p-6 dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)]`}
     >
       <div className="mb-4 flex items-center justify-between gap-2">
         <h3 className="font-display text-lg font-bold text-slate-900 dark:text-white">{title}</h3>
@@ -8127,7 +8610,7 @@ const ModalShell: React.FC<{
           type="button"
           onClick={onClose}
           aria-label="Close"
-          className="rounded-lg p-1 text-slate-500 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-[#16294b]"
+          className="rounded-lg p-1 text-slate-500 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-[var(--dark-soft)]"
         >
           <X className="h-5 w-5" />
         </button>

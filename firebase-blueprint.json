@@ -493,6 +493,27 @@
         "correct", "incorrect", "unanswered", "accuracy",
         "timeUsedSec", "wrongQuestionIds", "attemptedQuestionIds", "createdAt"
       ]
+    },
+    "SiteTheme": {
+      "title": "SiteTheme",
+      "description": "Admin-managed site-wide color palette (primary, accent, light background, light card surface, and dark mode background) synced across the website.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "presetId": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "primaryColor": { "type": "string", "minLength": 4, "maxLength": 16, "pattern": "^#[0-9a-fA-F]{3,8}$" },
+        "accentColor": { "type": "string", "minLength": 4, "maxLength": 16, "pattern": "^#[0-9a-fA-F]{3,8}$" },
+        "lightBgColor": { "type": "string", "minLength": 4, "maxLength": 16, "pattern": "^#[0-9a-fA-F]{3,8}$" },
+        "lightSurfaceColor": { "type": "string", "minLength": 4, "maxLength": 16, "pattern": "^#[0-9a-fA-F]{3,8}$" },
+        "darkBgColor": { "type": "string", "minLength": 4, "maxLength": 16, "pattern": "^#[0-9a-fA-F]{3,8}$" },
+        "published": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id", "presetId", "primaryColor", "accentColor",
+        "lightBgColor", "lightSurfaceColor", "darkBgColor",
+        "published", "updatedAt"
+      ]
     }
   },
   "firestore": {
@@ -603,6 +624,10 @@
     "/testAttempts/{attemptId}": {
       "schema": { "$ref": "#/entities/TestAttemptRecord" },
       "description": "Append-only per-submission test attempt metrics and missed question IDs for Admin Analytics."
+    },
+    "/siteTheme/{docId}": {
+      "schema": { "$ref": "#/entities/SiteTheme" },
+      "description": "Admin-managed site-wide color palette synced across the entire website."
     }
   }
 }

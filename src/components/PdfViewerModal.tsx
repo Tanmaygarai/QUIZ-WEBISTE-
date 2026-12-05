@@ -1,6 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import * as pdfjsLib from 'pdfjs-dist';
-import pdfWorkerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
+import type * as pdfjsLib from 'pdfjs-dist';
 import {
   Download,
   ExternalLink,
@@ -11,7 +10,19 @@ import {
   ZoomOut,
 } from 'lucide-react';
 
-pdfjsLib.GlobalWorkerOptions.workerSrc = pdfWorkerUrl;
+let pdfjsLoaderPromise: Promise<typeof import('pdfjs-dist')> | null = null;
+async function loadPdfJs() {
+  if (!pdfjsLoaderPromise) {
+    pdfjsLoaderPromise = Promise.all([
+      import('pdfjs-dist'),
+      import('pdfjs-dist/build/pdf.worker.min.mjs?url'),
+    ]).then(([lib, workerMod]) => {
+      lib.GlobalWorkerOptions.workerSrc = workerMod.default;
+      return lib;
+    });
+  }
+  return pdfjsLoaderPromise;
+}
 
 interface PdfViewerModalProps {
   title: string;
@@ -144,7 +155,7 @@ const PdfPageCanvas: React.FC<PdfPageCanvasProps> = ({
   return (
     <div
       ref={wrapperRef}
-      className="relative flex flex-col items-center overflow-hidden rounded-lg border border-[#E2E8F0] bg-white shadow-sm dark:border-[#24385C]"
+      className="relative flex flex-col items-center overflow-hidden rounded-lg border border-[var(--light-line)] bg-white shadow-sm dark:border-[var(--dark-line)]"
       style={
         rendered
           ? undefined
@@ -153,12 +164,12 @@ const PdfPageCanvas: React.FC<PdfPageCanvasProps> = ({
     >
       <canvas ref={canvasRef} className="block max-w-none bg-white" />
       {!rendered && (
-        <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-white/80 text-xs font-semibold text-[#64748B]">
-          <Loader2 className="mr-2 h-4 w-4 animate-spin text-[#102544]" />
+        <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-white/80 text-xs font-semibold text-[var(--light-muted)]">
+          <Loader2 className="mr-2 h-4 w-4 animate-spin text-[var(--navy)]" />
           Loading page {pageNumber}…
         </div>
       )}
-      <div className="w-full border-t border-[#E2E8F0] bg-[#F8FAFC] px-3 py-1 text-right font-mono-num text-[11px] font-semibold text-[#64748B]">
+      <div className="w-full border-t border-[var(--light-line)] bg-[#F8FAFC] px-3 py-1 text-right font-mono-num text-[11px] font-semibold text-[var(--light-muted)]">
         Page {pageNumber} / {pdfDoc.numPages}
       </div>
     </div>
@@ -227,9 +238,11 @@ export const PdfViewerModal: React.FC<PdfViewerModalProps> = ({
 
     const loadPdf = async () => {
       try {
+        const pdfjs = await loadPdfJs();
+        if (cancelled) return;
         loadingTask = bytes
-          ? pdfjsLib.getDocument({ data: bytes.slice() })
-          : pdfjsLib.getDocument({ url: src });
+          ? pdfjs.getDocument({ data: bytes.slice() })
+          : pdfjs.getDocument({ url: src });
         const docProxy = await loadingTask.promise;
         if (cancelled) {
           void docProxy.cleanup();
@@ -272,16 +285,16 @@ export const PdfViewerModal: React.FC<PdfViewerModalProps> = ({
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4">
       <div
-        className="fixed inset-0 bg-[#0B1730]/80 backdrop-blur-xs"
+        className="fixed inset-0 bg-[var(--dark-bg)]/80 backdrop-blur-xs"
         onClick={onClose}
         aria-hidden="true"
       />
-      <div className="relative z-10 flex h-[90vh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl border border-[#E2E8F0] bg-white shadow-2xl dark:border-[#24385C] dark:bg-[#122443]">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#1B3A6B] bg-[#102544] px-4 py-3 text-white sm:px-5">
+      <div className="relative z-10 flex h-[90vh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl border border-[var(--light-line)] bg-white shadow-2xl dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)]">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--navy-soft)] bg-[var(--navy)] px-4 py-3 text-white sm:px-5">
           <div className="min-w-0 flex-1">
             <h3 className="truncate font-display text-sm font-bold sm:text-base">{title}</h3>
             {numPages > 0 && (
-              <p className="font-mono-num text-[11px] font-semibold text-[#FACC15]">
+              <p className="font-mono-num text-[11px] font-semibold text-[var(--yellow)]">
                 {numPages} {numPages === 1 ? 'page' : 'pages'}
               </p>
             )}
@@ -316,7 +329,7 @@ export const PdfViewerModal: React.FC<PdfViewerModalProps> = ({
               <button
                 type="button"
                 onClick={onDownload}
-                className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-[#FACC15] px-3 text-xs font-bold text-[#102544] hover:bg-[#EAB308]"
+                className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-[var(--yellow)] px-3 text-xs font-bold text-[var(--accent-ink)] hover:bg-[var(--yellow-hover)]"
               >
                 <Download className="h-3.5 w-3.5" />
                 <span>Download</span>
@@ -348,11 +361,11 @@ export const PdfViewerModal: React.FC<PdfViewerModalProps> = ({
 
         <div
           ref={scrollContainerRef}
-          className="flex-1 overflow-auto bg-[#EDF2FA] p-4 dark:bg-[#0B1730]"
+          className="flex-1 overflow-auto bg-[var(--light-soft)] p-4 dark:bg-[var(--dark-bg)]"
         >
           {loading && (
-            <div className="flex h-full min-h-[260px] flex-col items-center justify-center gap-3 text-sm font-semibold text-[#102544] dark:text-white">
-              <Loader2 className="h-8 w-8 animate-spin text-[#102544] dark:text-[#FACC15]" />
+            <div className="flex h-full min-h-[260px] flex-col items-center justify-center gap-3 text-sm font-semibold text-[var(--navy)] dark:text-white">
+              <Loader2 className="h-8 w-8 animate-spin text-[var(--navy)] dark:text-[var(--yellow)]" />
               <span>Rendering PDF pages…</span>
             </div>
           )}
@@ -361,18 +374,18 @@ export const PdfViewerModal: React.FC<PdfViewerModalProps> = ({
             <iframe
               title={title}
               src={gDriveUrl}
-              className="h-full min-h-[65vh] w-full rounded-xl border border-[#E2E8F0] bg-white dark:border-[#24385C]"
+              className="h-full min-h-[65vh] w-full rounded-xl border border-[var(--light-line)] bg-white dark:border-[var(--dark-line)]"
               allow="autoplay"
             />
           )}
 
           {!loading && fallbackMode === 'external' && (
-            <div className="mx-auto flex max-w-md flex-col items-center justify-center rounded-2xl border border-[#E2E8F0] bg-white p-6 text-center shadow-sm dark:border-[#24385C] dark:bg-[#122443]">
+            <div className="mx-auto flex max-w-md flex-col items-center justify-center rounded-2xl border border-[var(--light-line)] bg-white p-6 text-center shadow-sm dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)]">
               <FileWarning className="h-10 w-10 text-[#F59E0B]" />
-              <h4 className="mt-3 font-display text-base font-bold text-[#102544] dark:text-white">
+              <h4 className="mt-3 font-display text-base font-bold text-[var(--navy)] dark:text-white">
                 External PDF cannot be embedded here
               </h4>
-              <p className="mt-1.5 text-xs leading-relaxed text-[#64748B] dark:text-[#CBD5E1]">
+              <p className="mt-1.5 text-xs leading-relaxed text-[var(--light-muted)] dark:text-[var(--hero-muted)]">
                 This external PDF link blocks in-page preview. You can open it directly or download
                 it below.
               </p>
@@ -382,7 +395,7 @@ export const PdfViewerModal: React.FC<PdfViewerModalProps> = ({
                     href={src}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-[#102544] px-4 text-xs font-bold text-white hover:bg-[#1B3A6B] dark:bg-[#FACC15] dark:text-[#102544]"
+                    className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-[var(--navy)] px-4 text-xs font-bold text-white hover:bg-[var(--navy-soft)] dark:bg-[var(--yellow)] dark:text-[var(--accent-ink)]"
                   >
                     <ExternalLink className="h-4 w-4" />
                     <span>Open PDF</span>
@@ -392,7 +405,7 @@ export const PdfViewerModal: React.FC<PdfViewerModalProps> = ({
                   <button
                     type="button"
                     onClick={onDownload}
-                    className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-[#FACC15] px-4 text-xs font-bold text-[#102544] hover:bg-[#EAB308]"
+                    className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-[var(--yellow)] px-4 text-xs font-bold text-[var(--accent-ink)] hover:bg-[var(--yellow-hover)]"
                   >
                     <Download className="h-4 w-4" />
                     <span>Download PDF</span>

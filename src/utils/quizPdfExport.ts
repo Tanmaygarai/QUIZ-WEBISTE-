@@ -1,4 +1,3 @@
-import { jsPDF } from 'jspdf';
 import {
   DEFAULT_PDF_BRANDING,
   LOGO_URL,
@@ -647,6 +646,7 @@ export async function exportQuizToPdf({
   });
 
   // Pack pages into a single A4 PDF
+  const { jsPDF } = await import('jspdf');
   const pdf = new jsPDF({
     orientation: 'portrait',
     unit: 'mm',

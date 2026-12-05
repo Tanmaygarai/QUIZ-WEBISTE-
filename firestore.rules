@@ -537,6 +537,32 @@ service cloud.firestore {
         && data.createdAt is timestamp;
     }
 
+    function isValidHexColor(val) {
+      return val is string && val.size() >= 4 && val.size() <= 16 && val.matches('^#[0-9a-fA-F]{3,8}$');
+    }
+
+    function isValidSiteTheme(data) {
+      return data.keys().hasAll([
+          'id', 'presetId', 'primaryColor', 'accentColor',
+          'lightBgColor', 'lightSurfaceColor', 'darkBgColor',
+          'published', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'presetId', 'primaryColor', 'accentColor',
+          'lightBgColor', 'lightSurfaceColor', 'darkBgColor',
+          'published', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && data.presetId is string && data.presetId.size() >= 1 && data.presetId.size() <= 64
+        && isValidHexColor(data.primaryColor)
+        && isValidHexColor(data.accentColor)
+        && isValidHexColor(data.lightBgColor)
+        && isValidHexColor(data.lightSurfaceColor)
+        && isValidHexColor(data.darkBgColor)
+        && data.published is bool
+        && data.updatedAt is timestamp;
+    }
+
     // Connection check document (get only)
     match /test/connection {
       allow get: if resource == null || resource.data.published == true || isAdmin() || isSignedIn();
@@ -996,6 +1022,26 @@ service cloud.firestore {
         && incoming().createdAt == request.time;
       allow update: if false;
       allow delete: if isValidId(attemptId) && isAdmin();
+    }
+
+    // Site-wide Color Theme (Published readable publicly, Admin CRUD)
+    match /siteTheme/{docId} {
+      allow get: if isValidId(docId) && (existing().published == true || isAdmin());
+      allow list: if existing().published == true || isAdmin();
+      allow create: if isValidId(docId) && isAdmin()
+        && isValidSiteTheme(incoming())
+        && incoming().id == docId
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(docId) && isAdmin()
+        && isValidSiteTheme(incoming())
+        && incoming().id == existing().id
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'presetId', 'primaryColor', 'accentColor',
+          'lightBgColor', 'lightSurfaceColor', 'darkBgColor',
+          'published', 'updatedAt'
+        ]);
+      allow delete: if isValidId(docId) && isAdmin();
     }
   }
 }

@@ -136,17 +136,17 @@ export const FlashcardsPage: React.FC = () => {
   return (
     <div className="mx-auto max-w-[1280px] px-4 py-8 sm:px-6 lg:px-8">
       {/* Header */}
-      <div className="rounded-2xl border border-[#1B3A6B] bg-[#102544] p-6 text-white shadow-sm sm:p-8">
+      <div className="rounded-2xl border border-[var(--navy-soft)] bg-[var(--navy)] p-6 text-white shadow-sm sm:p-8">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
-            <div className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#FACC15]">
+            <div className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[var(--yellow)]">
               <Layers className="h-3.5 w-3.5" />
               <span>Quick Revision Mode</span>
             </div>
             <h1 className="mt-1.5 font-display text-3xl font-extrabold tracking-tight">
               Quick Revision Flashcards
             </h1>
-            <p className="mt-1.5 max-w-2xl text-sm text-[#CBD5E1]">
+            <p className="mt-1.5 max-w-2xl text-sm text-[var(--hero-muted)]">
               Tap any card to flip between the question and its crisp exam answer. Ideal for 5-minute daily GK, Polity, WB GK &amp; Computer revision.
             </p>
           </div>
@@ -162,7 +162,7 @@ export const FlashcardsPage: React.FC = () => {
             </button>
             <Link
               to="/tests"
-              className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-[#FACC15] px-4 text-xs font-bold text-[#102544] transition-colors hover:bg-[#EAB308]"
+              className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-[var(--yellow)] px-4 text-xs font-bold text-[var(--accent-ink)] transition-colors hover:bg-[var(--yellow-hover)]"
             >
               <span>Practice Mock Tests</span>
               <ChevronRight className="h-4 w-4" />
@@ -172,22 +172,22 @@ export const FlashcardsPage: React.FC = () => {
       </div>
 
       {/* Mastery Progress Bar */}
-      <div className="mt-6 rounded-2xl border border-[#E2E8F0] bg-white p-4 shadow-xs dark:border-[#24385C] dark:bg-[#122443]">
+      <div className="mt-6 rounded-2xl border border-[var(--light-line)] bg-white p-4 shadow-xs dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)]">
         <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-          <span className="font-semibold text-[#172033] dark:text-[#F1F5F9]">
+          <span className="font-semibold text-[var(--light-text)] dark:text-[var(--dark-text)]">
             Deck Mastery:{' '}
-            <strong className="font-mono-num text-[#102544] dark:text-[#FACC15]">
+            <strong className="font-mono-num text-[var(--navy)] dark:text-[var(--yellow)]">
               {masteredInAll} / {publishedCards.length}
             </strong>{' '}
             cards mastered ({progressPct}%)
           </span>
           <div className="flex flex-wrap items-center gap-3">
-            <label className="inline-flex cursor-pointer items-center gap-1.5 font-medium text-[#64748B] dark:text-[#9FB0C8]">
+            <label className="inline-flex cursor-pointer items-center gap-1.5 font-medium text-[var(--light-muted)] dark:text-[var(--dark-muted)]">
               <input
                 type="checkbox"
                 checked={onlyNeedReview}
                 onChange={(e) => setOnlyNeedReview(e.target.checked)}
-                className="h-3.5 w-3.5 accent-[#102544]"
+                className="h-3.5 w-3.5 accent-[var(--navy)]"
               />
               <span>Only unmastered cards</span>
             </label>
@@ -198,7 +198,7 @@ export const FlashcardsPage: React.FC = () => {
                   resetMasteredFlashcards();
                   showToast('Mastered progress cleared.');
                 }}
-                className="inline-flex items-center gap-1 text-xs font-semibold text-[#64748B] hover:text-[#102544] dark:text-[#9FB0C8] dark:hover:text-white"
+                className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--light-muted)] hover:text-[var(--navy)] dark:text-[var(--dark-muted)] dark:hover:text-white"
               >
                 <RotateCcw className="h-3.5 w-3.5" />
                 <span>Reset</span>
@@ -206,7 +206,7 @@ export const FlashcardsPage: React.FC = () => {
             )}
           </div>
         </div>
-        <div className="mt-2.5 h-2 overflow-hidden rounded-full bg-[#EDF2FA] dark:bg-[#0B1730]">
+        <div className="mt-2.5 h-2 overflow-hidden rounded-full bg-[var(--light-soft)] dark:bg-[var(--dark-bg)]">
           <div
             className="h-full rounded-full bg-[#16A36A] transition-all duration-300"
             style={{ width: `${progressPct}%` }}
@@ -224,8 +224,8 @@ export const FlashcardsPage: React.FC = () => {
               onClick={() => setSelectedCategory(cat)}
               className={`whitespace-nowrap rounded-xl px-3.5 py-2 text-xs font-semibold transition-colors ${
                 selectedCategory === cat
-                  ? 'bg-[#102544] text-white dark:bg-[#FACC15] dark:text-[#102544]'
-                  : 'border border-[#E2E8F0] bg-white text-[#172033] hover:bg-[#EDF2FA] dark:border-[#24385C] dark:bg-[#122443] dark:text-[#F1F5F9] dark:hover:bg-[#16294B]'
+                  ? 'bg-[var(--navy)] text-white dark:bg-[var(--yellow)] dark:text-[var(--accent-ink)]'
+                  : 'border border-[var(--light-line)] bg-white text-[var(--light-text)] hover:bg-[var(--light-soft)] dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)] dark:text-[var(--dark-text)] dark:hover:bg-[var(--dark-soft)]'
               }`}
             >
               {cat}
@@ -235,21 +235,21 @@ export const FlashcardsPage: React.FC = () => {
 
         <div className="flex items-center gap-2">
           <div className="relative">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#64748B]" />
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--light-muted)]" />
             <input
               type="search"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search topic or keyword…"
               aria-label="Search flashcards"
-              className="h-9 rounded-xl border border-[#E2E8F0] bg-white pl-8 pr-3 text-xs text-[#172033] placeholder:text-[#64748B] focus:border-[#102544] focus:outline-none dark:border-[#24385C] dark:bg-[#122443] dark:text-white dark:focus:border-[#FACC15]"
+              className="h-9 rounded-xl border border-[var(--light-line)] bg-white pl-8 pr-3 text-xs text-[var(--light-text)] placeholder:text-[var(--light-muted)] focus:border-[var(--navy)] focus:outline-none dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)] dark:text-white dark:focus:border-[var(--yellow)]"
             />
           </div>
           <button
             type="button"
             onClick={handleShuffle}
             disabled={filteredCards.length < 2}
-            className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-[#E2E8F0] bg-white px-3 text-xs font-semibold text-[#102544] hover:bg-[#EDF2FA] disabled:opacity-40 dark:border-[#24385C] dark:bg-[#122443] dark:text-white dark:hover:bg-[#16294B]"
+            className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-[var(--light-line)] bg-white px-3 text-xs font-semibold text-[var(--navy)] hover:bg-[var(--light-soft)] disabled:opacity-40 dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)] dark:text-white dark:hover:bg-[var(--dark-soft)]"
           >
             <Shuffle className="h-3.5 w-3.5" />
             <span>Shuffle</span>
@@ -271,11 +271,11 @@ export const FlashcardsPage: React.FC = () => {
       ) : viewMode === 'deck' && currentCard ? (
         <div className="mx-auto mt-8 max-w-2xl">
           {/* Card Counter */}
-          <div className="mb-3 flex items-center justify-between text-xs font-medium text-[#64748B] dark:text-[#9FB0C8]">
+          <div className="mb-3 flex items-center justify-between text-xs font-medium text-[var(--light-muted)] dark:text-[var(--dark-muted)]">
             <span>
-              Card <strong className="font-mono-num text-[#102544] dark:text-white">{safeIdx + 1}</strong> of{' '}
-              <strong className="font-mono-num text-[#102544] dark:text-white">{filteredCards.length}</strong> ·{' '}
-              <span className="font-bold text-[#102544] dark:text-[#FACC15]">{currentCard.category}</span>
+              Card <strong className="font-mono-num text-[var(--navy)] dark:text-white">{safeIdx + 1}</strong> of{' '}
+              <strong className="font-mono-num text-[var(--navy)] dark:text-white">{filteredCards.length}</strong> ·{' '}
+              <span className="font-bold text-[var(--navy)] dark:text-[var(--yellow)]">{currentCard.category}</span>
             </span>
             <span>{isFlipped ? 'Answer Side' : 'Question Side · Tap card to flip'}</span>
           </div>
@@ -293,7 +293,7 @@ export const FlashcardsPage: React.FC = () => {
             className={`group relative flex min-h-[270px] w-full cursor-pointer flex-col justify-between rounded-2xl border-2 p-6 text-left shadow-xs transition-all sm:p-8 ${
               isFlipped
                 ? 'border-[#16A36A] bg-emerald-50/70 dark:border-emerald-500/70 dark:bg-emerald-950/25'
-                : 'border-[#E2E8F0] bg-white hover:border-[#102544] dark:border-[#24385C] dark:bg-[#122443] dark:hover:border-[#FACC15]'
+                : 'border-[var(--light-line)] bg-white hover:border-[var(--navy)] dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)] dark:hover:border-[var(--yellow)]'
             }`}
           >
             <div className="flex w-full items-center justify-between gap-2">
@@ -301,7 +301,7 @@ export const FlashcardsPage: React.FC = () => {
                 className={`text-[11px] font-bold uppercase tracking-wider ${
                   isFlipped
                     ? 'text-[#16A36A] dark:text-emerald-400'
-                    : 'text-[#102544] dark:text-[#FACC15]'
+                    : 'text-[var(--navy)] dark:text-[var(--yellow)]'
                 }`}
               >
                 {isFlipped ? 'Answer' : currentCard.category}
@@ -318,27 +318,27 @@ export const FlashcardsPage: React.FC = () => {
             <div className="my-6">
               {isFlipped ? (
                 <>
-                  <div className="text-xs font-medium text-[#64748B] dark:text-[#9FB0C8]">
+                  <div className="text-xs font-medium text-[var(--light-muted)] dark:text-[var(--dark-muted)]">
                     {currentCard.front}
                   </div>
-                  <div className="mt-2 font-display text-xl font-extrabold leading-snug text-[#102544] sm:text-2xl dark:text-white">
+                  <div className="mt-2 font-display text-xl font-extrabold leading-snug text-[var(--navy)] sm:text-2xl dark:text-white">
                     {currentCard.back}
                   </div>
                   {currentCard.hint && (
-                    <div className="mt-3 rounded-xl border border-[#16A36A]/25 bg-white/90 px-3.5 py-2.5 text-xs text-[#172033] dark:border-emerald-500/20 dark:bg-[#0B1730] dark:text-[#F1F5F9]">
+                    <div className="mt-3 rounded-xl border border-[#16A36A]/25 bg-white/90 px-3.5 py-2.5 text-xs text-[var(--light-text)] dark:border-emerald-500/20 dark:bg-[var(--dark-bg)] dark:text-[var(--dark-text)]">
                       <strong>Exam Tip:</strong> {currentCard.hint}
                     </div>
                   )}
                 </>
               ) : (
-                <h2 className="font-display text-xl font-extrabold leading-snug text-[#102544] sm:text-2xl dark:text-white">
+                <h2 className="font-display text-xl font-extrabold leading-snug text-[var(--navy)] sm:text-2xl dark:text-white">
                   {currentCard.front}
                 </h2>
               )}
             </div>
 
-            <div className="flex w-full items-center justify-between text-xs text-[#64748B] dark:text-[#9FB0C8]">
-              <span className="inline-flex items-center gap-1.5 font-semibold text-[#102544] dark:text-[#FACC15]">
+            <div className="flex w-full items-center justify-between text-xs text-[var(--light-muted)] dark:text-[var(--dark-muted)]">
+              <span className="inline-flex items-center gap-1.5 font-semibold text-[var(--navy)] dark:text-[var(--yellow)]">
                 <Eye className="h-3.5 w-3.5" />
                 <span>{isFlipped ? 'Click to see question again' : 'Tap card or press Space to reveal answer'}</span>
               </span>
@@ -348,18 +348,18 @@ export const FlashcardsPage: React.FC = () => {
 
           {/* Optional Hint Toggle on Question Side */}
           {!isFlipped && currentCard.hint && (
-            <div className="mt-3 flex items-center justify-between rounded-xl border border-[#E2E8F0] bg-white px-4 py-2.5 text-xs dark:border-[#24385C] dark:bg-[#122443]">
+            <div className="mt-3 flex items-center justify-between rounded-xl border border-[var(--light-line)] bg-white px-4 py-2.5 text-xs dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)]">
               {showHint ? (
-                <span className="text-[#172033] dark:text-[#F1F5F9]">
+                <span className="text-[var(--light-text)] dark:text-[var(--dark-text)]">
                   <strong>Hint:</strong> {currentCard.hint}
                 </span>
               ) : (
-                <span className="text-[#64748B] dark:text-[#9FB0C8]">Need a small clue first?</span>
+                <span className="text-[var(--light-muted)] dark:text-[var(--dark-muted)]">Need a small clue first?</span>
               )}
               <button
                 type="button"
                 onClick={() => setShowHint((v) => !v)}
-                className="font-bold text-[#102544] hover:underline dark:text-[#FACC15]"
+                className="font-bold text-[var(--navy)] hover:underline dark:text-[var(--yellow)]"
               >
                 {showHint ? 'Hide Hint' : 'Show Hint'}
               </button>
@@ -371,7 +371,7 @@ export const FlashcardsPage: React.FC = () => {
             <button
               type="button"
               onClick={() => goToIndex(safeIdx - 1)}
-              className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-[#E2E8F0] bg-white px-4 text-sm font-semibold text-[#102544] hover:bg-[#EDF2FA] dark:border-[#24385C] dark:bg-[#122443] dark:text-white dark:hover:bg-[#16294B]"
+              className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-[var(--light-line)] bg-white px-4 text-sm font-semibold text-[var(--navy)] hover:bg-[var(--light-soft)] dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)] dark:text-white dark:hover:bg-[var(--dark-soft)]"
             >
               <ChevronLeft className="h-4 w-4" />
               <span>Previous</span>
@@ -403,7 +403,7 @@ export const FlashcardsPage: React.FC = () => {
             <button
               type="button"
               onClick={() => goToIndex(safeIdx + 1)}
-              className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-[#FACC15] px-4 text-sm font-bold text-[#102544] transition-colors hover:bg-[#EAB308]"
+              className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-[var(--yellow)] px-4 text-sm font-bold text-[var(--accent-ink)] transition-colors hover:bg-[var(--yellow-hover)]"
             >
               <span>Next Card</span>
               <ChevronRight className="h-4 w-4" />
@@ -418,11 +418,11 @@ export const FlashcardsPage: React.FC = () => {
             return (
               <div
                 key={card.id}
-                className="flex flex-col justify-between rounded-2xl border border-[#E2E8F0] bg-white p-5 shadow-xs dark:border-[#24385C] dark:bg-[#122443]"
+                className="flex flex-col justify-between rounded-2xl border border-[var(--light-line)] bg-white p-5 shadow-xs dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)]"
               >
                 <div>
                   <div className="flex items-center justify-between gap-2 text-xs">
-                    <span className="font-bold text-[#102544] dark:text-[#FACC15]">
+                    <span className="font-bold text-[var(--navy)] dark:text-[var(--yellow)]">
                       #{idx + 1} · {card.category}
                     </span>
                     <button
@@ -431,21 +431,21 @@ export const FlashcardsPage: React.FC = () => {
                       className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 font-semibold ${
                         done
                           ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300'
-                          : 'bg-[#EDF2FA] text-[#64748B] dark:bg-[#0B1730] dark:text-[#9FB0C8]'
+                          : 'bg-[var(--light-soft)] text-[var(--light-muted)] dark:bg-[var(--dark-bg)] dark:text-[var(--dark-muted)]'
                       }`}
                     >
                       <CheckCircle2 className="h-3 w-3" />
                       <span>{done ? 'Mastered' : 'Mark Done'}</span>
                     </button>
                   </div>
-                  <h3 className="mt-2 font-display text-base font-bold text-[#102544] dark:text-white">
+                  <h3 className="mt-2 font-display text-base font-bold text-[var(--navy)] dark:text-white">
                     {card.front}
                   </h3>
-                  <p className="mt-2 rounded-xl bg-[#F4F7FC] px-3.5 py-2.5 text-sm font-semibold text-[#172033] dark:bg-[#0B1730] dark:text-emerald-300">
+                  <p className="mt-2 rounded-xl bg-[var(--light-bg)] px-3.5 py-2.5 text-sm font-semibold text-[var(--light-text)] dark:bg-[var(--dark-bg)] dark:text-emerald-300">
                     {card.back}
                   </p>
                   {card.hint && (
-                    <p className="mt-2 text-xs text-[#64748B] dark:text-[#9FB0C8]">
+                    <p className="mt-2 text-xs text-[var(--light-muted)] dark:text-[var(--dark-muted)]">
                       <strong>Tip:</strong> {card.hint}
                     </p>
                   )}

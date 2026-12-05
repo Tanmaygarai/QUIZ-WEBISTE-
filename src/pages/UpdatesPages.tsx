@@ -60,23 +60,23 @@ export const CurrentAffairsPage: React.FC = () => {
 
   return (
     <div className="mx-auto max-w-[1280px] px-4 py-8 sm:px-6 lg:px-8">
-      <div className="mb-6 flex flex-col gap-4 rounded-2xl border border-[#1B3A6B] bg-[#102544] p-6 text-white shadow-sm sm:flex-row sm:items-end sm:justify-between sm:p-8">
+      <div className="mb-6 flex flex-col gap-4 rounded-2xl border border-[var(--navy-soft)] bg-[var(--navy)] p-6 text-white shadow-sm sm:flex-row sm:items-end sm:justify-between sm:p-8">
         <div>
           <div className="mb-1 flex items-center gap-2">
-            <Newspaper className="h-5 w-5 text-[#FACC15]" />
+            <Newspaper className="h-5 w-5 text-[var(--yellow)]" />
             <DemoLabel text={t.common.sample} />
           </div>
           <h1 className="font-display text-3xl font-extrabold tracking-tight">
             {t.updates.affairsTitle}
           </h1>
-          <p className="mt-1 text-sm text-[#CBD5E1]">{t.updates.affairsSub}</p>
+          <p className="mt-1 text-sm text-[var(--hero-muted)]">{t.updates.affairsSub}</p>
         </div>
 
         {/* Period Tabs */}
         <div
           role="tablist"
           aria-label={t.updates.affairsTitle}
-          className="inline-flex rounded-xl border border-white/20 bg-[#0B1730]/60 p-1"
+          className="inline-flex rounded-xl border border-white/20 bg-[var(--dark-bg)]/60 p-1"
         >
           {periodLabels.map((p) => (
             <button
@@ -87,8 +87,8 @@ export const CurrentAffairsPage: React.FC = () => {
               onClick={() => setPeriod(p.key)}
               className={`rounded-lg px-4 py-1.5 text-sm font-bold transition-colors ${
                 period === p.key
-                  ? 'bg-[#FACC15] text-[#102544]'
-                  : 'text-[#CBD5E1] hover:text-white'
+                  ? 'bg-[var(--yellow)] text-[var(--accent-ink)]'
+                  : 'text-[var(--hero-muted)] hover:text-white'
               }`}
             >
               {p.label}
@@ -107,8 +107,8 @@ export const CurrentAffairsPage: React.FC = () => {
               onClick={() => setCategory(cat)}
               className={`rounded-xl border px-3.5 py-2 text-xs sm:text-sm font-semibold transition-colors ${
                 category === cat
-                  ? 'border-[#102544] bg-[#102544] text-white dark:border-[#FACC15] dark:bg-[#FACC15] dark:text-[#102544]'
-                  : 'border-[#E2E8F0] bg-white text-[#172033] hover:bg-[#EDF2FA] dark:border-[#24385C] dark:bg-[#122443] dark:text-[#F1F5F9] dark:hover:bg-[#16294B]'
+                  ? 'border-[var(--navy)] bg-[var(--navy)] text-white dark:border-[var(--yellow)] dark:bg-[var(--yellow)] dark:text-[var(--accent-ink)]'
+                  : 'border-[var(--light-line)] bg-white text-[var(--light-text)] hover:bg-[var(--light-soft)] dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)] dark:text-[var(--dark-text)] dark:hover:bg-[var(--dark-soft)]'
               }`}
             >
               {cat === 'All' ? t.common.all : cat}
@@ -120,8 +120,8 @@ export const CurrentAffairsPage: React.FC = () => {
             aria-pressed={savedOnly}
             className={`inline-flex items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs sm:text-sm font-semibold transition-colors ${
               savedOnly
-                ? 'border-[#102544] bg-[#102544] text-[#FACC15] dark:border-[#FACC15] dark:bg-[#FACC15] dark:text-[#102544]'
-                : 'border-[#E2E8F0] bg-white text-[#172033] hover:bg-[#EDF2FA] dark:border-[#24385C] dark:bg-[#122443] dark:text-[#F1F5F9] dark:hover:bg-[#16294B]'
+                ? 'border-[var(--navy)] bg-[var(--navy)] text-[var(--yellow)] dark:border-[var(--yellow)] dark:bg-[var(--yellow)] dark:text-[var(--accent-ink)]'
+                : 'border-[var(--light-line)] bg-white text-[var(--light-text)] hover:bg-[var(--light-soft)] dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)] dark:text-[var(--dark-text)] dark:hover:bg-[var(--dark-soft)]'
             }`}
           >
             <Bookmark className={`h-3.5 w-3.5 ${savedOnly ? 'fill-current' : ''}`} />
@@ -131,13 +131,13 @@ export const CurrentAffairsPage: React.FC = () => {
         </div>
 
         <div className="relative w-full sm:w-72">
-          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#64748B]" />
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--light-muted)]" />
           <input
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder={t.updates.searchAffairs}
-            className="h-10 w-full rounded-xl border border-[#E2E8F0] bg-white pl-9 pr-3 text-sm text-[#172033] placeholder:text-[#64748B] focus:border-[#102544] focus:outline-none dark:border-[#24385C] dark:bg-[#122443] dark:text-white dark:focus:border-[#FACC15]"
+            className="h-10 w-full rounded-xl border border-[var(--light-line)] bg-white pl-9 pr-3 text-sm text-[var(--light-text)] placeholder:text-[var(--light-muted)] focus:border-[var(--navy)] focus:outline-none dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)] dark:text-white dark:focus:border-[var(--yellow)]"
           />
         </div>
       </div>
@@ -157,24 +157,24 @@ export const CurrentAffairsPage: React.FC = () => {
             return (
               <article
                 key={item.id}
-                className="flex flex-col justify-between rounded-2xl border border-[#E2E8F0] bg-white p-5 shadow-xs transition-colors hover:border-[#102544]/40 dark:border-[#24385C] dark:bg-[#122443] dark:hover:border-[#FACC15]/40"
+                className="flex flex-col justify-between rounded-2xl border border-[var(--light-line)] bg-white p-5 shadow-xs transition-colors hover:border-[var(--navy)]/40 dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)] dark:hover:border-[var(--yellow)]/40"
               >
                 <div>
                   <div className="mb-2 flex items-center justify-between gap-2 text-xs">
-                    <span className="font-bold text-[#102544] dark:text-[#FACC15]">
+                    <span className="font-bold text-[var(--navy)] dark:text-[var(--yellow)]">
                       {item.category}
                     </span>
                     <div className="flex items-center gap-2">
                       <DemoLabel text={t.common.sample} />
-                      <span className="font-mono-num text-[#64748B] dark:text-[#9FB0C8]">
+                      <span className="font-mono-num text-[var(--light-muted)] dark:text-[var(--dark-muted)]">
                         {item.date}
                       </span>
                     </div>
                   </div>
-                  <h2 className="font-display text-lg font-bold text-[#102544] dark:text-white">
+                  <h2 className="font-display text-lg font-bold text-[var(--navy)] dark:text-white">
                     {item.title}
                   </h2>
-                  <p className="mt-2 text-sm leading-relaxed text-[#64748B] dark:text-[#9FB0C8]">
+                  <p className="mt-2 text-sm leading-relaxed text-[var(--light-muted)] dark:text-[var(--dark-muted)]">
                     {item.summary}
                   </p>
                 </div>
@@ -188,8 +188,8 @@ export const CurrentAffairsPage: React.FC = () => {
                     }}
                     className={`inline-flex h-8 items-center gap-1.5 rounded-lg border px-3 text-xs font-bold transition-colors ${
                       isSaved
-                        ? 'border-[#102544] bg-[#102544] text-[#FACC15] dark:border-[#FACC15] dark:bg-[#16294B]'
-                        : 'border-[#E2E8F0] bg-white text-[#172033] hover:bg-[#F4F7FC] dark:border-[#24385C] dark:bg-[#0B1730] dark:text-[#F1F5F9] dark:hover:bg-[#16294B]'
+                        ? 'border-[var(--navy)] bg-[var(--navy)] text-[var(--yellow)] dark:border-[var(--yellow)] dark:bg-[var(--dark-soft)]'
+                        : 'border-[var(--light-line)] bg-white text-[var(--light-text)] hover:bg-[var(--light-bg)] dark:border-[var(--dark-line)] dark:bg-[var(--dark-bg)] dark:text-[var(--dark-text)] dark:hover:bg-[var(--dark-soft)]'
                     }`}
                   >
                     <Bookmark className={`h-3.5 w-3.5 ${isSaved ? 'fill-current' : ''}`} />
@@ -234,19 +234,19 @@ export const JobsPage: React.FC = () => {
 
   return (
     <div className="mx-auto max-w-[1280px] px-4 py-8 sm:px-6 lg:px-8">
-      <div className="mb-6 rounded-2xl border border-[#1B3A6B] bg-[#102544] p-6 text-white shadow-sm sm:p-8">
+      <div className="mb-6 rounded-2xl border border-[var(--navy-soft)] bg-[var(--navy)] p-6 text-white shadow-sm sm:p-8">
         <div className="mb-1 flex items-center gap-2">
-          <Briefcase className="h-5 w-5 text-[#FACC15]" />
+          <Briefcase className="h-5 w-5 text-[var(--yellow)]" />
           <DemoLabel text={t.common.sampleNotReal} />
         </div>
         <h1 className="font-display text-3xl font-extrabold tracking-tight">
           {t.updates.jobsTitle}
         </h1>
-        <p className="mt-1 text-sm text-[#CBD5E1]">{t.updates.jobsSub}</p>
+        <p className="mt-1 text-sm text-[var(--hero-muted)]">{t.updates.jobsSub}</p>
       </div>
 
       {/* Tabs */}
-      <div className="mb-6 flex flex-wrap items-center gap-2 border-b border-[#E2E8F0] pb-3 dark:border-[#24385C]">
+      <div className="mb-6 flex flex-wrap items-center gap-2 border-b border-[var(--light-line)] pb-3 dark:border-[var(--dark-line)]">
         {jobTabs.map((tab, idx) => (
           <button
             key={tab}
@@ -258,8 +258,8 @@ export const JobsPage: React.FC = () => {
             }}
             className={`rounded-xl px-4 py-2 text-sm font-semibold transition-colors ${
               !savedOnly && activeTab === tab
-                ? 'bg-[#102544] text-white dark:bg-[#FACC15] dark:text-[#102544]'
-                : 'border border-[#E2E8F0] bg-white text-[#172033] hover:bg-[#EDF2FA] dark:border-[#24385C] dark:bg-[#122443] dark:text-[#F1F5F9] dark:hover:bg-[#16294B]'
+                ? 'bg-[var(--navy)] text-white dark:bg-[var(--yellow)] dark:text-[var(--accent-ink)]'
+                : 'border border-[var(--light-line)] bg-white text-[var(--light-text)] hover:bg-[var(--light-soft)] dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)] dark:text-[var(--dark-text)] dark:hover:bg-[var(--dark-soft)]'
             }`}
           >
             {t.updates.jobTabs[idx] || tab}
@@ -274,8 +274,8 @@ export const JobsPage: React.FC = () => {
           aria-pressed={savedOnly}
           className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-sm font-semibold transition-colors ${
             savedOnly
-              ? 'bg-[#102544] text-[#FACC15] dark:bg-[#FACC15] dark:text-[#102544]'
-              : 'border border-[#E2E8F0] bg-white text-[#172033] hover:bg-[#EDF2FA] dark:border-[#24385C] dark:bg-[#122443] dark:text-[#F1F5F9] dark:hover:bg-[#16294B]'
+              ? 'bg-[var(--navy)] text-[var(--yellow)] dark:bg-[var(--yellow)] dark:text-[var(--accent-ink)]'
+              : 'border border-[var(--light-line)] bg-white text-[var(--light-text)] hover:bg-[var(--light-soft)] dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)] dark:text-[var(--dark-text)] dark:hover:bg-[var(--dark-soft)]'
           }`}
         >
           <Bookmark className={`h-3.5 w-3.5 ${savedOnly ? 'fill-current' : ''}`} />
@@ -300,30 +300,30 @@ export const JobsPage: React.FC = () => {
             return (
               <div
                 key={job.id}
-                className="overflow-hidden rounded-2xl border border-[#E2E8F0] bg-white shadow-xs dark:border-[#24385C] dark:bg-[#122443]"
+                className="overflow-hidden rounded-2xl border border-[var(--light-line)] bg-white shadow-xs dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)]"
               >
                 <div className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between">
                   <div>
                     <div className="flex flex-wrap items-center gap-2 text-xs">
                       <DemoLabel text={t.common.sampleNotReal} />
-                      <span className="text-[#64748B]">·</span>
-                      <span className="font-medium text-[#64748B] dark:text-[#9FB0C8]">
+                      <span className="text-[var(--light-muted)]">·</span>
+                      <span className="font-medium text-[var(--light-muted)] dark:text-[var(--dark-muted)]">
                         {job.organization}
                       </span>
                     </div>
-                    <h2 className="mt-1 font-display text-lg font-bold text-[#102544] dark:text-white">
+                    <h2 className="mt-1 font-display text-lg font-bold text-[var(--navy)] dark:text-white">
                       {job.title}
                     </h2>
-                    <div className="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-xs text-[#64748B] dark:text-[#9FB0C8]">
+                    <div className="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-xs text-[var(--light-muted)] dark:text-[var(--dark-muted)]">
                       <span>
                         {t.updates.publishedOn}:{' '}
-                        <strong className="font-mono-num text-[#102544] dark:text-white">
+                        <strong className="font-mono-num text-[var(--navy)] dark:text-white">
                           {job.publishedDate}
                         </strong>
                       </span>
                       <span>
                         {t.updates.deadline}:{' '}
-                        <strong className="font-mono-num text-[#102544] dark:text-[#FACC15]">
+                        <strong className="font-mono-num text-[var(--navy)] dark:text-[var(--yellow)]">
                           {job.deadline}
                         </strong>
                       </span>
@@ -340,8 +340,8 @@ export const JobsPage: React.FC = () => {
                       }}
                       className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-bold transition-colors sm:text-sm ${
                         isSaved
-                          ? 'border-[#102544] bg-[#102544] text-[#FACC15] dark:border-[#FACC15] dark:bg-[#16294B]'
-                          : 'border-[#E2E8F0] bg-white text-[#172033] hover:bg-[#EDF2FA] dark:border-[#24385C] dark:bg-[#0B1730] dark:text-white dark:hover:bg-[#16294B]'
+                          ? 'border-[var(--navy)] bg-[var(--navy)] text-[var(--yellow)] dark:border-[var(--yellow)] dark:bg-[var(--dark-soft)]'
+                          : 'border-[var(--light-line)] bg-white text-[var(--light-text)] hover:bg-[var(--light-soft)] dark:border-[var(--dark-line)] dark:bg-[var(--dark-bg)] dark:text-white dark:hover:bg-[var(--dark-soft)]'
                       }`}
                     >
                       <Bookmark className={`h-3.5 w-3.5 ${isSaved ? 'fill-current' : ''}`} />
@@ -351,7 +351,7 @@ export const JobsPage: React.FC = () => {
                       type="button"
                       onClick={() => setExpandedId(isOpen ? null : job.id)}
                       aria-expanded={isOpen}
-                      className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-[#E2E8F0] bg-[#F4F7FC] px-4 py-2 text-sm font-semibold text-[#102544] hover:bg-[#EDF2FA] dark:border-[#24385C] dark:bg-[#0B1730] dark:text-white dark:hover:bg-[#16294B]"
+                      className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-[var(--light-line)] bg-[var(--light-bg)] px-4 py-2 text-sm font-semibold text-[var(--navy)] hover:bg-[var(--light-soft)] dark:border-[var(--dark-line)] dark:bg-[var(--dark-bg)] dark:text-white dark:hover:bg-[var(--dark-soft)]"
                     >
                       <span>{isOpen ? t.common.hide : t.common.details}</span>
                       <ChevronDown
@@ -362,29 +362,29 @@ export const JobsPage: React.FC = () => {
                 </div>
 
                 {isOpen && (
-                  <div className="border-t border-[#E2E8F0] bg-[#F4F7FC]/80 px-5 py-4 text-sm dark:border-[#24385C] dark:bg-[#0B1730]/70">
+                  <div className="border-t border-[var(--light-line)] bg-[var(--light-bg)]/80 px-5 py-4 text-sm dark:border-[var(--dark-line)] dark:bg-[var(--dark-bg)]/70">
                     <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
                       <div>
-                        <div className="text-xs text-[#64748B] dark:text-[#9FB0C8]">
+                        <div className="text-xs text-[var(--light-muted)] dark:text-[var(--dark-muted)]">
                           {t.updates.appStart}
                         </div>
-                        <div className="mt-0.5 font-mono-num font-semibold text-[#102544] dark:text-white">
+                        <div className="mt-0.5 font-mono-num font-semibold text-[var(--navy)] dark:text-white">
                           {job.startDate}
                         </div>
                       </div>
                       <div>
-                        <div className="text-xs text-[#64748B] dark:text-[#9FB0C8]">
+                        <div className="text-xs text-[var(--light-muted)] dark:text-[var(--dark-muted)]">
                           {t.updates.deadline}
                         </div>
-                        <div className="mt-0.5 font-mono-num font-semibold text-[#102544] dark:text-white">
+                        <div className="mt-0.5 font-mono-num font-semibold text-[var(--navy)] dark:text-white">
                           {job.deadline}
                         </div>
                       </div>
                       <div>
-                        <div className="text-xs text-[#64748B] dark:text-[#9FB0C8]">
+                        <div className="text-xs text-[var(--light-muted)] dark:text-[var(--dark-muted)]">
                           {t.updates.eligibility}
                         </div>
-                        <div className="mt-0.5 font-medium text-[#172033] dark:text-[#F1F5F9]">
+                        <div className="mt-0.5 font-medium text-[var(--light-text)] dark:text-[var(--dark-text)]">
                           {job.eligibility}
                         </div>
                       </div>
@@ -394,7 +394,7 @@ export const JobsPage: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => showToast(t.updates.officialNoticeToast)}
-                        className="inline-flex items-center gap-1.5 rounded-xl bg-[#FACC15] px-4 py-2 text-xs font-bold text-[#102544] transition-colors hover:bg-[#EAB308]"
+                        className="inline-flex items-center gap-1.5 rounded-xl bg-[var(--yellow)] px-4 py-2 text-xs font-bold text-[var(--accent-ink)] transition-colors hover:bg-[var(--yellow-hover)]"
                       >
                         <span>{t.updates.officialNotice}</span>
                         <ExternalLink className="h-3.5 w-3.5" />
@@ -423,19 +423,19 @@ export const LeaderboardPage: React.FC = () => {
 
   return (
     <div className="mx-auto max-w-[1280px] px-4 py-8 sm:px-6 lg:px-8">
-      <div className="mb-6 flex flex-col gap-4 rounded-2xl border border-[#1B3A6B] bg-[#102544] p-6 text-white shadow-sm sm:flex-row sm:items-end sm:justify-between sm:p-8">
+      <div className="mb-6 flex flex-col gap-4 rounded-2xl border border-[var(--navy-soft)] bg-[var(--navy)] p-6 text-white shadow-sm sm:flex-row sm:items-end sm:justify-between sm:p-8">
         <div>
           <div className="mb-1 flex items-center gap-2">
-            <Trophy className="h-5 w-5 text-[#FACC15]" />
+            <Trophy className="h-5 w-5 text-[var(--yellow)]" />
             <DemoLabel text={t.common.sample} />
           </div>
           <h1 className="font-display text-3xl font-extrabold tracking-tight">
             {t.updates.leaderboardTitle}
           </h1>
-          <p className="mt-1 text-sm text-[#CBD5E1]">{t.updates.leaderboardSub}</p>
+          <p className="mt-1 text-sm text-[var(--hero-muted)]">{t.updates.leaderboardSub}</p>
         </div>
 
-        <div className="inline-flex rounded-xl border border-white/20 bg-[#0B1730]/60 p-1">
+        <div className="inline-flex rounded-xl border border-white/20 bg-[var(--dark-bg)]/60 p-1">
           {(['Daily', 'Weekly', 'Monthly'] as const).map((key, idx) => (
             <button
               key={key}
@@ -443,8 +443,8 @@ export const LeaderboardPage: React.FC = () => {
               onClick={() => setPeriod(key)}
               className={`rounded-lg px-4 py-1.5 text-sm font-bold transition-colors ${
                 period === key
-                  ? 'bg-[#FACC15] text-[#102544]'
-                  : 'text-[#CBD5E1] hover:text-white'
+                  ? 'bg-[var(--yellow)] text-[var(--accent-ink)]'
+                  : 'text-[var(--hero-muted)] hover:text-white'
               }`}
             >
               {t.updates.tabsPeriod[idx] || key}
@@ -455,32 +455,32 @@ export const LeaderboardPage: React.FC = () => {
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
         <div className="lg:col-span-8">
-          <div className="overflow-hidden rounded-2xl border border-[#E2E8F0] bg-white shadow-xs dark:border-[#24385C] dark:bg-[#122443]">
+          <div className="overflow-hidden rounded-2xl border border-[var(--light-line)] bg-white shadow-xs dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)]">
             <table className="w-full text-left text-sm">
-              <thead className="border-b border-[#E2E8F0] bg-[#F4F7FC] text-xs font-bold uppercase tracking-wider text-[#64748B] dark:border-[#24385C] dark:bg-[#0B1730] dark:text-[#9FB0C8]">
+              <thead className="border-b border-[var(--light-line)] bg-[var(--light-bg)] text-xs font-bold uppercase tracking-wider text-[var(--light-muted)] dark:border-[var(--dark-line)] dark:bg-[var(--dark-bg)] dark:text-[var(--dark-muted)]">
                 <tr>
                   <th className="px-5 py-3">#</th>
                   <th className="px-5 py-3">{t.account.displayName}</th>
                   <th className="px-5 py-3 text-right">{t.common.pts}</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#E2E8F0] dark:divide-[#24385C]">
+              <tbody className="divide-y divide-[var(--light-line)] dark:divide-[var(--dark-line)]">
                 {rows.map((entry, idx) => (
                   <tr
                     key={entry.name}
                     className={
                       entry.name === state.profile.name
-                        ? 'bg-[#FACC15]/15 dark:bg-[#FACC15]/10'
+                        ? 'bg-[var(--yellow)]/15 dark:bg-[var(--yellow)]/10'
                         : ''
                     }
                   >
-                    <td className="px-5 py-3.5 font-mono-num font-bold text-[#102544] dark:text-[#FACC15]">
+                    <td className="px-5 py-3.5 font-mono-num font-bold text-[var(--navy)] dark:text-[var(--yellow)]">
                       #{idx + 1}
                     </td>
-                    <td className="px-5 py-3.5 font-semibold text-[#172033] dark:text-white">
+                    <td className="px-5 py-3.5 font-semibold text-[var(--light-text)] dark:text-white">
                       {entry.name}
                     </td>
-                    <td className="px-5 py-3.5 text-right font-mono-num font-bold text-[#102544] dark:text-[#F1F5F9]">
+                    <td className="px-5 py-3.5 text-right font-mono-num font-bold text-[var(--navy)] dark:text-[var(--dark-text)]">
                       {entry.points} {t.common.pts}
                     </td>
                   </tr>
@@ -491,27 +491,27 @@ export const LeaderboardPage: React.FC = () => {
         </div>
 
         <div className="space-y-6 lg:col-span-4">
-          <div className="rounded-2xl border border-[#E2E8F0] bg-white p-5 shadow-xs dark:border-[#24385C] dark:bg-[#122443]">
-            <h2 className="font-display text-lg font-bold text-[#102544] dark:text-white">
+          <div className="rounded-2xl border border-[var(--light-line)] bg-white p-5 shadow-xs dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)]">
+            <h2 className="font-display text-lg font-bold text-[var(--navy)] dark:text-white">
               {t.updates.yourRankTitle}
             </h2>
             <div className="mt-3 flex items-baseline justify-between">
-              <span className="text-sm font-semibold text-[#172033] dark:text-[#F1F5F9]">
+              <span className="text-sm font-semibold text-[var(--light-text)] dark:text-[var(--dark-text)]">
                 {state.profile.name}
               </span>
-              <span className="font-mono-num text-xl font-extrabold text-[#102544] dark:text-[#FACC15]">
+              <span className="font-mono-num text-xl font-extrabold text-[var(--navy)] dark:text-[var(--yellow)]">
                 {1175 + localBonusPoints} {t.common.pts}
               </span>
             </div>
-            <p className="mt-2 text-xs leading-relaxed text-[#64748B] dark:text-[#9FB0C8]">
+            <p className="mt-2 text-xs leading-relaxed text-[var(--light-muted)] dark:text-[var(--dark-muted)]">
               {t.updates.yourRankNote}
             </p>
           </div>
 
-          <div className="rounded-2xl border border-[#E2E8F0] bg-white p-5 shadow-xs dark:border-[#24385C] dark:bg-[#122443]">
+          <div className="rounded-2xl border border-[var(--light-line)] bg-white p-5 shadow-xs dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)]">
             <div className="flex items-center gap-2">
-              <Award className="h-5 w-5 text-[#FACC15]" />
-              <h2 className="font-display text-lg font-bold text-[#102544] dark:text-white">
+              <Award className="h-5 w-5 text-[var(--yellow)]" />
+              <h2 className="font-display text-lg font-bold text-[var(--navy)] dark:text-white">
                 {t.updates.badgesTitle}
               </h2>
             </div>
@@ -519,7 +519,7 @@ export const LeaderboardPage: React.FC = () => {
               {ACHIEVEMENT_BADGES.map((badge) => (
                 <div
                   key={badge}
-                  className="rounded-xl border border-[#E2E8F0] bg-[#F4F7FC] px-3 py-2.5 text-xs font-semibold text-[#172033] dark:border-[#24385C] dark:bg-[#0B1730] dark:text-[#F1F5F9]"
+                  className="rounded-xl border border-[var(--light-line)] bg-[var(--light-bg)] px-3 py-2.5 text-xs font-semibold text-[var(--light-text)] dark:border-[var(--dark-line)] dark:bg-[var(--dark-bg)] dark:text-[var(--dark-text)]"
                 >
                   {badge}
                 </div>
@@ -565,27 +565,27 @@ export const PlannerPage: React.FC = () => {
 
   return (
     <div className="mx-auto max-w-[1280px] px-4 py-8 sm:px-6 lg:px-8">
-      <div className="mb-6 rounded-2xl border border-[#1B3A6B] bg-[#102544] p-6 text-white shadow-sm sm:p-8">
+      <div className="mb-6 rounded-2xl border border-[var(--navy-soft)] bg-[var(--navy)] p-6 text-white shadow-sm sm:p-8">
         <div className="mb-1 flex items-center gap-2">
-          <Calendar className="h-5 w-5 text-[#FACC15]" />
+          <Calendar className="h-5 w-5 text-[var(--yellow)]" />
           <DemoLabel text={t.common.demo} />
         </div>
         <h1 className="font-display text-3xl font-extrabold tracking-tight">
           {t.updates.plannerTitle}
         </h1>
-        <p className="mt-1 text-sm text-[#CBD5E1]">{t.updates.plannerSub}</p>
+        <p className="mt-1 text-sm text-[var(--hero-muted)]">{t.updates.plannerSub}</p>
       </div>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
         {/* Countdown + Subject Sliders */}
         <div className="space-y-6 lg:col-span-5">
-          <div className="rounded-2xl border border-[#E2E8F0] bg-white p-5 shadow-xs dark:border-[#24385C] dark:bg-[#122443]">
-            <h2 className="font-display text-lg font-bold text-[#102544] dark:text-white">
+          <div className="rounded-2xl border border-[var(--light-line)] bg-white p-5 shadow-xs dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)]">
+            <h2 className="font-display text-lg font-bold text-[var(--navy)] dark:text-white">
               {t.updates.examCountdown}
             </h2>
             <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div>
-                <label className="mb-1 block text-xs font-semibold text-[#64748B] dark:text-[#9FB0C8]">
+                <label className="mb-1 block text-xs font-semibold text-[var(--light-muted)] dark:text-[var(--dark-muted)]">
                   {t.account.targetExam}
                 </label>
                 <select
@@ -593,7 +593,7 @@ export const PlannerPage: React.FC = () => {
                   onChange={(e) =>
                     updatePlanner((prev) => ({ ...prev, exam: e.target.value }))
                   }
-                  className="h-10 w-full rounded-xl border border-[#E2E8F0] bg-white px-3 text-sm text-[#172033] focus:border-[#102544] focus:outline-none dark:border-[#24385C] dark:bg-[#0B1730] dark:text-white dark:focus:border-[#FACC15]"
+                  className="h-10 w-full rounded-xl border border-[var(--light-line)] bg-white px-3 text-sm text-[var(--light-text)] focus:border-[var(--navy)] focus:outline-none dark:border-[var(--dark-line)] dark:bg-[var(--dark-bg)] dark:text-white dark:focus:border-[var(--yellow)]"
                 >
                   {EXAM_CATEGORIES.map((ex) => (
                     <option key={ex.id} value={ex.name}>
@@ -603,7 +603,7 @@ export const PlannerPage: React.FC = () => {
                 </select>
               </div>
               <div>
-                <label className="mb-1 block text-xs font-semibold text-[#64748B] dark:text-[#9FB0C8]">
+                <label className="mb-1 block text-xs font-semibold text-[var(--light-muted)] dark:text-[var(--dark-muted)]">
                   {t.updates.examCountdown}
                 </label>
                 <input
@@ -612,14 +612,14 @@ export const PlannerPage: React.FC = () => {
                   onChange={(e) =>
                     updatePlanner((prev) => ({ ...prev, date: e.target.value }))
                   }
-                  className="h-10 w-full rounded-xl border border-[#E2E8F0] bg-white px-3 text-sm text-[#172033] focus:border-[#102544] focus:outline-none dark:border-[#24385C] dark:bg-[#0B1730] dark:text-white dark:focus:border-[#FACC15]"
+                  className="h-10 w-full rounded-xl border border-[var(--light-line)] bg-white px-3 text-sm text-[var(--light-text)] focus:border-[var(--navy)] focus:outline-none dark:border-[var(--dark-line)] dark:bg-[var(--dark-bg)] dark:text-white dark:focus:border-[var(--yellow)]"
                 />
               </div>
             </div>
 
-            <div className="mt-4 rounded-xl border border-[#E2E8F0] bg-[#F4F7FC] p-4 dark:border-[#24385C] dark:bg-[#0B1730]">
+            <div className="mt-4 rounded-xl border border-[var(--light-line)] bg-[var(--light-bg)] p-4 dark:border-[var(--dark-line)] dark:bg-[var(--dark-bg)]">
               {daysLeftInfo.status === 'empty' && (
-                <p className="text-sm text-[#64748B] dark:text-[#9FB0C8]">
+                <p className="text-sm text-[var(--light-muted)] dark:text-[var(--dark-muted)]">
                   {t.updates.pickExamDate}
                 </p>
               )}
@@ -630,10 +630,10 @@ export const PlannerPage: React.FC = () => {
               )}
               {daysLeftInfo.status === 'ok' && (
                 <div className="flex items-baseline gap-2">
-                  <span className="font-mono-num text-3xl font-extrabold text-[#102544] dark:text-[#FACC15]">
+                  <span className="font-mono-num text-3xl font-extrabold text-[var(--navy)] dark:text-[var(--yellow)]">
                     {daysLeftInfo.days}
                   </span>
-                  <span className="text-sm font-medium text-[#172033] dark:text-[#F1F5F9]">
+                  <span className="text-sm font-medium text-[var(--light-text)] dark:text-[var(--dark-text)]">
                     {t.updates.daysLeftFor.replace('{exam}', state.planner.exam)}
                   </span>
                 </div>
@@ -641,16 +641,16 @@ export const PlannerPage: React.FC = () => {
             </div>
           </div>
 
-          <div className="rounded-2xl border border-[#E2E8F0] bg-white p-5 shadow-xs dark:border-[#24385C] dark:bg-[#122443]">
-            <h2 className="font-display text-lg font-bold text-[#102544] dark:text-white">
+          <div className="rounded-2xl border border-[var(--light-line)] bg-white p-5 shadow-xs dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)]">
+            <h2 className="font-display text-lg font-bold text-[var(--navy)] dark:text-white">
               {t.updates.prepProgressTitle}
             </h2>
             <div className="mt-4 space-y-4">
               {Object.entries(state.planner.subjectProgress).map(([subj, pct]) => (
                 <div key={subj}>
                   <div className="mb-1 flex items-center justify-between text-sm">
-                    <span className="font-medium text-[#172033] dark:text-[#F1F5F9]">{subj}</span>
-                    <span className="font-mono-num font-bold text-[#102544] dark:text-[#FACC15]">
+                    <span className="font-medium text-[var(--light-text)] dark:text-[var(--dark-text)]">{subj}</span>
+                    <span className="font-mono-num font-bold text-[var(--navy)] dark:text-[var(--yellow)]">
                       {pct}%
                     </span>
                   </div>
@@ -667,7 +667,7 @@ export const PlannerPage: React.FC = () => {
                         subjectProgress: { ...prev.subjectProgress, [subj]: val },
                       }));
                     }}
-                    className="h-2 w-full cursor-pointer accent-[#102544]"
+                    className="h-2 w-full cursor-pointer accent-[var(--navy)]"
                   />
                 </div>
               ))}
@@ -677,8 +677,8 @@ export const PlannerPage: React.FC = () => {
 
         {/* Today's Targets */}
         <div className="lg:col-span-7">
-          <div className="rounded-2xl border border-[#E2E8F0] bg-white p-5 shadow-xs dark:border-[#24385C] dark:bg-[#122443]">
-            <h2 className="font-display text-lg font-bold text-[#102544] dark:text-white">
+          <div className="rounded-2xl border border-[var(--light-line)] bg-white p-5 shadow-xs dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)]">
+            <h2 className="font-display text-lg font-bold text-[var(--navy)] dark:text-white">
               {t.updates.todaysTargets}
             </h2>
 
@@ -688,11 +688,11 @@ export const PlannerPage: React.FC = () => {
                 value={newTask}
                 onChange={(e) => setNewTask(e.target.value)}
                 placeholder={t.updates.newTargetPlaceholder}
-                className="h-10 min-w-0 flex-1 rounded-xl border border-[#E2E8F0] bg-white px-3 text-sm text-[#172033] placeholder:text-[#64748B] focus:border-[#102544] focus:outline-none dark:border-[#24385C] dark:bg-[#0B1730] dark:text-white dark:focus:border-[#FACC15]"
+                className="h-10 min-w-0 flex-1 rounded-xl border border-[var(--light-line)] bg-white px-3 text-sm text-[var(--light-text)] placeholder:text-[var(--light-muted)] focus:border-[var(--navy)] focus:outline-none dark:border-[var(--dark-line)] dark:bg-[var(--dark-bg)] dark:text-white dark:focus:border-[var(--yellow)]"
               />
               <button
                 type="submit"
-                className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-xl bg-[#FACC15] px-4 text-sm font-bold text-[#102544] transition-colors hover:bg-[#EAB308]"
+                className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-xl bg-[var(--yellow)] px-4 text-sm font-bold text-[var(--accent-ink)] transition-colors hover:bg-[var(--yellow-hover)]"
               >
                 <Plus className="h-4 w-4" />
                 <span>{t.updates.addTarget}</span>
@@ -700,11 +700,11 @@ export const PlannerPage: React.FC = () => {
             </form>
 
             {state.planner.tasks.length === 0 ? (
-              <p className="mt-6 text-sm text-[#64748B] dark:text-[#9FB0C8]">
+              <p className="mt-6 text-sm text-[var(--light-muted)] dark:text-[var(--dark-muted)]">
                 {t.updates.noTargets}
               </p>
             ) : (
-              <ul className="mt-5 divide-y divide-[#E2E8F0] dark:divide-[#24385C]">
+              <ul className="mt-5 divide-y divide-[var(--light-line)] dark:divide-[var(--dark-line)]">
                 {state.planner.tasks.map((task) => (
                   <li key={task.id} className="flex items-center justify-between gap-3 py-3">
                     <button
@@ -723,7 +723,7 @@ export const PlannerPage: React.FC = () => {
                         className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md border transition-colors ${
                           task.done
                             ? 'border-[#16A36A] bg-[#16A36A] text-white'
-                            : 'border-[#E2E8F0] dark:border-[#24385C]'
+                            : 'border-[var(--light-line)] dark:border-[var(--dark-line)]'
                         }`}
                       >
                         {task.done && <Check className="h-3.5 w-3.5" />}
@@ -731,8 +731,8 @@ export const PlannerPage: React.FC = () => {
                       <span
                         className={`text-sm ${
                           task.done
-                            ? 'text-[#64748B] line-through dark:text-[#9FB0C8]/60'
-                            : 'font-medium text-[#172033] dark:text-[#F1F5F9]'
+                            ? 'text-[var(--light-muted)] line-through dark:text-[var(--dark-muted)]/60'
+                            : 'font-medium text-[var(--light-text)] dark:text-[var(--dark-text)]'
                         }`}
                       >
                         {task.text}
@@ -747,7 +747,7 @@ export const PlannerPage: React.FC = () => {
                         }))
                       }
                       aria-label={t.updates.remove}
-                      className="rounded-lg p-1.5 text-[#64748B] hover:bg-red-50 hover:text-[#E5484D] dark:hover:bg-red-950/40 dark:hover:text-red-400"
+                      className="rounded-lg p-1.5 text-[var(--light-muted)] hover:bg-red-50 hover:text-[#E5484D] dark:hover:bg-red-950/40 dark:hover:text-red-400"
                     >
                       <Trash2 className="h-4 w-4" />
                     </button>
@@ -770,20 +770,20 @@ export const AboutPage: React.FC = () => {
 
   return (
     <div className="mx-auto max-w-4xl px-4 py-8 sm:px-6 lg:px-8">
-      <div className="overflow-hidden rounded-2xl border border-[#E2E8F0] bg-white shadow-xs dark:border-[#24385C] dark:bg-[#122443]">
-        <div className="border-b border-[#1B3A6B] bg-[#102544] p-6 text-white sm:p-10">
+      <div className="overflow-hidden rounded-2xl border border-[var(--light-line)] bg-white shadow-xs dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)]">
+        <div className="border-b border-[var(--navy-soft)] bg-[var(--navy)] p-6 text-white sm:p-10">
           <div className="flex items-center gap-4">
             <img
               src={LOGO_URL}
               alt={t.brand.logoAlt}
-              className="h-16 w-16 rounded-full border-2 border-[#FACC15] object-cover"
+              className="h-16 w-16 rounded-full border-2 border-[var(--yellow)] object-cover"
               referrerPolicy="no-referrer"
             />
             <div>
               <h1 className="font-display text-3xl font-extrabold tracking-tight">
                 {t.updates.aboutTitle}
               </h1>
-              <p className="text-sm font-bold text-[#FACC15]">
+              <p className="text-sm font-bold text-[var(--yellow)]">
                 {t.brand.tagline}
               </p>
             </div>
@@ -791,7 +791,7 @@ export const AboutPage: React.FC = () => {
         </div>
 
         <div className="p-6 sm:p-10">
-          <div className="space-y-4 text-base leading-relaxed text-[#172033] dark:text-[#F1F5F9]">
+          <div className="space-y-4 text-base leading-relaxed text-[var(--light-text)] dark:text-[var(--dark-text)]">
             <p>{t.updates.aboutMission}</p>
             <p>{t.updates.aboutPromise}</p>
           </div>
@@ -800,13 +800,13 @@ export const AboutPage: React.FC = () => {
             {t.home.whyItems.map((item) => (
               <div
                 key={item.title}
-                className="rounded-xl border border-[#E2E8F0] bg-[#F4F7FC] p-4 dark:border-[#24385C] dark:bg-[#0B1730]"
+                className="rounded-xl border border-[var(--light-line)] bg-[var(--light-bg)] p-4 dark:border-[var(--dark-line)] dark:bg-[var(--dark-bg)]"
               >
-                <div className="flex items-center gap-2 font-display text-base font-bold text-[#102544] dark:text-white">
-                  <ShieldCheck className="h-4 w-4 text-[#FACC15]" />
+                <div className="flex items-center gap-2 font-display text-base font-bold text-[var(--navy)] dark:text-white">
+                  <ShieldCheck className="h-4 w-4 text-[var(--yellow)]" />
                   <span>{item.title}</span>
                 </div>
-                <p className="mt-1 text-sm text-[#64748B] dark:text-[#9FB0C8]">{item.desc}</p>
+                <p className="mt-1 text-sm text-[var(--light-muted)] dark:text-[var(--dark-muted)]">{item.desc}</p>
               </div>
             ))}
           </div>
@@ -814,13 +814,13 @@ export const AboutPage: React.FC = () => {
           <div className="mt-8 flex flex-wrap gap-3">
             <Link
               to="/exams"
-              className="rounded-xl bg-[#FACC15] px-5 py-2.5 text-sm font-bold text-[#102544] transition-colors hover:bg-[#EAB308]"
+              className="rounded-xl bg-[var(--yellow)] px-5 py-2.5 text-sm font-bold text-[var(--accent-ink)] transition-colors hover:bg-[var(--yellow-hover)]"
             >
               {t.nav.exams}
             </Link>
             <Link
               to="/tests"
-              className="rounded-xl border border-[#E2E8F0] bg-white px-5 py-2.5 text-sm font-semibold text-[#102544] hover:bg-[#EDF2FA] dark:border-[#24385C] dark:bg-[#0B1730] dark:text-white dark:hover:bg-[#16294B]"
+              className="rounded-xl border border-[var(--light-line)] bg-white px-5 py-2.5 text-sm font-semibold text-[var(--navy)] hover:bg-[var(--light-soft)] dark:border-[var(--dark-line)] dark:bg-[var(--dark-bg)] dark:text-white dark:hover:bg-[var(--dark-soft)]"
             >
               {t.nav.mockTests}
             </Link>

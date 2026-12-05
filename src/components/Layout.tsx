@@ -213,14 +213,14 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
 
   if (isAdminRoute) {
     return (
-      <div className="min-h-screen bg-[#F4F7FC] text-[#172033] dark:bg-[#0B1730] dark:text-[#F1F5F9]">
+      <div className="min-h-screen bg-[var(--light-bg)] text-[var(--light-text)] dark:bg-[var(--dark-bg)] dark:text-[var(--dark-text)]">
         <SeoHead />
         {children}
         <OfflineIndicator />
         {toastMessage && (
           <div
             role="status"
-            className="fixed bottom-5 left-1/2 z-50 -translate-x-1/2 rounded-xl border border-[#FACC15]/40 bg-[#102544] px-5 py-2.5 text-sm font-semibold text-white shadow-lg"
+            className="fixed bottom-5 left-1/2 z-50 -translate-x-1/2 rounded-xl border border-[var(--yellow)]/40 bg-[var(--navy)] px-5 py-2.5 text-sm font-semibold text-white shadow-lg"
           >
             {toastMessage}
           </div>
@@ -230,11 +230,18 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
   }
 
   return (
-    <div className="flex min-h-screen flex-col overflow-x-clip bg-[#F4F7FC] text-[#172033] dark:bg-[#0B1730] dark:text-[#F1F5F9]">
+    <div className="flex min-h-screen flex-col overflow-x-clip bg-[var(--light-bg)] text-[var(--light-text)] dark:bg-[var(--dark-bg)] dark:text-[var(--dark-text)]">
       <SeoHead />
 
-      {/* Sticky Global Top Navigation Header (Compact 52px on Mobile, 64px on Desktop) */}
-      <header className="sticky top-0 z-40 border-b border-[#E2E8F0] bg-white/95 backdrop-blur-md dark:border-[#24385C] dark:bg-[#0B1730]/95">
+      {/* Slim Maroon Announcement Strip (<=30px) */}
+      <div className="hidden border-b border-[var(--navy-soft)] bg-[var(--navy)] px-4 py-1.5 text-center text-[11px] font-medium text-[var(--dark-text)] sm:block dark:border-[var(--dark-line)] dark:bg-[var(--dark-soft)]">
+        <span>
+          {t.brand.freeBannerPrefix} · {t.brand.freeBannerText} · English, বাংলা &amp; हिन्दी
+        </span>
+      </div>
+
+      {/* Sticky Global Top Navigation Header (Warm Ivory + Maroon Accent) */}
+      <header className="sticky top-0 z-40 border-b border-[var(--light-line)] bg-[var(--light-surface)]/95 backdrop-blur-md dark:border-[var(--dark-line)] dark:bg-[var(--dark-bg)]/95">
         <div className="mx-auto flex h-[54px] max-w-[1280px] items-center justify-between gap-2 px-3 sm:px-6 lg:h-16 lg:gap-3 lg:px-8">
           {/* Brand Logo */}
           <Link
@@ -245,18 +252,18 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
             <img
               src={LOGO_URL}
               alt={t.brand.logoAlt}
-              className="h-8 w-8 shrink-0 rounded-xl border border-[#E2E8F0] bg-white object-cover sm:h-9 sm:w-9 dark:border-[#24385C]"
+              className="h-8 w-8 shrink-0 rounded-xl border border-[var(--light-line)] bg-white object-cover sm:h-9 sm:w-9 dark:border-[var(--dark-line)]"
               referrerPolicy="no-referrer"
             />
             <div className="hidden sm:block">
-              <div className="font-display text-base font-extrabold leading-none tracking-tight text-[#102544] dark:text-white">
+              <div className="font-editorial text-base font-bold leading-none tracking-tight text-[var(--navy)] dark:text-[var(--dark-text)]">
                 {t.brand.name}
               </div>
-              <div className="mt-0.5 text-[11px] font-medium text-[#64748B] dark:text-[#9FB0C8]">
+              <div className="mt-0.5 text-[11px] font-medium text-[var(--light-muted)] dark:text-[var(--dark-muted)]">
                 {t.brand.tagline}
               </div>
             </div>
-            <span className="truncate font-display text-sm font-extrabold tracking-tight text-[#102544] sm:hidden dark:text-white">
+            <span className="truncate font-editorial text-sm font-bold tracking-tight text-[var(--navy)] sm:hidden dark:text-[var(--dark-text)]">
               {t.brand.name}
             </span>
           </Link>
@@ -274,15 +281,15 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
                   to={item.to}
                   className={`relative inline-flex h-10 items-center whitespace-nowrap rounded-xl px-3 text-sm transition-colors ${
                     active
-                      ? 'bg-[#EDF2FA] font-bold text-[#102544] dark:bg-[#16294B] dark:text-[#FACC15]'
-                      : 'font-medium text-[#64748B] hover:bg-[#F4F7FC] hover:text-[#102544] dark:text-[#9FB0C8] dark:hover:bg-[#122443] dark:hover:text-white'
+                      ? 'bg-[var(--light-soft)] font-bold text-[var(--navy)] dark:bg-[var(--dark-soft)] dark:text-[var(--yellow)]'
+                      : 'font-medium text-[var(--light-muted)] hover:bg-[var(--light-bg)] hover:text-[var(--navy)] dark:text-[var(--dark-muted)] dark:hover:bg-[var(--dark-surface)] dark:hover:text-white'
                   }`}
                 >
                   <span>{item.label}</span>
                   {active && (
                     <span
                       aria-hidden="true"
-                      className="absolute inset-x-3 bottom-0.5 h-0.5 rounded-full bg-[#FACC15]"
+                      className="absolute inset-x-3 bottom-0.5 h-0.5 rounded-full bg-[var(--navy)] dark:bg-[var(--yellow)]"
                     />
                   )}
                 </Link>
@@ -298,8 +305,8 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
                 aria-haspopup="menu"
                 className={`inline-flex h-10 items-center gap-1 whitespace-nowrap rounded-xl px-3 text-sm transition-colors ${
                   moreOpen || isMoreActive
-                    ? 'bg-[#EDF2FA] font-bold text-[#102544] dark:bg-[#16294B] dark:text-[#FACC15]'
-                    : 'font-medium text-[#64748B] hover:bg-[#F4F7FC] hover:text-[#102544] dark:text-[#9FB0C8] dark:hover:bg-[#122443] dark:hover:text-white'
+                    ? 'bg-[var(--light-soft)] font-bold text-[var(--navy)] dark:bg-[var(--dark-soft)] dark:text-[var(--yellow)]'
+                    : 'font-medium text-[var(--light-muted)] hover:bg-[var(--light-bg)] hover:text-[var(--navy)] dark:text-[var(--dark-muted)] dark:hover:bg-[var(--dark-surface)] dark:hover:text-white'
                 }`}
               >
                 <span>More</span>
@@ -311,7 +318,7 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
               {moreOpen && (
                 <div
                   role="menu"
-                  className="absolute left-0 top-full z-50 mt-2 w-72 rounded-2xl border border-[#E2E8F0] bg-white p-2 shadow-xl dark:border-[#24385C] dark:bg-[#122443]"
+                  className="absolute left-0 top-full z-50 mt-2 w-72 rounded-2xl border border-[var(--light-line)] bg-[var(--light-surface)] p-2 shadow-xl dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)]"
                 >
                   <div className="space-y-0.5">
                     {moreLinks.map((item) => {
@@ -325,18 +332,18 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
                           onClick={() => setMoreOpen(false)}
                           className={`flex items-start gap-3 rounded-xl px-3 py-2 text-sm transition-colors ${
                             active
-                              ? 'bg-[#EDF2FA] text-[#102544] dark:bg-[#16294B] dark:text-[#FACC15]'
-                              : 'text-[#172033] hover:bg-[#F4F7FC] dark:text-[#F1F5F9] dark:hover:bg-[#16294B]'
+                              ? 'bg-[var(--light-soft)] text-[var(--navy)] dark:bg-[var(--dark-soft)] dark:text-[var(--yellow)]'
+                              : 'text-[var(--light-text)] hover:bg-[var(--light-bg)] dark:text-[var(--dark-text)] dark:hover:bg-[var(--dark-soft)]'
                           }`}
                         >
                           <Icon
                             className={`mt-0.5 h-4 w-4 shrink-0 ${
-                              active ? 'text-[#102544] dark:text-[#FACC15]' : 'text-[#64748B] dark:text-[#9FB0C8]'
+                              active ? 'text-[var(--navy)] dark:text-[var(--yellow)]' : 'text-[var(--light-muted)] dark:text-[var(--dark-muted)]'
                             }`}
                           />
                           <div className="min-w-0">
                             <div className="font-semibold leading-snug">{item.label}</div>
-                            <div className="text-[11px] text-[#64748B] dark:text-[#9FB0C8]">
+                            <div className="text-[11px] text-[var(--light-muted)] dark:text-[var(--dark-muted)]">
                               {item.desc}
                             </div>
                           </div>
@@ -349,24 +356,24 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
             </div>
           </nav>
 
-          {/* Utility Controls & Profile (Streamlined 3-action layout on mobile, full utility bar on lg+) */}
+          {/* Utility Controls & Profile */}
           <div className="flex shrink-0 items-center gap-1 sm:gap-2">
             <button
               type="button"
               onClick={() => setSearchOpen((v) => !v)}
               aria-label={t.common.search}
-              className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-[#172033] transition-colors hover:bg-[#EDF2FA] lg:h-9 lg:w-9 lg:border lg:border-[#E2E8F0] lg:bg-white dark:text-[#F1F5F9] dark:hover:bg-[#16294B] dark:lg:border-[#24385C] dark:lg:bg-[#122443]"
+              className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-[var(--light-text)] transition-colors hover:bg-[var(--light-soft)] lg:h-9 lg:w-9 lg:border lg:border-[var(--light-line)] lg:bg-white dark:text-[var(--dark-text)] dark:hover:bg-[var(--dark-soft)] dark:lg:border-[var(--dark-line)] dark:lg:bg-[var(--dark-surface)]"
             >
               <Search className="h-[18px] w-[18px] lg:h-4 lg:w-4" />
             </button>
 
             <div className="relative hidden items-center lg:flex">
-              <Globe className="pointer-events-none absolute left-2.5 h-3.5 w-3.5 text-[#64748B] dark:text-[#9FB0C8]" />
+              <Globe className="pointer-events-none absolute left-2.5 h-3.5 w-3.5 text-[var(--light-muted)] dark:text-[var(--dark-muted)]" />
               <select
                 aria-label={t.nav.languageLabel}
                 value={state.language}
                 onChange={(e) => setLanguage(e.target.value as LanguageCode)}
-                className="h-9 cursor-pointer rounded-xl border border-[#E2E8F0] bg-white pl-8 pr-2.5 text-xs font-semibold text-[#172033] dark:border-[#24385C] dark:bg-[#122443] dark:text-[#F1F5F9]"
+                className="h-9 cursor-pointer rounded-xl border border-[var(--light-line)] bg-white pl-8 pr-2.5 text-xs font-semibold text-[var(--light-text)] dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)] dark:text-[var(--dark-text)]"
               >
                 {LANGUAGE_OPTIONS.map((opt) => (
                   <option key={opt.code} value={opt.code}>
@@ -380,19 +387,19 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
               type="button"
               onClick={toggleTheme}
               aria-label={t.nav.toggleTheme}
-              className="hidden h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[#E2E8F0] bg-white text-[#172033] transition-colors hover:bg-[#EDF2FA] lg:inline-flex dark:border-[#24385C] dark:bg-[#122443] dark:text-[#F1F5F9] dark:hover:bg-[#16294B]"
+              className="hidden h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[var(--light-line)] bg-white text-[var(--light-text)] transition-colors hover:bg-[var(--light-soft)] lg:inline-flex dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)] dark:text-[var(--dark-text)] dark:hover:bg-[var(--dark-soft)]"
             >
-              {state.theme === 'dark' ? <Sun className="h-4 w-4 text-[#FACC15]" /> : <Moon className="h-4 w-4" />}
+              {state.theme === 'dark' ? <Sun className="h-4 w-4 text-[var(--yellow)]" /> : <Moon className="h-4 w-4" />}
             </button>
 
             <Link
               to="/notifications"
               aria-label={t.nav.notifications}
-              className="relative inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-[#172033] transition-colors hover:bg-[#EDF2FA] lg:h-9 lg:w-9 lg:border lg:border-[#E2E8F0] lg:bg-white dark:text-[#F1F5F9] dark:hover:bg-[#16294B] dark:lg:border-[#24385C] dark:lg:bg-[#122443]"
+              className="relative inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-[var(--light-text)] transition-colors hover:bg-[var(--light-soft)] lg:h-9 lg:w-9 lg:border lg:border-[var(--light-line)] lg:bg-white dark:text-[var(--dark-text)] dark:hover:bg-[var(--dark-soft)] dark:lg:border-[var(--dark-line)] dark:lg:bg-[var(--dark-surface)]"
             >
               <Bell className="h-[18px] w-[18px] lg:h-4 lg:w-4" />
               {unreadNotificationsCount > 0 && (
-                <span className="absolute right-1.5 top-1.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-[#FACC15] px-1 font-mono-num text-[10px] font-extrabold text-[#102544] shadow-xs lg:-right-1 lg:-top-1">
+                <span className="absolute right-1.5 top-1.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-[var(--navy)] px-1 font-mono-num text-[10px] font-extrabold text-[var(--yellow)] shadow-xs lg:-right-1 lg:-top-1">
                   {unreadNotificationsCount}
                 </span>
               )}
@@ -402,11 +409,11 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
               <PWAInstallButton variant="header" />
             </div>
 
-            {/* Mobile Account Pill / Avatar */}
+            {/* Account CTA Button */}
             <Link
               to="/account"
               aria-label={firebaseUser ? state.profile.name : t.nav.account}
-              className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-xl bg-[#FACC15] px-3 text-xs font-bold text-[#102544] transition-transform active:scale-[0.97] hover:bg-[#EAB308] lg:h-9 lg:gap-2 lg:px-3.5 lg:text-sm"
+              className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-xl bg-[var(--navy)] px-3 text-xs font-bold text-[var(--dark-text)] transition-transform active:scale-[0.97] hover:bg-[var(--navy-soft)] lg:h-9 lg:gap-2 lg:px-3.5 lg:text-sm dark:bg-[var(--yellow)] dark:text-[var(--accent-ink)] dark:hover:bg-[var(--yellow-hover)]"
             >
               <User className="h-4 w-4 shrink-0" />
               <span className="max-w-[74px] truncate sm:max-w-[110px]">
@@ -418,10 +425,10 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
 
         {/* Expandable Quick Search Overlay */}
         {searchOpen && (
-          <div className="border-t border-[#E2E8F0] bg-[#EDF2FA] px-3 py-3 sm:px-4 dark:border-[#24385C] dark:bg-[#122443]">
+          <div className="border-t border-[var(--light-line)] bg-[var(--light-soft)] px-3 py-3 sm:px-4 dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)]">
             <div className="mx-auto max-w-2xl">
               <div className="relative flex items-center gap-2">
-                <Search className="h-4 w-4 shrink-0 text-[#64748B] dark:text-[#9FB0C8]" />
+                <Search className="h-4 w-4 shrink-0 text-[var(--light-muted)] dark:text-[var(--dark-muted)]" />
                 <input
                   type="search"
                   autoFocus
@@ -434,28 +441,28 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
                     }
                   }}
                   placeholder={t.nav.searchPlaceholder}
-                  className="h-11 w-full rounded-xl border border-[#E2E8F0] bg-white px-3.5 text-sm text-[#172033] outline-hidden focus:border-[#102544] dark:border-[#24385C] dark:bg-[#0B1730] dark:text-white dark:focus:border-[#FACC15]"
+                  className="h-11 w-full rounded-xl border border-[var(--light-line)] bg-white px-3.5 text-sm text-[var(--light-text)] outline-hidden focus:border-[var(--navy)] dark:border-[var(--dark-line)] dark:bg-[var(--dark-bg)] dark:text-white dark:focus:border-[var(--yellow)]"
                 />
                 <button
                   type="button"
                   onClick={() => setSearchOpen(false)}
                   aria-label={t.nav.close}
-                  className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-[#64748B] hover:bg-white dark:text-[#9FB0C8] dark:hover:bg-[#16294B]"
+                  className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-[var(--light-muted)] hover:bg-white dark:text-[var(--dark-muted)] dark:hover:bg-[var(--dark-soft)]"
                 >
                   <X className="h-4 w-4" />
                 </button>
               </div>
               {searchResults.length > 0 && (
-                <div className="mt-2 divide-y divide-[#E2E8F0] rounded-xl border border-[#E2E8F0] bg-white dark:divide-[#24385C] dark:border-[#24385C] dark:bg-[#0B1730]">
+                <div className="mt-2 divide-y divide-[var(--light-line)] rounded-xl border border-[var(--light-line)] bg-white dark:divide-[var(--dark-line)] dark:border-[var(--dark-line)] dark:bg-[var(--dark-bg)]">
                   {searchResults.map((res, idx) => (
                     <Link
                       key={idx}
                       to={res.to}
                       onClick={() => setSearchOpen(false)}
-                      className="flex min-h-[44px] items-center justify-between px-3.5 py-2.5 text-sm hover:bg-[#F4F7FC] dark:hover:bg-[#16294B]"
+                      className="flex min-h-[44px] items-center justify-between px-3.5 py-2.5 text-sm hover:bg-[var(--light-bg)] dark:hover:bg-[var(--dark-soft)]"
                     >
-                      <span className="font-semibold text-[#172033] dark:text-[#F1F5F9]">{res.title}</span>
-                      <span className="text-xs font-medium text-[#64748B] dark:text-[#9FB0C8]">{res.type}</span>
+                      <span className="font-semibold text-[var(--light-text)] dark:text-[var(--dark-text)]">{res.title}</span>
+                      <span className="text-xs font-medium text-[var(--light-muted)] dark:text-[var(--dark-muted)]">{res.type}</span>
                     </Link>
                   ))}
                 </div>
@@ -465,21 +472,21 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
         )}
       </header>
 
-      {/* Target Exam Slide Bar (shown across public pages) */}
+      {/* Target Exam Slide Bar */}
       {!isAdminRoute && (
-        <div className="border-b border-[#E2E8F0] bg-white dark:border-[#24385C] dark:bg-[#122443]">
+        <div className="border-b border-[var(--light-line)] bg-[var(--light-surface)] dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)]">
           <div className="no-scrollbar mx-auto flex max-w-[1280px] items-center gap-2 overflow-x-auto px-4 py-2 sm:px-6 lg:px-8">
-            <span className="shrink-0 text-xs font-bold text-[#102544] dark:text-[#FACC15]">
+            <span className="shrink-0 text-xs font-bold text-[var(--navy)] dark:text-[var(--yellow)]">
               Target Exam:
             </span>
             <Link
               to="/exams"
               className={`inline-flex min-h-[38px] shrink-0 items-center whitespace-nowrap rounded-xl px-3 py-1.5 text-xs font-semibold transition-colors ${
                 location.pathname === '/exams'
-                  ? 'bg-[#FACC15] font-bold text-[#102544]'
+                  ? 'bg-[var(--yellow)] font-bold text-[var(--accent-ink)]'
                   : location.pathname === '/'
-                    ? 'bg-[#102544] text-white dark:bg-[#FACC15] dark:text-[#102544]'
-                    : 'text-[#64748B] hover:bg-[#EDF2FA] hover:text-[#102544] dark:text-[#9FB0C8] dark:hover:bg-[#16294B] dark:hover:text-white'
+                    ? 'bg-[var(--navy)] text-white dark:bg-[var(--yellow)] dark:text-[var(--accent-ink)]'
+                    : 'text-[var(--light-muted)] hover:bg-[var(--light-soft)] hover:text-[var(--navy)] dark:text-[var(--dark-muted)] dark:hover:bg-[var(--dark-soft)] dark:hover:text-white'
               }`}
             >
               All Exams
@@ -492,8 +499,8 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
                   to={`/exams/${ex.id}`}
                   className={`inline-flex min-h-[38px] shrink-0 items-center whitespace-nowrap rounded-xl px-3 py-1.5 text-xs font-medium transition-colors ${
                     isSelectedExam
-                      ? 'bg-[#FACC15] font-bold text-[#102544]'
-                      : 'text-[#64748B] hover:bg-[#EDF2FA] hover:text-[#102544] dark:text-[#9FB0C8] dark:hover:bg-[#16294B] dark:hover:text-white'
+                      ? 'bg-[var(--yellow)] font-bold text-[var(--accent-ink)]'
+                      : 'text-[var(--light-muted)] hover:bg-[var(--light-soft)] hover:text-[var(--navy)] dark:text-[var(--dark-muted)] dark:hover:bg-[var(--dark-soft)] dark:hover:text-white'
                   }`}
                 >
                   {ex.name}
@@ -507,8 +514,8 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
       {/* Main Content */}
       <main className="flex-1 pb-20 lg:pb-0">{children}</main>
 
-      {/* Authoritative Navy 4-Column Footer */}
-      <footer className="border-t border-[#1B3A6B] bg-[#102544] pb-20 text-[#CBD5E1] lg:pb-0">
+      {/* Deep Maroon 4-Column Footer */}
+      <footer className="border-t border-[var(--navy-soft)] bg-[var(--brand-deep)] pb-20 text-[var(--hero-muted)] lg:pb-0 dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)]">
         <div className="mx-auto max-w-[1280px] px-4 py-10 sm:px-6 sm:py-12 lg:px-8">
           <div className="grid grid-cols-1 gap-8 md:grid-cols-4">
             <div className="md:col-span-1">
@@ -516,19 +523,19 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
                 <img
                   src={LOGO_URL}
                   alt={t.brand.logoAlt}
-                  className="h-11 w-11 rounded-xl border border-[#FACC15]/40 bg-white object-cover"
+                  className="h-11 w-11 rounded-xl border border-[var(--yellow)]/40 bg-white object-cover"
                   referrerPolicy="no-referrer"
                 />
                 <div>
-                  <div className="font-display text-base font-extrabold text-white">
+                  <div className="font-editorial text-base font-bold text-white">
                     {t.brand.name}
                   </div>
-                  <div className="text-xs font-semibold text-[#FACC15]">
+                  <div className="text-xs font-semibold text-[var(--yellow)]">
                     {t.brand.tagline}
                   </div>
                 </div>
               </div>
-              <p className="mt-3 text-sm leading-relaxed text-[#9FB0C8]">
+              <p className="mt-3 text-sm leading-relaxed text-[var(--hero-muted)]">
                 {t.footer.aboutText}
               </p>
               <FooterSocialLinks onOpenPopup={() => setWelcomePopupOpen(true)} />
@@ -540,12 +547,12 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
                   {t.footer.learnCol}
                 </h4>
                 <ul className="space-y-2.5 text-sm">
-                  <li><Link to="/exams" className="hover:text-[#FACC15]">{t.nav.exams}</Link></li>
-                  <li><Link to="/tests?type=Mock+Test" className="hover:text-[#FACC15]">{t.nav.mockTests}</Link></li>
-                  <li><Link to="/tests?type=Daily+Quiz" className="hover:text-[#FACC15]">{t.nav.quizzes}</Link></li>
-                  <li><Link to="/materials" className="hover:text-[#FACC15]">{t.nav.materials}</Link></li>
-                  <li><Link to="/videos" className="hover:text-[#FACC15]">{t.nav.videos}</Link></li>
-                  <li><Link to="/courses" className="hover:text-[#FACC15]">{t.nav.courses}</Link></li>
+                  <li><Link to="/exams" className="hover:text-[var(--yellow)]">{t.nav.exams}</Link></li>
+                  <li><Link to="/tests?type=Mock+Test" className="hover:text-[var(--yellow)]">{t.nav.mockTests}</Link></li>
+                  <li><Link to="/tests?type=Daily+Quiz" className="hover:text-[var(--yellow)]">{t.nav.quizzes}</Link></li>
+                  <li><Link to="/materials" className="hover:text-[var(--yellow)]">{t.nav.materials}</Link></li>
+                  <li><Link to="/videos" className="hover:text-[var(--yellow)]">{t.nav.videos}</Link></li>
+                  <li><Link to="/courses" className="hover:text-[var(--yellow)]">{t.nav.courses}</Link></li>
                 </ul>
               </div>
 
@@ -554,12 +561,12 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
                   {t.footer.toolsCol}
                 </h4>
                 <ul className="space-y-2.5 text-sm">
-                  <li><Link to="/battle" className="hover:text-[#FACC15]">{t.nav.battle}</Link></li>
-                  <li><Link to="/flashcards" className="hover:text-[#FACC15]">Flashcards</Link></li>
-                  <li><Link to="/typing" className="hover:text-[#FACC15]">{t.nav.typing}</Link></li>
-                  <li><Link to="/planner" className="hover:text-[#FACC15]">{t.nav.planner}</Link></li>
-                  <li><Link to="/affairs" className="hover:text-[#FACC15]">{t.nav.affairs}</Link></li>
-                  <li><Link to="/jobs" className="hover:text-[#FACC15]">{t.nav.jobs}</Link></li>
+                  <li><Link to="/battle" className="hover:text-[var(--yellow)]">{t.nav.battle}</Link></li>
+                  <li><Link to="/flashcards" className="hover:text-[var(--yellow)]">Flashcards</Link></li>
+                  <li><Link to="/typing" className="hover:text-[var(--yellow)]">{t.nav.typing}</Link></li>
+                  <li><Link to="/planner" className="hover:text-[var(--yellow)]">{t.nav.planner}</Link></li>
+                  <li><Link to="/affairs" className="hover:text-[var(--yellow)]">{t.nav.affairs}</Link></li>
+                  <li><Link to="/jobs" className="hover:text-[var(--yellow)]">{t.nav.jobs}</Link></li>
                 </ul>
               </div>
 
@@ -568,23 +575,23 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
                   {t.footer.platformCol}
                 </h4>
                 <ul className="space-y-2.5 text-sm">
-                  <li><Link to="/dashboard" className="hover:text-[#FACC15]">{t.nav.dashboard}</Link></li>
-                  <li><Link to="/leaderboard" className="hover:text-[#FACC15]">{t.nav.leaderboard}</Link></li>
-                  <li><Link to="/about" className="hover:text-[#FACC15]">{t.nav.about}</Link></li>
-                  <li><Link to="/account" className="hover:text-[#FACC15]">{t.nav.account}</Link></li>
+                  <li><Link to="/dashboard" className="hover:text-[var(--yellow)]">{t.nav.dashboard}</Link></li>
+                  <li><Link to="/leaderboard" className="hover:text-[var(--yellow)]">{t.nav.leaderboard}</Link></li>
+                  <li><Link to="/about" className="hover:text-[var(--yellow)]">{t.nav.about}</Link></li>
+                  <li><Link to="/account" className="hover:text-[var(--yellow)]">{t.nav.account}</Link></li>
                   {isAdmin && (
-                    <li><Link to="/admin" className="font-semibold text-[#FACC15] hover:underline">{t.nav.admin}</Link></li>
+                    <li><Link to="/admin" className="font-semibold text-[var(--yellow)] hover:underline">{t.nav.admin}</Link></li>
                   )}
                 </ul>
               </div>
             </div>
           </div>
 
-          <div className="mt-10 flex flex-wrap items-center justify-between gap-3 border-t border-[#1B3A6B] pt-6 text-xs text-[#9FB0C8]">
+          <div className="mt-10 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--navy-soft)] pt-6 text-xs text-[var(--dark-muted)] dark:border-[var(--dark-line)]">
             <span>{t.footer.copyright}</span>
             <div className="flex flex-wrap items-center gap-3">
               <PWAInstallButton variant="footer" />
-              <span className="font-mono-num text-[#CBD5E1]">
+              <span className="font-mono-num text-[var(--hero-muted)]">
                 {liveVisitorCount} online · {totalVisitorCount.toLocaleString()} visits
               </span>
             </div>
@@ -592,10 +599,10 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
         </div>
       </footer>
 
-      {/* Native-Style Mobile Bottom Tab Bar (Thumb Zone Anchor + Safe-Area Support) */}
+      {/* Native-Style Mobile Bottom Tab Bar */}
       <nav
         aria-label="Mobile quick tabs"
-        className="pb-safe fixed inset-x-0 bottom-0 z-30 border-t border-[#E2E8F0] bg-white/95 backdrop-blur-md lg:hidden dark:border-[#24385C] dark:bg-[#0B1730]/95"
+        className="pb-safe fixed inset-x-0 bottom-0 z-30 border-t border-[var(--light-line)] bg-[var(--light-surface)]/95 backdrop-blur-md lg:hidden dark:border-[var(--dark-line)] dark:bg-[var(--dark-bg)]/95"
       >
         <div className="grid h-14 grid-cols-6">
           {[
@@ -613,14 +620,14 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
                 to={tab.to}
                 className={`relative flex min-h-[44px] flex-col items-center justify-center gap-0.5 px-0.5 text-[10px] tracking-tight transition-colors active:scale-[0.95] ${
                   active
-                    ? 'font-bold text-[#102544] dark:text-[#FACC15]'
-                    : 'font-medium text-[#64748B] hover:text-[#102544] dark:text-[#9FB0C8] dark:hover:text-white'
+                    ? 'font-bold text-[var(--navy)] dark:text-[var(--yellow)]'
+                    : 'font-medium text-[var(--light-muted)] hover:text-[var(--navy)] dark:text-[var(--dark-muted)] dark:hover:text-white'
                 }`}
               >
                 {active && (
                   <span
                     aria-hidden="true"
-                    className="absolute top-0 h-0.5 w-6 rounded-b-full bg-[#FACC15]"
+                    className="absolute top-0 h-0.5 w-6 rounded-b-full bg-[var(--navy)] dark:bg-[var(--yellow)]"
                   />
                 )}
                 <Icon className="h-[19px] w-[19px] shrink-0" strokeWidth={active ? 2.4 : 1.9} />
@@ -634,14 +641,14 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
             aria-expanded={drawerOpen}
             className={`relative flex min-h-[44px] flex-col items-center justify-center gap-0.5 px-0.5 text-[10px] tracking-tight transition-colors active:scale-[0.95] ${
               drawerOpen || isMoreActive
-                ? 'font-bold text-[#102544] dark:text-[#FACC15]'
-                : 'font-medium text-[#64748B] hover:text-[#102544] dark:text-[#9FB0C8] dark:hover:text-white'
+                ? 'font-bold text-[var(--navy)] dark:text-[var(--yellow)]'
+                : 'font-medium text-[var(--light-muted)] hover:text-[var(--navy)] dark:text-[var(--dark-muted)] dark:hover:text-white'
             }`}
           >
             {(drawerOpen || isMoreActive) && (
               <span
                 aria-hidden="true"
-                className="absolute top-0 h-0.5 w-6 rounded-b-full bg-[#FACC15]"
+                className="absolute top-0 h-0.5 w-6 rounded-b-full bg-[var(--navy)] dark:bg-[var(--yellow)]"
               />
             )}
             <Menu className="h-[19px] w-[19px] shrink-0" strokeWidth={drawerOpen || isMoreActive ? 2.4 : 1.9} />
@@ -659,28 +666,28 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
           aria-label="Learn With TG Tools Menu"
         >
           <div
-            className="fixed inset-0 bg-[#0B1730]/70 backdrop-blur-xs"
+            className="fixed inset-0 bg-[var(--dark-bg)]/75 backdrop-blur-xs"
             onClick={() => setDrawerOpen(false)}
             aria-hidden="true"
           />
-          <div className="pb-safe fixed inset-x-0 bottom-0 z-10 flex max-h-[86vh] flex-col rounded-t-3xl border-t border-[#E2E8F0] bg-white shadow-2xl dark:border-[#24385C] dark:bg-[#122443]">
+          <div className="pb-safe fixed inset-x-0 bottom-0 z-10 flex max-h-[86vh] flex-col rounded-t-3xl border-t border-[var(--light-line)] bg-[var(--light-surface)] shadow-2xl dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)]">
             {/* Sheet Drag Handle */}
-            <div className="mx-auto my-2.5 h-1.5 w-10 shrink-0 rounded-full bg-[#CBD5E1] dark:bg-[#24385C]" />
+            <div className="mx-auto my-2.5 h-1.5 w-10 shrink-0 rounded-full bg-[#D8C5B0] dark:bg-[var(--dark-line)]" />
 
             {/* Sheet Header */}
-            <div className="flex items-center justify-between border-b border-[#E2E8F0] px-5 pb-3.5 dark:border-[#24385C]">
+            <div className="flex items-center justify-between border-b border-[var(--light-line)] px-5 pb-3.5 dark:border-[var(--dark-line)]">
               <div className="flex items-center gap-2.5">
                 <img
                   src={LOGO_URL}
                   alt={t.brand.logoAlt}
-                  className="h-9 w-9 rounded-xl border border-[#E2E8F0] bg-white object-cover dark:border-[#24385C]"
+                  className="h-9 w-9 rounded-xl border border-[var(--light-line)] bg-white object-cover dark:border-[var(--dark-line)]"
                   referrerPolicy="no-referrer"
                 />
                 <div>
-                  <div className="font-display text-sm font-extrabold text-[#102544] dark:text-white">
+                  <div className="font-editorial text-sm font-bold text-[var(--navy)] dark:text-white">
                     {firebaseUser ? state.profile.name : t.brand.name}
                   </div>
-                  <div className="text-[11px] font-medium text-[#64748B] dark:text-[#9FB0C8]">
+                  <div className="text-[11px] font-medium text-[var(--light-muted)] dark:text-[var(--dark-muted)]">
                     {firebaseUser ? state.profile.exam || t.brand.tagline : t.brand.tagline}
                   </div>
                 </div>
@@ -689,7 +696,7 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
                 type="button"
                 onClick={() => setDrawerOpen(false)}
                 aria-label={t.nav.close}
-                className="inline-flex h-11 w-11 items-center justify-center rounded-xl text-[#64748B] hover:bg-[#EDF2FA] dark:text-[#9FB0C8] dark:hover:bg-[#16294B]"
+                className="inline-flex h-11 w-11 items-center justify-center rounded-xl text-[var(--light-muted)] hover:bg-[var(--light-soft)] dark:text-[var(--dark-muted)] dark:hover:bg-[var(--dark-soft)]"
               >
                 <X className="h-5 w-5" />
               </button>
@@ -697,36 +704,36 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
 
             {/* Scrollable Sheet Body */}
             <div className="flex-1 overflow-y-auto px-4 py-4">
-              {/* Quick Preferences Row (Theme & Language inside Thumb Reach) */}
+              {/* Quick Preferences Row */}
               <div className="mb-4 grid grid-cols-2 gap-2.5">
                 <button
                   type="button"
                   onClick={toggleTheme}
-                  className="flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-[#E2E8F0] bg-[#F4F7FC] px-3 text-xs font-bold text-[#102544] transition-colors active:scale-[0.98] dark:border-[#24385C] dark:bg-[#0B1730] dark:text-white"
+                  className="flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-[var(--light-line)] bg-[var(--light-bg)] px-3 text-xs font-bold text-[var(--navy)] transition-colors active:scale-[0.98] dark:border-[var(--dark-line)] dark:bg-[var(--dark-bg)] dark:text-white"
                 >
                   {state.theme === 'dark' ? (
                     <>
-                      <Sun className="h-4 w-4 text-[#FACC15]" />
+                      <Sun className="h-4 w-4 text-[var(--yellow)]" />
                       <span>Light Mode</span>
                     </>
                   ) : (
                     <>
-                      <Moon className="h-4 w-4 text-[#102544]" />
+                      <Moon className="h-4 w-4 text-[var(--navy)]" />
                       <span>Dark Mode</span>
                     </>
                   )}
                 </button>
 
-                <div className="relative flex min-h-[44px] items-center rounded-xl border border-[#E2E8F0] bg-[#F4F7FC] px-3 dark:border-[#24385C] dark:bg-[#0B1730]">
-                  <Globe className="mr-2 h-4 w-4 shrink-0 text-[#64748B] dark:text-[#FACC15]" />
+                <div className="relative flex min-h-[44px] items-center rounded-xl border border-[var(--light-line)] bg-[var(--light-bg)] px-3 dark:border-[var(--dark-line)] dark:bg-[var(--dark-bg)]">
+                  <Globe className="mr-2 h-4 w-4 shrink-0 text-[var(--light-muted)] dark:text-[var(--yellow)]" />
                   <select
                     aria-label={t.nav.languageLabel}
                     value={state.language}
                     onChange={(e) => setLanguage(e.target.value as LanguageCode)}
-                    className="h-full w-full cursor-pointer bg-transparent text-xs font-bold text-[#102544] focus:outline-none dark:text-white"
+                    className="h-full w-full cursor-pointer bg-transparent text-xs font-bold text-[var(--navy)] focus:outline-none dark:text-white"
                   >
                     {LANGUAGE_OPTIONS.map((opt) => (
-                      <option key={opt.code} value={opt.code} className="bg-white text-[#102544] dark:bg-[#122443] dark:text-white">
+                      <option key={opt.code} value={opt.code} className="bg-white text-[var(--navy)] dark:bg-[var(--dark-surface)] dark:text-white">
                         {opt.label}
                       </option>
                     ))}
@@ -735,7 +742,7 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
               </div>
 
               {/* 2-Column Thumb-Friendly Navigation Grid */}
-              <div className="mb-2 px-1 text-[11px] font-bold text-[#64748B] dark:text-[#9FB0C8]">
+              <div className="mb-2 px-1 text-[11px] font-bold text-[var(--light-muted)] dark:text-[var(--dark-muted)]">
                 Study Hub &amp; Tools
               </div>
               <nav className="grid grid-cols-2 gap-2.5" aria-label="Mobile navigation">
@@ -749,12 +756,12 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
                       onClick={() => setDrawerOpen(false)}
                       className={`flex min-h-[50px] items-center justify-between gap-2 rounded-2xl border px-3.5 py-2.5 text-xs font-bold transition-all active:scale-[0.98] ${
                         active
-                          ? 'border-[#102544] bg-[#EDF2FA] text-[#102544] dark:border-[#FACC15] dark:bg-[#16294B] dark:text-[#FACC15]'
-                          : 'border-[#E2E8F0] bg-white text-[#172033] hover:bg-[#F4F7FC] dark:border-[#24385C] dark:bg-[#0B1730] dark:text-[#F1F5F9]'
+                          ? 'border-[var(--navy)] bg-[var(--light-soft)] text-[var(--navy)] dark:border-[var(--yellow)] dark:bg-[var(--dark-soft)] dark:text-[var(--yellow)]'
+                          : 'border-[var(--light-line)] bg-white text-[var(--light-text)] hover:bg-[var(--light-bg)] dark:border-[var(--dark-line)] dark:bg-[var(--dark-bg)] dark:text-[var(--dark-text)]'
                       }`}
                     >
                       <span className="flex min-w-0 items-center gap-2.5">
-                        <Icon className={`h-4 w-4 shrink-0 ${active ? 'text-[#102544] dark:text-[#FACC15]' : 'text-[#64748B] dark:text-[#9FB0C8]'}`} />
+                        <Icon className={`h-4 w-4 shrink-0 ${active ? 'text-[var(--navy)] dark:text-[var(--yellow)]' : 'text-[var(--light-muted)] dark:text-[var(--dark-muted)]'}`} />
                         <span className="truncate">{item.label}</span>
                       </span>
                       <ChevronRight className="h-3.5 w-3.5 shrink-0 opacity-40" />
@@ -765,12 +772,12 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
             </div>
 
             {/* Pinned Sheet Footer CTA */}
-            <div className="space-y-2 border-t border-[#E2E8F0] bg-[#F4F7FC]/70 p-4 dark:border-[#24385C] dark:bg-[#0B1730]/80">
+            <div className="space-y-2 border-t border-[var(--light-line)] bg-[var(--light-bg)]/80 p-4 dark:border-[var(--dark-line)] dark:bg-[var(--dark-bg)]/80">
               <PWAInstallButton variant="drawer" />
               <Link
                 to="/account"
                 onClick={() => setDrawerOpen(false)}
-                className="flex min-h-[46px] w-full items-center justify-center gap-2 rounded-xl bg-[#FACC15] px-4 text-sm font-bold text-[#102544] shadow-xs transition-transform active:scale-[0.98] hover:bg-[#EAB308]"
+                className="flex min-h-[46px] w-full items-center justify-center gap-2 rounded-xl bg-[var(--navy)] px-4 text-sm font-bold text-[var(--dark-text)] shadow-xs transition-transform active:scale-[0.98] hover:bg-[var(--navy-soft)] dark:bg-[var(--yellow)] dark:text-[var(--accent-ink)] dark:hover:bg-[var(--yellow-hover)]"
               >
                 <User className="h-4 w-4" />
                 <span>{firebaseUser ? `${t.nav.account} · ${state.profile.name}` : `${t.nav.login} / ${t.nav.account}`}</span>
@@ -786,7 +793,7 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
       {toastMessage && (
         <div
           role="status"
-          className="fixed bottom-18 left-1/2 z-50 w-max max-w-[calc(100vw-2rem)] -translate-x-1/2 rounded-xl border border-[#FACC15]/50 bg-[#102544] px-4 py-2.5 text-center text-sm font-semibold text-white shadow-lg lg:bottom-5"
+          className="fixed bottom-18 left-1/2 z-50 w-max max-w-[calc(100vw-2rem)] -translate-x-1/2 rounded-xl border border-[var(--yellow)]/50 bg-[var(--navy)] px-4 py-2.5 text-center text-sm font-semibold text-white shadow-lg lg:bottom-5"
         >
           {toastMessage}
         </div>

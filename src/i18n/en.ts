@@ -404,6 +404,7 @@ export const en = {
       typing: 'Typing Passages',
       banners: 'Banners',
       hb: 'Homepage Builder',
+      theme: 'Theme & Colors',
       notify: 'Notifications',
       reports: 'Reports',
       sitesettings: 'Website Settings',

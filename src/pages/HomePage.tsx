@@ -1,11 +1,14 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   ArrowRight,
   Award,
   BookOpen,
   Briefcase,
+  CheckCircle2,
   ChevronDown,
+  ChevronLeft,
+  ChevronRight,
   Clock,
   Cpu,
   Download,
@@ -16,8 +19,12 @@ import {
   Keyboard,
   Layers,
   Newspaper,
+  Play,
   Search,
+  ShieldCheck,
+  Smartphone,
   Sparkles,
+  Star,
   Swords,
   Trophy,
   Video,
@@ -25,16 +32,80 @@ import {
 import { useApp } from '../context/AppContext';
 import { DemoLabel, EmptyState } from '../components/CommonUI';
 import { MegaMockBanner } from '../components/MegaMockBanner';
-import { EXAM_CATEGORIES, LEADERBOARD_DATA } from '../data/demoData';
+import { YouTubeThumbnail } from '../components/YouTubeMedia';
+import { EXAM_CATEGORIES, LEADERBOARD_DATA, type VideoItem } from '../data/demoData';
+
+const VideoPlayerModal = lazy(() =>
+  import('../components/YouTubeMedia').then((m) => ({ default: m.VideoPlayerModal }))
+);
+
+const STUDENT_STORIES = [
+  {
+    name: 'Anirban Chatterjee',
+    location: 'Kolkata · WBCS & Clerkship Aspirant',
+    date: 'Nov 2026',
+    quote:
+      'Daily Bengali + English mixed quizzes and printable OMR sheet practice helped me cut negative marking mistakes by more than half.',
+  },
+  {
+    name: 'Priyanka Mondal',
+    location: 'Howrah · SSC CGL & CHSL',
+    date: 'Oct 2026',
+    quote:
+      'Study Materials load instantly on mobile now, and the typing WPM speed test feels just like the real SSC skill exam.',
+  },
+  {
+    name: 'Subhajit Ghosh',
+    location: 'Siliguri · Railway NTPC',
+    date: 'Oct 2026',
+    quote:
+      'Having current affairs capsules, quick revision flashcards, and full-length mocks in one place saved me hours every week.',
+  },
+  {
+    name: 'Riya Chakraborty',
+    location: 'Burdwan · WBP & KP Prep',
+    date: 'Sep 2026',
+    quote:
+      'The Watch & Learn short concept videos and saved bookmarks let me revise weak topics on the train even with slow network.',
+  },
+  {
+    name: 'Soumya Das',
+    location: 'Durgapur · Banking & Computer GK',
+    date: 'Sep 2026',
+    quote:
+      'Clean question palette, clear explanations after every mock, and zero clutter or paid paywalls.',
+  },
+  {
+    name: 'Tanushree Sen',
+    location: 'Midnapore · WBPSC Miscellaneous',
+    date: 'Aug 2026',
+    quote:
+      'Installed the PWA right onto my Android home screen—opening Daily GK every morning takes less than two seconds.',
+  },
+];
 
 export const HomePage: React.FC = () => {
-  const { state, t, liveVisitorCount, totalVisitorCount } = useApp();
+  const {
+    state,
+    t,
+    liveVisitorCount,
+    totalVisitorCount,
+    toggleFavoriteVideo,
+    recordVideoWatch,
+  } = useApp();
+
+  const [heroSlide, setHeroSlide] = useState(0);
   const [heroSelected, setHeroSelected] = useState<number | null>(null);
   const [heroSeconds, setHeroSeconds] = useState(3599);
   const [examSearch, setExamSearch] = useState('');
   const [examFilter, setExamFilter] = useState<'All' | 'All India' | 'State & WB' | 'Computer'>('All');
   const [targetExamId, setTargetExamId] = useState<string>('all');
   const [gkSelected, setGkSelected] = useState<number | null>(null);
+  const [activeReelVideo, setActiveReelVideo] = useState<VideoItem | null>(null);
+
+  const trendingScrollRef = useRef<HTMLDivElement | null>(null);
+  const reelsScrollRef = useRef<HTMLDivElement | null>(null);
+  const notesScrollRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     const id = window.setInterval(() => {
@@ -45,6 +116,12 @@ export const HomePage: React.FC = () => {
 
   const formatTimer = (secs: number) =>
     `${String(Math.floor(secs / 60)).padStart(2, '0')}:${String(secs % 60).padStart(2, '0')}`;
+
+  const scrollTrack = (ref: React.RefObject<HTMLDivElement | null>, dir: -1 | 1) => {
+    const el = ref.current;
+    if (!el) return;
+    el.scrollBy({ left: dir * 340, behavior: 'smooth' });
+  };
 
   const filteredExams = useMemo(
     () =>
@@ -62,11 +139,11 @@ export const HomePage: React.FC = () => {
 
   const prioritizedTests = useMemo(() => {
     const published = state.tests.filter((x) => x.published !== false);
-    if (targetExamId === 'all') return published.slice(0, 3);
+    if (targetExamId === 'all') return published.slice(0, 8);
     const matched = published.filter((x) => (x.examIds || []).includes(targetExamId));
-    if (matched.length >= 3) return matched.slice(0, 3);
+    if (matched.length >= 6) return matched.slice(0, 8);
     const matchedIds = new Set(matched.map((m) => m.id));
-    return [...matched, ...published.filter((x) => !matchedIds.has(x.id))].slice(0, 3);
+    return [...matched, ...published.filter((x) => !matchedIds.has(x.id))].slice(0, 8);
   }, [state.tests, targetExamId]);
 
   const dailyQuizTest = useMemo(
@@ -78,9 +155,18 @@ export const HomePage: React.FC = () => {
   );
 
   const featuredMaterials = useMemo(
-    () => state.materials.filter((m) => m.published !== false).slice(0, 3),
+    () => state.materials.filter((m) => m.published !== false).slice(0, 8),
     [state.materials]
   );
+
+  const reelVideos = useMemo(() => {
+    const published = state.videos.filter((v) => v.published);
+    const shortsFirst = [
+      ...published.filter((v) => v.isShort || v.featured),
+      ...published.filter((v) => !v.isShort && !v.featured),
+    ];
+    return shortsFirst.slice(0, 10);
+  }, [state.videos]);
 
   const publishedFlashcardsCount = useMemo(
     () => state.flashcards.filter((fc) => fc.published !== false).length,
@@ -132,6 +218,55 @@ export const HomePage: React.FC = () => {
     (b) => b.visible && b.id !== heroBanner?.id
   );
 
+  const heroSlides = [
+    {
+      kicker: `${t.brand.freeBannerPrefix} · ${t.brand.freeBannerText}`,
+      title: heroTitleText,
+      subtitle: heroSubtitleText,
+      primaryLabel: heroButtonText,
+      primaryTo: targetExamId !== 'all' ? `/tests?exam=${targetExamId}` : '/tests',
+      secondaryLabel: t.home.exploreMocks,
+      secondaryTo: '/tests?type=Mock+Test',
+      sectionBg:
+        'border-[var(--navy-soft)] bg-gradient-to-br from-[var(--brand-deep)] via-[var(--navy)] to-[var(--brand-bright)] text-[var(--dark-text)] dark:border-[var(--dark-line)] dark:from-[var(--dark-bg)] dark:via-[var(--dark-surface)] dark:to-[var(--dark-soft)]',
+      arrowBg: 'bg-[var(--brand-deep)]/85',
+      searchBorder: 'border-[var(--navy-soft)]',
+      metricLabelColor: 'text-[var(--hero-muted)]',
+    },
+    {
+      kicker: 'Digital OMR & Live CBT Engine',
+      title: 'Practice Real Exam Timing with Instant OMR & Rank Analytics',
+      subtitle:
+        'Attempt full mocks online or bubble responses on a digital OMR sheet with section-wise accuracy breakdowns.',
+      primaryLabel: 'Open OMR Practice',
+      primaryTo: '/tests?mode=omr',
+      secondaryLabel: '1v1 Quiz Battle',
+      secondaryTo: '/battle',
+      sectionBg:
+        'border-[#1D6B58] bg-gradient-to-br from-[#0F3F34] via-[#145243] to-[#1D6B58] text-[#F4FBF8] dark:border-[#1E473D] dark:from-[#09241D] dark:via-[#0F362C] dark:to-[#164A3D]',
+      arrowBg: 'bg-[#0B2E26]/85',
+      searchBorder: 'border-[#1D6B58]',
+      metricLabelColor: 'text-[#CBE5DC]',
+    },
+    {
+      kicker: 'Bilingual Study Capsules · Free PDFs & Videos',
+      title: 'Download Subject Notes, Flashcards & Watch Quick Concept Reels',
+      subtitle:
+        'Curated PDF notes, WPM typing drills, and YouTube revision playlists for SSC, Railway, Banking & WBPSC.',
+      primaryLabel: 'Browse Study PDFs',
+      primaryTo: '/materials',
+      secondaryLabel: 'Watch Videos',
+      secondaryTo: '/videos',
+      sectionBg:
+        'border-[#26447D] bg-gradient-to-br from-[#112040] via-[#1A315E] to-[#26447D] text-[#F4F7FC] dark:border-[#24385C] dark:from-[#0B1428] dark:via-[#122140] dark:to-[#192D54]',
+      arrowBg: 'bg-[#0D1A35]/85',
+      searchBorder: 'border-[#26447D]',
+      metricLabelColor: 'text-[#CBD8EE]',
+    },
+  ];
+
+  const activeHero = heroSlides[heroSlide] || heroSlides[0];
+
   const dailyQuizQuestionCount = dailyQuizTest
     ? dailyQuizTest.questionCount ??
       dailyQuizTest.questionLimit ??
@@ -140,41 +275,57 @@ export const HomePage: React.FC = () => {
 
   return (
     <div className="pb-14">
-      {/* Section 1: Authoritative Navy Hero + Interactive Mock Preview */}
+      {/* Section 1: Multi-Color Hero Carousel + Interactive Exam Card */}
       {isSectionVisible('hero') && (
-        <section className="border-b border-[#1B3A6B] bg-[#102544] text-white">
-          <div className="mx-auto max-w-[1280px] px-4 py-7 sm:px-6 sm:py-10 lg:px-8 lg:py-14">
+        <section className={`border-b transition-colors duration-500 ${activeHero.sectionBg}`}>
+          <div className="relative mx-auto max-w-[1280px] px-4 py-7 sm:px-6 sm:py-10 lg:px-8 lg:py-12">
+            {/* Carousel Arrows (XL Edge) */}
+            <button
+              type="button"
+              onClick={() => setHeroSlide((prev) => (prev - 1 + heroSlides.length) % heroSlides.length)}
+              aria-label="Previous hero slide"
+              className={`absolute left-2 top-1/2 z-10 hidden h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full border border-white/25 text-white transition-colors hover:bg-[var(--yellow)] hover:text-[var(--accent-ink)] xl:inline-flex ${activeHero.arrowBg}`}
+            >
+              <ChevronLeft className="h-4 w-4" />
+            </button>
+            <button
+              type="button"
+              onClick={() => setHeroSlide((prev) => (prev + 1) % heroSlides.length)}
+              aria-label="Next hero slide"
+              className={`absolute right-2 top-1/2 z-10 hidden h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full border border-white/25 text-white transition-colors hover:bg-[var(--yellow)] hover:text-[var(--accent-ink)] xl:inline-flex ${activeHero.arrowBg}`}
+            >
+              <ChevronRight className="h-4 w-4" />
+            </button>
+
             <div className="grid grid-cols-1 items-stretch gap-6 lg:grid-cols-12 lg:gap-8">
-              {/* Left Column: Mission, CTAs, Search, Metrics */}
+              {/* Left Column: Editorial Headline, Dual CTAs, Search, Metrics */}
               <div className="flex flex-col justify-between lg:col-span-7">
                 <div>
-                  <div className="inline-flex items-center gap-2 rounded-xl border border-[#24385C] bg-[#16294B] px-3 py-1.5 text-xs font-semibold text-[#FACC15]">
+                  <div className="inline-flex items-center gap-2 text-xs font-semibold text-[var(--yellow)]">
                     <Sparkles className="h-3.5 w-3.5 shrink-0" />
-                    <span>
-                      {t.brand.freeBannerPrefix} · {t.brand.freeBannerText}
-                    </span>
+                    <span>{activeHero.kicker}</span>
                   </div>
 
-                  <h1 className="mt-3.5 font-display text-[1.85rem] font-extrabold leading-[1.15] tracking-tight text-white sm:mt-4 sm:text-4xl lg:text-[2.85rem] text-balance">
-                    {heroTitleText}
+                  <h1 className="mt-3 font-editorial text-[1.95rem] font-bold leading-[1.15] tracking-tight text-white sm:text-4xl lg:text-[2.85rem] text-balance">
+                    {activeHero.title}
                   </h1>
-                  <p className="mt-3 max-w-xl text-sm leading-relaxed text-[#CBD5E1] sm:mt-3.5 sm:text-lg">
-                    {heroSubtitleText}
+                  <p className="mt-3 max-w-xl text-sm leading-relaxed text-[var(--light-soft)]/90 sm:text-base">
+                    {activeHero.subtitle}
                   </p>
 
                   <div className="mt-5 grid grid-cols-2 gap-2.5 sm:mt-6 sm:flex sm:flex-wrap sm:items-center sm:gap-3">
                     <Link
-                      to={targetExamId !== 'all' ? `/tests?exam=${targetExamId}` : '/tests'}
-                      className="inline-flex h-11 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-[#FACC15] px-4 text-xs font-bold text-[#102544] shadow-xs transition-transform active:scale-[0.98] hover:bg-[#EAB308] sm:px-6 sm:text-sm"
+                      to={activeHero.primaryTo}
+                      className="inline-flex h-11 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-[var(--yellow)] px-5 text-xs font-bold text-[var(--accent-ink)] shadow-xs transition-transform active:scale-[0.98] hover:bg-[var(--yellow-hover)] sm:px-6 sm:text-sm"
                     >
-                      <span>{heroButtonText}</span>
+                      <span>{activeHero.primaryLabel}</span>
                       <ArrowRight className="h-4 w-4 shrink-0" />
                     </Link>
                     <Link
-                      to="/tests?type=Mock+Test"
-                      className="inline-flex h-11 items-center justify-center whitespace-nowrap rounded-xl border border-white/25 bg-white/10 px-4 text-xs font-semibold text-white transition-transform active:scale-[0.98] hover:bg-white/20 sm:px-5 sm:text-sm"
+                      to={activeHero.secondaryTo}
+                      className="inline-flex h-11 items-center justify-center whitespace-nowrap rounded-xl border border-[var(--light-soft)]/35 bg-white/10 px-4 text-xs font-semibold text-white transition-transform active:scale-[0.98] hover:bg-white/20 sm:px-5 sm:text-sm"
                     >
-                      {t.home.exploreMocks}
+                      {activeHero.secondaryLabel}
                     </Link>
                   </div>
 
@@ -186,60 +337,92 @@ export const HomePage: React.FC = () => {
                       setTargetExamId('all');
                       document.getElementById('exam-categories')?.scrollIntoView({ behavior: 'smooth' });
                     }}
-                    className="mt-5 flex max-w-xl overflow-hidden rounded-xl border border-[#24385C] bg-white shadow-sm sm:mt-6"
+                    className={`mt-5 flex max-w-xl overflow-hidden rounded-xl border bg-[var(--light-surface)] shadow-sm sm:mt-6 ${activeHero.searchBorder}`}
                     role="search"
                   >
                     <div className="flex flex-1 items-center gap-2.5 pl-3.5">
-                      <Search className="h-4 w-4 shrink-0 text-[#64748B]" />
+                      <Search className="h-4 w-4 shrink-0 text-[var(--light-muted)]" />
                       <input
                         type="search"
                         value={examSearch}
                         onChange={(e) => setExamSearch(e.target.value)}
                         placeholder="Search SSC, Railway, WBP, WBCS..."
                         aria-label="Search SSC, Railway, WBP, WBCS..."
-                        className="h-12 min-w-0 flex-1 border-0 bg-transparent text-sm text-[#172033] placeholder:text-[#64748B] focus:outline-none sm:h-11"
+                        className="h-12 min-w-0 flex-1 border-0 bg-transparent text-sm text-[var(--light-text)] placeholder:text-[var(--light-muted)] focus:outline-none sm:h-11"
                       />
                     </div>
                     <button
                       type="submit"
-                      className="inline-flex shrink-0 items-center gap-1.5 bg-[#EDF2FA] px-4 text-xs font-bold text-[#102544] transition-colors hover:bg-[#FACC15] sm:text-sm"
+                      className="inline-flex shrink-0 items-center gap-1.5 bg-[var(--light-soft)] px-4 text-xs font-bold text-[var(--navy)] transition-colors hover:bg-[var(--yellow)] hover:text-[var(--accent-ink)] sm:text-sm"
                     >
                       <span>{t.home.searchExamBtn}</span>
                     </button>
                   </form>
                 </div>
 
-                {/* Tabular Portal Metrics */}
-                <div className="mt-8 grid grid-cols-3 gap-4 border-t border-[#1B3A6B] pt-5">
-                  <div>
-                    <div className="font-mono-num text-xl font-extrabold text-[#FACC15] sm:text-2xl">
-                      {liveVisitorCount}
+                {/* Portal Metrics + Carousel Controls */}
+                <div className="mt-7 flex flex-wrap items-end justify-between gap-4 border-t border-white/15 pt-5">
+                  <div className="grid grid-cols-3 gap-6">
+                    <div>
+                      <div className="font-mono-num text-xl font-extrabold text-[var(--yellow)] sm:text-2xl">
+                        {liveVisitorCount}
+                      </div>
+                      <div className={`text-xs ${activeHero.metricLabelColor}`}>Live Learners</div>
                     </div>
-                    <div className="text-xs text-[#9FB0C8]">Live Learners</div>
+                    <div>
+                      <div className="font-mono-num text-xl font-extrabold text-white sm:text-2xl">
+                        {totalVisitorCount.toLocaleString()}
+                      </div>
+                      <div className={`text-xs ${activeHero.metricLabelColor}`}>Total Visits</div>
+                    </div>
+                    <div>
+                      <div className="font-mono-num text-xl font-extrabold text-[var(--yellow)] sm:text-2xl">
+                        100%
+                      </div>
+                      <div className={`text-xs ${activeHero.metricLabelColor}`}>Free Access</div>
+                    </div>
                   </div>
-                  <div>
-                    <div className="font-mono-num text-xl font-extrabold text-white sm:text-2xl">
-                      {totalVisitorCount.toLocaleString()}
-                    </div>
-                    <div className="text-xs text-[#9FB0C8]">Total Visitors</div>
-                  </div>
-                  <div>
-                    <div className="font-mono-num text-xl font-extrabold text-[#FACC15] sm:text-2xl">
-                      100%
-                    </div>
-                    <div className="text-xs text-[#9FB0C8]">Free Access</div>
+
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setHeroSlide((prev) => (prev - 1 + heroSlides.length) % heroSlides.length)}
+                      aria-label="Previous slide"
+                      className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-white/25 bg-white/10 text-white transition-colors hover:bg-[var(--yellow)] hover:text-[var(--accent-ink)] xl:hidden"
+                    >
+                      <ChevronLeft className="h-4 w-4" />
+                    </button>
+                    {heroSlides.map((slide, idx) => (
+                      <button
+                        key={slide.kicker}
+                        type="button"
+                        onClick={() => setHeroSlide(idx)}
+                        aria-label={`Show slide ${idx + 1}`}
+                        className={`h-2.5 rounded-full transition-all ${
+                          heroSlide === idx ? 'w-7 bg-[var(--yellow)]' : 'w-2.5 bg-white/35 hover:bg-white/60'
+                        }`}
+                      />
+                    ))}
+                    <button
+                      type="button"
+                      onClick={() => setHeroSlide((prev) => (prev + 1) % heroSlides.length)}
+                      aria-label="Next slide"
+                      className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-white/25 bg-white/10 text-white transition-colors hover:bg-[var(--yellow)] hover:text-[var(--accent-ink)] xl:hidden"
+                    >
+                      <ChevronRight className="h-4 w-4" />
+                    </button>
                   </div>
                 </div>
               </div>
 
-              {/* Right Column: Interactive Mock Test Preview Card */}
+              {/* Right Column: Interactive Sample Test Showcase Frame */}
               <div className="flex flex-col lg:col-span-5">
-                <div className="flex h-full flex-col overflow-hidden rounded-2xl border border-[#24385C] bg-white text-[#172033] shadow-xl dark:bg-[#122443] dark:text-[#F1F5F9]">
-                  <div className="flex items-center justify-between border-b border-[#E2E8F0] bg-[#EDF2FA] px-4 py-3 text-xs sm:text-sm dark:border-[#24385C] dark:bg-[#0B1730]">
-                    <span className="font-bold text-[#102544] dark:text-white">
+                <div className="flex h-full flex-col overflow-hidden rounded-2xl border border-[var(--light-line)]/40 bg-[var(--light-surface)] text-[var(--light-text)] shadow-xl dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)] dark:text-[var(--dark-text)]">
+                  <div className="flex items-center justify-between border-b border-[var(--light-line)] bg-[var(--light-soft)] px-4 py-3 text-xs sm:text-sm dark:border-[var(--dark-line)] dark:bg-[var(--dark-bg)]">
+                    <span className="font-bold text-[var(--navy)] dark:text-[var(--dark-text)]">
                       {t.home.samplePaperLabel}
                     </span>
-                    <span className="inline-flex items-center gap-1.5 rounded-lg bg-[#102544] px-2.5 py-1 font-mono-num text-xs font-bold text-[#FACC15]">
+                    <span className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--navy)] px-2.5 py-1 font-mono-num text-xs font-bold text-[var(--yellow)]">
                       <Clock className="h-3.5 w-3.5" />
                       <span>{formatTimer(heroSeconds)}</span>
                     </span>
@@ -248,7 +431,7 @@ export const HomePage: React.FC = () => {
                   <div className="flex flex-1 flex-col justify-between p-5">
                     <div>
                       <DemoLabel text={t.home.demoQuestionTag} />
-                      <h2 className="mt-2 font-display text-lg font-bold leading-snug text-[#172033] dark:text-white">
+                      <h2 className="mt-2 font-display text-lg font-bold leading-snug text-[var(--light-text)] dark:text-white">
                         {t.home.heroQuestion}
                       </h2>
 
@@ -257,7 +440,7 @@ export const HomePage: React.FC = () => {
                           const isSel = heroSelected === idx;
                           const isCorrect = idx === 0;
                           let style =
-                            'border-[#E2E8F0] bg-white text-[#172033] hover:border-[#102544] hover:bg-[#F4F7FC] dark:border-[#24385C] dark:bg-[#0B1730] dark:text-[#F1F5F9] dark:hover:border-[#FACC15]';
+                            'border-[var(--light-line)] bg-white text-[var(--light-text)] hover:border-[var(--navy)] hover:bg-[var(--light-bg)] dark:border-[var(--dark-line)] dark:bg-[var(--dark-bg)] dark:text-[var(--dark-text)] dark:hover:border-[var(--yellow)]';
                           if (heroSelected !== null) {
                             if (isCorrect) {
                               style =
@@ -275,7 +458,7 @@ export const HomePage: React.FC = () => {
                               onClick={() => setHeroSelected(idx)}
                               className={`flex min-h-[48px] w-full items-center gap-2.5 rounded-xl border px-3.5 py-2.5 text-left text-sm font-medium transition-all active:scale-[0.99] ${style}`}
                             >
-                              <span className="grid h-6 w-6 shrink-0 place-items-center rounded-md bg-[#EDF2FA] font-mono-num text-xs font-bold text-[#102544] dark:bg-[#16294B] dark:text-[#FACC15]">
+                              <span className="grid h-6 w-6 shrink-0 place-items-center rounded-md bg-[var(--light-soft)] font-mono-num text-xs font-bold text-[var(--navy)] dark:bg-[var(--dark-soft)] dark:text-[var(--yellow)]">
                                 {'ABCD'[idx]}
                               </span>
                               <span>{opt}</span>
@@ -295,7 +478,7 @@ export const HomePage: React.FC = () => {
                       )}
                     </div>
 
-                    <div className="mt-5 border-t border-[#E2E8F0] pt-4 dark:border-[#24385C]">
+                    <div className="mt-5 border-t border-[var(--light-line)] pt-4 dark:border-[var(--dark-line)]">
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <div className="flex flex-wrap gap-1.5" aria-hidden="true">
                           {[1, 2, 3, 4, 5, 6, 7, 8].map((n) => (
@@ -305,8 +488,8 @@ export const HomePage: React.FC = () => {
                                 n === 1
                                   ? heroSelected !== null
                                     ? 'bg-[#16A36A] text-white'
-                                    : 'bg-[#FACC15] text-[#102544]'
-                                  : 'bg-[#EDF2FA] text-[#64748B] dark:bg-[#16294B] dark:text-[#9FB0C8]'
+                                    : 'bg-[var(--yellow)] text-[var(--accent-ink)]'
+                                  : 'bg-[var(--light-soft)] text-[var(--light-muted)] dark:bg-[var(--dark-soft)] dark:text-[var(--dark-muted)]'
                               }`}
                             >
                               {n}
@@ -315,12 +498,12 @@ export const HomePage: React.FC = () => {
                         </div>
                         <Link
                           to="/tests"
-                          className="text-xs font-bold text-[#102544] hover:underline dark:text-[#FACC15]"
+                          className="text-xs font-bold text-[var(--navy)] hover:underline dark:text-[var(--yellow)]"
                         >
                           Open Full Engine →
                         </Link>
                       </div>
-                      <p className="mt-2 text-xs text-[#64748B] dark:text-[#9FB0C8]">
+                      <p className="mt-2 text-xs text-[var(--light-muted)] dark:text-[var(--dark-muted)]">
                         {t.home.heroPaletteNote}
                       </p>
                     </div>
@@ -332,14 +515,14 @@ export const HomePage: React.FC = () => {
         </section>
       )}
 
-      {/* Additional Admin Promotional Banners */}
+      {/* Extra Admin Promotional Banners */}
       {extraVisibleBanners.length > 0 && (
         <section className="mx-auto max-w-[1280px] px-4 pt-6 sm:px-6 lg:px-8">
           <div className="grid grid-cols-1 gap-3">
             {extraVisibleBanners.map((b) => (
               <div
                 key={b.id}
-                className="flex flex-col justify-between gap-4 rounded-2xl border border-[#E2E8F0] bg-white p-5 shadow-xs sm:flex-row sm:items-center dark:border-[#24385C] dark:bg-[#122443]"
+                className="flex flex-col justify-between gap-4 rounded-2xl border border-[var(--light-line)] bg-[var(--light-surface)] p-5 shadow-xs sm:flex-row sm:items-center dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)]"
               >
                 <div
                   className={`flex-1 ${
@@ -350,11 +533,11 @@ export const HomePage: React.FC = () => {
                         : 'text-left'
                   }`}
                 >
-                  <h2 className="font-display text-lg font-extrabold text-[#102544] dark:text-white">
+                  <h2 className="font-editorial text-lg font-bold text-[var(--navy)] dark:text-white">
                     {b.title}
                   </h2>
                   {b.subtitle && (
-                    <p className="mt-0.5 text-sm text-[#64748B] dark:text-[#9FB0C8]">
+                    <p className="mt-0.5 text-sm text-[var(--light-muted)] dark:text-[var(--dark-muted)]">
                       {b.subtitle}
                     </p>
                   )}
@@ -362,7 +545,7 @@ export const HomePage: React.FC = () => {
                 {b.buttonText && (
                   <Link
                     to="/tests?type=Daily+Quiz"
-                    className="inline-flex h-10 shrink-0 items-center justify-center whitespace-nowrap rounded-xl bg-[#FACC15] px-4 text-xs font-bold text-[#102544] transition-colors hover:bg-[#EAB308] sm:text-sm"
+                    className="inline-flex h-10 shrink-0 items-center justify-center whitespace-nowrap rounded-xl bg-[var(--navy)] px-5 text-xs font-bold text-white transition-colors hover:bg-[var(--navy-soft)] sm:text-sm dark:bg-[var(--yellow)] dark:text-[var(--accent-ink)]"
                   >
                     {b.buttonText}
                   </Link>
@@ -373,75 +556,23 @@ export const HomePage: React.FC = () => {
         </section>
       )}
 
-      {/* Scheduled / Live Mega Mock Banner */}
-      <MegaMockBanner />
-
-      {/* Section 2: Daily GK Quiz Challenge Highlight */}
-      <section className="mx-auto max-w-[1280px] px-4 pt-8 sm:px-6 lg:px-8">
-        <div className="flex flex-col justify-between gap-5 rounded-2xl border border-[#FACC15]/50 bg-[#EDF2FA] p-6 sm:flex-row sm:items-center dark:border-[#FACC15]/30 dark:bg-[#122443]">
-          <div className="flex items-start gap-4">
-            <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-[#FACC15] text-[#102544] shadow-xs">
-              <Flame className="h-6 w-6" />
-            </span>
-            <div>
-              <div className="flex flex-wrap items-center gap-2 text-xs font-bold text-[#102544] dark:text-[#FACC15]">
-                <span>Daily GK Quiz Challenge</span>
-                <span aria-hidden="true">·</span>
-                <span className="font-mono-num">
-                  {dailyQuizQuestionCount} Questions · {dailyQuizTest?.minutes || 10} Min
-                </span>
-                {state.testHistory.length > 0 && (
-                  <>
-                    <span aria-hidden="true">·</span>
-                    <span className="text-[#16A36A]">
-                      {state.testHistory.length} Completed
-                    </span>
-                  </>
-                )}
-              </div>
-              <h2 className="mt-1 font-display text-xl font-extrabold text-[#102544] sm:text-2xl dark:text-white">
-                {dailyQuizTest ? dailyQuizTest.name : 'Daily Current Affairs & Static GK Sprint'}
-              </h2>
-              <p className="mt-1 text-sm text-[#64748B] dark:text-[#9FB0C8]">
-                Build daily accuracy across Indian Polity, History, West Bengal GK, Geography &amp; Computer basics.
-              </p>
-            </div>
-          </div>
-
-          <Link
-            to={dailyQuizTest ? `/tests?start=${dailyQuizTest.id}` : '/tests?type=Daily+Quiz'}
-            className="inline-flex h-11 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-[#102544] px-6 text-sm font-bold text-white transition-colors hover:bg-[#1B3A6B] dark:bg-[#FACC15] dark:text-[#102544] dark:hover:bg-[#EAB308]"
-          >
-            <HelpCircle className="h-4 w-4 text-[#FACC15] dark:text-[#102544]" />
-            <span>Take the Quiz</span>
-          </Link>
-        </div>
-      </section>
-
-      {/* Section 3: Explore Exam Categories */}
+      {/* Section 2: Browse by Exam Category ("Shop by Category" Rhythm) */}
       {isSectionVisible('exams') && (
         <section id="exam-categories" className="mx-auto max-w-[1280px] px-4 pt-12 sm:px-6 lg:px-8">
-          <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[#E2E8F0] pb-4 dark:border-[#24385C]">
-            <div>
-              <h2 className="font-display text-2xl font-extrabold text-[#102544] sm:text-3xl dark:text-white">
-                {getSectionHeading('exams', t.home.exploreExamsTitle)}
-              </h2>
-              <p className="mt-1 text-sm text-[#64748B] dark:text-[#9FB0C8]">
-                {t.home.exploreExamsSub}
-              </p>
+          <div className="text-center">
+            <div className="text-xs font-semibold tracking-wide text-[var(--navy)] dark:text-[var(--yellow)]">
+              Exam Tracks
             </div>
-
-            <Link
-              to="/exams"
-              className="inline-flex items-center gap-1 whitespace-nowrap text-sm font-bold text-[#102544] hover:underline dark:text-[#FACC15]"
-            >
-              <span>{t.common.viewAll}</span>
-              <ArrowRight className="h-4 w-4" />
-            </Link>
+            <h2 className="mt-1 font-editorial text-2xl font-bold text-[var(--light-text)] sm:text-3xl dark:text-white">
+              {getSectionHeading('exams', t.home.exploreExamsTitle)}
+            </h2>
+            <p className="mx-auto mt-1.5 max-w-2xl text-sm text-[var(--light-muted)] dark:text-[var(--dark-muted)]">
+              {t.home.exploreExamsSub}
+            </p>
           </div>
 
-          <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
-            <div className="no-scrollbar flex max-w-full flex-nowrap items-center gap-1 overflow-x-auto rounded-xl border border-[#E2E8F0] bg-white p-1 sm:inline-flex sm:flex-wrap dark:border-[#24385C] dark:bg-[#122443]">
+          <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
+            <div className="no-scrollbar flex max-w-full flex-nowrap items-center gap-1 overflow-x-auto rounded-xl border border-[var(--light-line)] bg-[var(--light-surface)] p-1 sm:inline-flex sm:flex-wrap dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)]">
               {filterChips.map((chip) => (
                 <button
                   key={chip.id}
@@ -449,8 +580,8 @@ export const HomePage: React.FC = () => {
                   onClick={() => setExamFilter(chip.id)}
                   className={`min-h-[40px] shrink-0 whitespace-nowrap rounded-lg px-3.5 py-1.5 text-xs font-semibold transition-colors sm:min-h-[36px] sm:text-sm ${
                     examFilter === chip.id
-                      ? 'bg-[#102544] text-white shadow-xs dark:bg-[#FACC15] dark:text-[#102544]'
-                      : 'text-[#64748B] hover:bg-[#EDF2FA] hover:text-[#102544] dark:text-[#9FB0C8] dark:hover:bg-[#16294B] dark:hover:text-white'
+                      ? 'bg-[var(--navy)] text-white shadow-xs dark:bg-[var(--yellow)] dark:text-[var(--accent-ink)]'
+                      : 'text-[var(--light-muted)] hover:bg-[var(--light-soft)] hover:text-[var(--navy)] dark:text-[var(--dark-muted)] dark:hover:bg-[var(--dark-soft)] dark:hover:text-white'
                   }`}
                 >
                   {chip.label}
@@ -458,15 +589,24 @@ export const HomePage: React.FC = () => {
               ))}
             </div>
 
-            {targetExamId !== 'all' && (
-              <button
-                type="button"
-                onClick={() => setTargetExamId('all')}
-                className="text-xs font-bold text-[#102544] hover:underline dark:text-[#FACC15]"
+            <div className="flex items-center gap-3">
+              {targetExamId !== 'all' && (
+                <button
+                  type="button"
+                  onClick={() => setTargetExamId('all')}
+                  className="text-xs font-bold text-[var(--navy)] hover:underline dark:text-[var(--yellow)]"
+                >
+                  Clear filter
+                </button>
+              )}
+              <Link
+                to="/exams"
+                className="inline-flex items-center gap-1 whitespace-nowrap rounded-lg border border-[var(--light-line)] bg-[var(--light-surface)] px-3 py-1.5 text-xs font-bold text-[var(--navy)] transition-colors hover:bg-[var(--light-soft)] dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)] dark:text-[var(--yellow)]"
               >
-                Clear exam focus
-              </button>
-            )}
+                <span>{t.common.viewAll}</span>
+                <ArrowRight className="h-3.5 w-3.5" />
+              </Link>
+            </div>
           </div>
 
           <div className="mt-5">
@@ -479,78 +619,210 @@ export const HomePage: React.FC = () => {
                 }}
               />
             ) : (
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+              <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
                 {filteredExams.map((exam) => (
-                  <div
+                  <Link
                     key={exam.id}
-                    className="flex flex-col justify-between rounded-2xl border border-[#E2E8F0] bg-white p-5 transition-all hover:-translate-y-0.5 hover:border-[#102544]/40 hover:shadow-md dark:border-[#24385C] dark:bg-[#122443] dark:hover:border-[#FACC15]/50"
+                    to={`/exams/${exam.id}`}
+                    className="group flex flex-col justify-between rounded-2xl border border-[var(--light-line)] bg-[var(--light-surface)] p-4 transition-all hover:-translate-y-0.5 hover:border-[var(--navy)]/50 hover:shadow-md dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)] dark:hover:border-[var(--yellow)]/60"
                   >
                     <div>
-                      <div className="text-xs font-semibold text-[#64748B] dark:text-[#9FB0C8]">
-                        {exam.group === 'State & WB' ? 'West Bengal & State' : exam.group}
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="grid h-10 w-10 place-items-center rounded-full border border-[var(--light-line)] bg-[var(--light-soft)] text-[var(--navy)] transition-colors group-hover:bg-[var(--navy)] group-hover:text-[var(--yellow)] dark:border-[var(--dark-line)] dark:bg-[var(--dark-soft)] dark:text-[var(--yellow)]">
+                          <BookOpen className="h-4 w-4" />
+                        </span>
+                        <span className="text-[11px] font-medium text-[var(--light-muted)] dark:text-[var(--dark-muted)]">
+                          {exam.group === 'State & WB' ? 'State / WB' : exam.group}
+                        </span>
                       </div>
-                      <h3 className="mt-1 font-display text-lg font-bold text-[#102544] dark:text-white">
+                      <h3 className="mt-3 font-display text-sm font-bold text-[var(--light-text)] sm:text-base dark:text-white">
                         {exam.name}
                       </h3>
-                      <p className="mt-1.5 text-sm text-[#64748B] dark:text-[#9FB0C8]">
+                      <p className="mt-1 line-clamp-2 text-xs text-[var(--light-muted)] dark:text-[var(--dark-muted)]">
                         {exam.description}
                       </p>
                     </div>
 
-                    <div className="mt-5">
-                      <div className="mb-3 flex flex-wrap gap-x-2.5 gap-y-1 font-mono-num text-xs text-[#64748B] dark:text-[#9FB0C8]">
-                        <span>
-                          <strong className="text-[#172033] dark:text-white">{exam.quizzesCount}</strong>{' '}
-                          {t.common.questionsCount}
-                        </span>
-                        <span aria-hidden="true">·</span>
-                        <span>
-                          <strong className="text-[#172033] dark:text-white">{exam.mocksCount}</strong>{' '}
-                          {t.nav.mockTests}
-                        </span>
-                        <span aria-hidden="true">·</span>
-                        <span>
-                          <strong className="text-[#172033] dark:text-white">{exam.pdfsCount}</strong> PDFs
-                        </span>
-                      </div>
-                      <Link
-                        to={`/exams/${exam.id}`}
-                        className="inline-flex h-10 w-full items-center justify-center rounded-xl border border-[#E2E8F0] bg-[#EDF2FA] px-4 text-xs font-bold text-[#102544] transition-colors hover:border-[#102544] hover:bg-[#102544] hover:text-white dark:border-[#24385C] dark:bg-[#16294B] dark:text-white dark:hover:border-[#FACC15] dark:hover:bg-[#FACC15] dark:hover:text-[#102544]"
-                      >
-                        {t.common.explore}
-                      </Link>
+                    <div className="mt-4 flex items-center justify-between border-t border-[var(--light-line)]/70 pt-2.5 font-mono-num text-[11px] text-[var(--light-muted)] dark:border-[var(--dark-line)] dark:text-[var(--dark-muted)]">
+                      <span>{exam.mocksCount} Mocks</span>
+                      <span className="font-sans font-bold text-[var(--navy)] dark:text-[var(--yellow)]">
+                        Explore →
+                      </span>
                     </div>
-                  </div>
+                  </Link>
                 ))}
               </div>
             )}
           </div>
-          <p className="mt-3 text-xs text-[#64748B] dark:text-[#9FB0C8]">{t.home.demoCountsNote}</p>
         </section>
       )}
 
-      {/* Section 4: Popular Mock Tests */}
+      {/* Section 3: Practice by Time & Format ("Shop by Price" 6-Card Strip Rhythm) */}
+      <section className="mx-auto max-w-[1280px] px-4 pt-12 sm:px-6 lg:px-8">
+        <div className="text-center">
+          <div className="text-xs font-semibold tracking-wide text-[var(--navy)] dark:text-[var(--yellow)]">
+            Quick Study Modes
+          </div>
+          <h2 className="mt-1 font-editorial text-2xl font-bold text-[var(--light-text)] sm:text-3xl dark:text-white">
+            Practice by Time &amp; Format
+          </h2>
+          <p className="mt-1 text-sm text-[var(--light-muted)] dark:text-[var(--dark-muted)]">
+            Pick a quick sprint or full-length exam module tailored to your schedule today
+          </p>
+        </div>
+
+        <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+          {[
+            { label: '5-Min Daily Quiz', sub: '10 Quick MCQs', to: '/tests?type=Daily+Quiz' },
+            { label: '15-Min Sectional', sub: 'Topic Accuracy', to: '/tests?type=Sectional+Test' },
+            { label: 'Full Mock Test', sub: 'Real Exam Timer', to: '/tests?type=Mock+Test' },
+            { label: 'Digital OMR Sheet', sub: 'Bubble & Score', to: '/tests?mode=omr' },
+            { label: 'Free PDF Notes', sub: 'Offline Capsules', to: '/materials' },
+            { label: 'WPM Typing Test', sub: 'SSC & Clerkship', to: '/typing' },
+          ].map((slot) => (
+            <Link
+              key={slot.label}
+              to={slot.to}
+              className="group flex flex-col items-center justify-between rounded-2xl border border-[var(--light-line)] bg-[var(--light-surface)] px-3 py-5 text-center transition-all hover:-translate-y-0.5 hover:border-[var(--navy)] hover:shadow-md dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)] dark:hover:border-[var(--yellow)]"
+            >
+              <div>
+                <div className="text-[11px] font-medium text-[var(--light-muted)] dark:text-[var(--dark-muted)]">
+                  {slot.sub}
+                </div>
+                <div className="mt-1.5 font-editorial text-base font-bold text-[var(--navy)] dark:text-[var(--dark-text)]">
+                  {slot.label}
+                </div>
+              </div>
+              <span className="mt-3 text-[11px] font-bold tracking-wide text-[var(--light-text)] group-hover:text-[var(--navy)] dark:text-[var(--yellow)]">
+                START NOW →
+              </span>
+            </Link>
+          ))}
+        </div>
+      </section>
+
+      {/* Section 4: Curated Study Collections (3 Showcase Cards) */}
+      <section className="mx-auto max-w-[1280px] px-4 pt-12 sm:px-6 lg:px-8">
+        <div className="text-center">
+          <div className="text-xs font-semibold tracking-wide text-[var(--navy)] dark:text-[var(--yellow)]">
+            Focused Pathways
+          </div>
+          <h2 className="mt-1 font-editorial text-2xl font-bold text-[var(--light-text)] sm:text-3xl dark:text-white">
+            Curated Study Collections
+          </h2>
+          <p className="mt-1 text-sm text-[var(--light-muted)] dark:text-[var(--dark-muted)]">
+            Organized tracks for State Civil Services, Central Govt &amp; Computer Skill Exams
+          </p>
+        </div>
+
+        <div className="mt-6 grid grid-cols-1 gap-4 md:grid-cols-3">
+          {[
+            {
+              title: 'WB Govt & State Exams',
+              sub: 'WBCS, WBP Constable, SI, Clerkship & Miscellaneous',
+              to: '/exams/wbpsc',
+              cta: 'Explore WB Track',
+              badge: 'West Bengal Special',
+              gradient: 'from-[#4B0B18] via-[var(--navy)] to-[#8C1B32]',
+              icon: Award,
+            },
+            {
+              title: 'Central Govt · SSC & RRB',
+              sub: 'SSC CGL, CHSL, MTS, GD & Railway NTPC / Group D',
+              to: '/exams/ssc',
+              cta: 'Explore Central Track',
+              badge: 'All India Exams',
+              gradient: 'from-[var(--navy)] via-[#7A182B] to-[#540D1B]',
+              icon: Trophy,
+            },
+            {
+              title: 'Computer & Typing Prep',
+              sub: 'MS Office, Shortcuts, DBMS, Networking & Live WPM Drills',
+              to: '/exams/computer',
+              cta: 'Explore Computer Track',
+              badge: 'Skill & CBT Ready',
+              gradient: 'from-[#3B0A15] via-[#5D1020] to-[#7D192E]',
+              icon: Cpu,
+            },
+          ].map((col) => {
+            const Icon = col.icon;
+            return (
+              <Link
+                key={col.title}
+                to={col.to}
+                className={`group relative flex min-h-[220px] flex-col justify-between overflow-hidden rounded-2xl border border-[var(--navy-soft)] bg-gradient-to-br ${col.gradient} p-6 text-[var(--dark-text)] shadow-sm transition-transform hover:-translate-y-0.5 hover:shadow-lg dark:border-[var(--dark-line)]`}
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <span className="text-xs font-semibold text-[var(--yellow)]">{col.badge}</span>
+                  <span className="grid h-11 w-11 place-items-center rounded-2xl border border-white/15 bg-white/10 text-[var(--yellow)]">
+                    <Icon className="h-5 w-5" />
+                  </span>
+                </div>
+
+                <div className="mt-6">
+                  <h3 className="font-editorial text-xl font-bold text-white sm:text-2xl">
+                    {col.title}
+                  </h3>
+                  <p className="mt-1.5 text-xs leading-relaxed text-[var(--light-soft)]/90 sm:text-sm">
+                    {col.sub}
+                  </p>
+                  <div className="mt-4 inline-flex items-center gap-1.5 text-xs font-bold text-[var(--yellow)] group-hover:underline">
+                    <span>{col.cta}</span>
+                    <ArrowRight className="h-3.5 w-3.5" />
+                  </div>
+                </div>
+              </Link>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* Section 5: Trending Tests Carousel ("Trending Now" Rhythm) */}
       {isSectionVisible('mocks') && (
         <section className="mx-auto max-w-[1280px] px-4 pt-12 sm:px-6 lg:px-8">
-          <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[#E2E8F0] pb-4 dark:border-[#24385C]">
+          <div className="flex flex-wrap items-end justify-between gap-4">
             <div>
-              <h2 className="font-display text-2xl font-extrabold text-[#102544] sm:text-3xl dark:text-white">
-                {getSectionHeading('mocks', t.home.popularMocksTitle)}
+              <div className="text-xs font-semibold text-[var(--navy)] dark:text-[var(--yellow)]">
+                Most Attempted
+              </div>
+              <h2 className="mt-0.5 font-editorial text-2xl font-bold text-[var(--light-text)] sm:text-3xl dark:text-white">
+                {getSectionHeading('mocks', 'Trending Mock Tests')}
               </h2>
-              <p className="mt-1 text-sm text-[#64748B] dark:text-[#9FB0C8]">
+              <p className="mt-1 text-sm text-[var(--light-muted)] dark:text-[var(--dark-muted)]">
                 {t.home.popularMocksSub}
               </p>
             </div>
-            <Link
-              to="/tests"
-              className="inline-flex items-center gap-1 whitespace-nowrap text-sm font-bold text-[#102544] hover:underline dark:text-[#FACC15]"
-            >
-              <span>{t.common.viewAll}</span>
-              <ArrowRight className="h-4 w-4" />
-            </Link>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => scrollTrack(trendingScrollRef, -1)}
+                aria-label="Scroll tests left"
+                className="hidden h-9 w-9 items-center justify-center rounded-full border border-[var(--light-line)] bg-[var(--light-surface)] text-[var(--navy)] hover:bg-[var(--light-soft)] sm:inline-flex dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)] dark:text-[var(--yellow)]"
+              >
+                <ChevronLeft className="h-4 w-4" />
+              </button>
+              <button
+                type="button"
+                onClick={() => scrollTrack(trendingScrollRef, 1)}
+                aria-label="Scroll tests right"
+                className="hidden h-9 w-9 items-center justify-center rounded-full border border-[var(--light-line)] bg-[var(--light-surface)] text-[var(--navy)] hover:bg-[var(--light-soft)] sm:inline-flex dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)] dark:text-[var(--yellow)]"
+              >
+                <ChevronRight className="h-4 w-4" />
+              </button>
+              <Link
+                to="/tests"
+                className="inline-flex h-9 items-center gap-1 whitespace-nowrap rounded-lg border border-[var(--light-line)] bg-[var(--light-surface)] px-3.5 text-xs font-bold text-[var(--navy)] hover:bg-[var(--light-soft)] dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)] dark:text-[var(--yellow)]"
+              >
+                <span>{t.common.viewAll}</span>
+                <ArrowRight className="h-3.5 w-3.5" />
+              </Link>
+            </div>
           </div>
 
-          <div className="mt-5 grid grid-cols-1 gap-4 md:grid-cols-3">
+          <div
+            ref={trendingScrollRef}
+            className="no-scrollbar mt-5 flex gap-4 overflow-x-auto pb-2 snap-x snap-mandatory"
+          >
             {prioritizedTests.map((test) => {
               const count =
                 test.questionCount ??
@@ -570,23 +842,26 @@ export const HomePage: React.FC = () => {
               return (
                 <div
                   key={test.id}
-                  className="flex flex-col justify-between rounded-2xl border border-[#E2E8F0] bg-white p-5 shadow-xs dark:border-[#24385C] dark:bg-[#122443]"
+                  className="flex w-[275px] shrink-0 snap-start flex-col justify-between rounded-2xl border border-[var(--light-line)] bg-[var(--light-surface)] p-5 shadow-xs transition-all hover:border-[var(--navy)]/50 hover:shadow-md sm:w-[295px] dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)]"
                 >
                   <div>
-                    <div className="text-xs font-bold text-[#102544] dark:text-[#FACC15]">
-                      {test.type} · {test.negativeMarking > 0 ? `-${test.negativeMarking} Neg.` : 'No Neg. Mark'}
+                    <div className="flex items-center justify-between gap-2 text-xs font-semibold text-[var(--navy)] dark:text-[var(--yellow)]">
+                      <span>{test.type}</span>
+                      <span className="font-mono-num text-[var(--light-muted)] dark:text-[var(--dark-muted)]">
+                        {test.negativeMarking > 0 ? `-${test.negativeMarking} Neg.` : 'No Neg.'}
+                      </span>
                     </div>
-                    <h3 className="mt-1.5 font-display text-lg font-bold text-[#172033] dark:text-white">
+                    <h3 className="mt-2 line-clamp-2 font-display text-base font-bold text-[var(--light-text)] dark:text-white">
                       {test.name}
                     </h3>
-                    <div className="mt-2 flex items-center gap-2.5 font-mono-num text-xs text-[#64748B] dark:text-[#9FB0C8]">
+                    <div className="mt-3 flex items-center gap-2.5 font-mono-num text-xs text-[var(--light-muted)] dark:text-[var(--dark-muted)]">
                       <span>
-                        <strong className="text-[#172033] dark:text-white">{count}</strong>{' '}
+                        <strong className="text-[var(--light-text)] dark:text-white">{count}</strong>{' '}
                         {t.common.questionsCount}
                       </span>
                       <span aria-hidden="true">·</span>
                       <span>
-                        <strong className="text-[#172033] dark:text-white">{test.minutes}</strong>{' '}
+                        <strong className="text-[var(--light-text)] dark:text-white">{test.minutes}</strong>{' '}
                         {t.common.minutes}
                       </span>
                     </div>
@@ -595,7 +870,7 @@ export const HomePage: React.FC = () => {
                   <div className="mt-5">
                     <Link
                       to={`/tests?start=${test.id}`}
-                      className="inline-flex h-10 w-full items-center justify-center rounded-xl bg-[#FACC15] px-4 text-xs font-bold text-[#102544] transition-colors hover:bg-[#EAB308] sm:text-sm"
+                      className="inline-flex h-10 w-full items-center justify-center rounded-xl bg-[var(--navy)] px-4 text-xs font-bold text-white transition-colors hover:bg-[var(--navy-soft)] sm:text-sm dark:bg-[var(--yellow)] dark:text-[var(--accent-ink)] dark:hover:bg-[var(--yellow-hover)]"
                     >
                       {t.home.startTest}
                     </Link>
@@ -607,180 +882,220 @@ export const HomePage: React.FC = () => {
         </section>
       )}
 
-      {/* Section 5: Daily GK Question & Leaderboard Preview */}
-      {isSectionVisible('quiz') && (
-        <section className="mx-auto max-w-[1280px] px-4 pt-12 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-1 items-stretch gap-6 lg:grid-cols-2">
-            {/* Daily GK Question */}
-            <div className="flex flex-col">
-              <div className="border-b border-[#E2E8F0] pb-3 dark:border-[#24385C]">
-                <h2 className="font-display text-2xl font-extrabold text-[#102544] dark:text-white">
-                  {getSectionHeading('quiz', t.home.dailyGkTitle)}
-                </h2>
-                <p className="mt-1 text-sm text-[#64748B] dark:text-[#9FB0C8]">
-                  {t.home.dailyGkSub}
-                </p>
-              </div>
+      {/* Section 6: Watch & Learn — Vertical Video Reels Carousel ("Watch and Buy" Rhythm) */}
+      <section className="mx-auto max-w-[1280px] px-4 pt-12 sm:px-6 lg:px-8">
+        <div className="text-center">
+          <div className="text-xs font-semibold tracking-wide text-[var(--navy)] dark:text-[var(--yellow)]">
+            দেখুন ও শিখুন · Watch &amp; Learn
+          </div>
+          <h2 className="mt-1 font-editorial text-2xl font-bold text-[var(--light-text)] sm:text-3xl dark:text-white">
+            Quick Concept Reels &amp; Video Classes
+          </h2>
+          <p className="mt-1 text-sm text-[var(--light-muted)] dark:text-[var(--dark-muted)]">
+            Tap any reel to watch bite-sized GK tricks, reasoning shortcuts &amp; class explanations
+          </p>
+        </div>
 
-              <div className="mt-4 flex-1 rounded-2xl border border-[#E2E8F0] bg-white p-5 shadow-xs dark:border-[#24385C] dark:bg-[#122443]">
-                <DemoLabel />
-                <h3 className="mt-2 font-display text-lg font-bold text-[#172033] dark:text-white">
-                  {t.home.dailyGkQuestion}
-                </h3>
-                <div className="mt-4 space-y-2">
-                  {t.home.dailyGkOptions.map((opt, idx) => {
-                    const isCorrect = idx === 1;
-                    const isSel = gkSelected === idx;
-                    let cls =
-                      'border-[#E2E8F0] bg-white text-[#172033] hover:border-[#102544] hover:bg-[#F4F7FC] dark:border-[#24385C] dark:bg-[#0B1730] dark:text-[#F1F5F9] dark:hover:border-[#FACC15]';
-                    if (gkSelected !== null) {
-                      if (isCorrect)
-                        cls =
-                          'border-[#16A36A] bg-emerald-50 text-emerald-950 dark:bg-emerald-950/40 dark:text-emerald-200';
-                      else if (isSel)
-                        cls =
-                          'border-[#E5484D] bg-red-50 text-red-950 dark:bg-red-950/40 dark:text-red-200';
-                    }
-                    return (
-                      <button
-                        key={opt}
-                        type="button"
-                        onClick={() => {
-                          if (gkSelected === null) setGkSelected(idx);
-                        }}
-                        className={`block w-full rounded-xl border px-4 py-2.5 text-left text-sm font-medium transition-colors ${cls}`}
-                      >
-                        {opt}
-                      </button>
-                    );
-                  })}
-                </div>
-                {gkSelected !== null && (
-                  <p
-                    className={`mt-3 text-xs font-semibold ${
-                      gkSelected === 1 ? 'text-[#16A36A]' : 'text-[#E5484D]'
-                    }`}
-                  >
-                    {gkSelected === 1 ? t.home.dailyGkCorrect : t.home.dailyGkWrong}
-                  </p>
-                )}
-                <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-[#E2E8F0] pt-3.5 dark:border-[#24385C]">
-                  <span className="text-xs font-medium text-[#64748B] dark:text-[#9FB0C8]">
-                    Want to challenge friends live?
+        {reelVideos.length > 0 ? (
+          <div className="relative mt-6">
+            <button
+              type="button"
+              onClick={() => scrollTrack(reelsScrollRef, -1)}
+              aria-label="Previous videos"
+              className="absolute -left-2 top-1/2 z-10 hidden h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border border-[var(--light-line)] bg-[var(--light-surface)] text-[var(--navy)] shadow-md hover:bg-[var(--navy)] hover:text-white md:inline-flex dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)] dark:text-[var(--yellow)]"
+            >
+              <ChevronLeft className="h-5 w-5" />
+            </button>
+            <button
+              type="button"
+              onClick={() => scrollTrack(reelsScrollRef, 1)}
+              aria-label="Next videos"
+              className="absolute -right-2 top-1/2 z-10 hidden h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border border-[var(--light-line)] bg-[var(--light-surface)] text-[var(--navy)] shadow-md hover:bg-[var(--navy)] hover:text-white md:inline-flex dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)] dark:text-[var(--yellow)]"
+            >
+              <ChevronRight className="h-5 w-5" />
+            </button>
+
+            <div
+              ref={reelsScrollRef}
+              className="no-scrollbar flex gap-4 overflow-x-auto pb-2 snap-x snap-mandatory"
+            >
+              {reelVideos.map((vid) => (
+                <button
+                  key={vid.id}
+                  type="button"
+                  onClick={() => {
+                    recordVideoWatch(vid.id);
+                    setActiveReelVideo(vid);
+                  }}
+                  className="group relative aspect-[9/14] w-[205px] shrink-0 snap-start overflow-hidden rounded-2xl border border-[var(--light-line)] bg-[var(--brand-footer)] text-left shadow-sm transition-transform hover:-translate-y-0.5 hover:shadow-lg sm:w-[225px] dark:border-[var(--dark-line)]"
+                >
+                  <YouTubeThumbnail
+                    videoId={vid.youtubeVideoId}
+                    customThumbnailUrl={vid.thumbnailUrl}
+                    title={vid.title}
+                    isShort
+                    className="transition-transform duration-300 group-hover:scale-105"
+                  />
+                  <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#1E040A]/95 via-[#1E040A]/25 to-black/20" />
+
+                  {vid.duration && (
+                    <span className="absolute right-3 top-3 rounded-md bg-black/65 px-2 py-0.5 font-mono-num text-[11px] font-semibold text-white">
+                      {vid.duration}
+                    </span>
+                  )}
+
+                  <span className="absolute left-1/2 top-1/2 grid h-12 w-12 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border border-white/40 bg-[var(--navy)]/85 text-[var(--yellow)] shadow-lg transition-transform group-hover:scale-110">
+                    <Play className="ml-0.5 h-5 w-5 fill-current" />
                   </span>
-                  <Link
-                    to="/battle"
-                    className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-[#102544] px-3.5 text-xs font-bold text-[#FACC15] transition-colors hover:bg-[#1B3A6B]"
-                  >
-                    <Swords className="h-3.5 w-3.5" />
-                    <span>1v1 Quiz Battle</span>
-                  </Link>
-                </div>
-              </div>
+
+                  <div className="absolute inset-x-0 bottom-0 p-3.5 text-white">
+                    <div className="text-[11px] font-semibold text-[var(--yellow)]">{vid.category}</div>
+                    <div className="mt-1 line-clamp-2 font-display text-sm font-bold leading-snug">
+                      {vid.title}
+                    </div>
+                  </div>
+                </button>
+              ))}
             </div>
 
-            {/* Leaderboard Preview */}
-            <div className="flex flex-col">
-              <div className="flex items-end justify-between border-b border-[#E2E8F0] pb-3 dark:border-[#24385C]">
-                <div>
-                  <h2 className="font-display text-2xl font-extrabold text-[#102544] dark:text-white">
-                    {t.home.leaderboardTitle}
-                  </h2>
-                  <p className="mt-1 text-sm text-[#64748B] dark:text-[#9FB0C8]">
-                    {t.home.leaderboardSub}
-                  </p>
-                </div>
-                <Link
-                  to="/leaderboard"
-                  className="inline-flex items-center gap-1 whitespace-nowrap text-sm font-bold text-[#102544] hover:underline dark:text-[#FACC15]"
-                >
-                  <span>View Full Leaderboard</span>
-                  <ArrowRight className="h-4 w-4" />
-                </Link>
-              </div>
+            <div className="mt-4 text-center">
+              <Link
+                to="/videos"
+                className="inline-flex items-center gap-1.5 text-sm font-bold text-[var(--navy)] hover:underline dark:text-[var(--yellow)]"
+              >
+                <span>Open Full Video Library</span>
+                <ArrowRight className="h-4 w-4" />
+              </Link>
+            </div>
+          </div>
+        ) : (
+          <div className="mt-5 rounded-2xl border border-[var(--light-line)] bg-[var(--light-surface)] p-6 text-center dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)]">
+            <Link
+              to="/videos"
+              className="inline-flex items-center gap-2 rounded-xl bg-[var(--navy)] px-5 py-2.5 text-sm font-bold text-white"
+            >
+              <Video className="h-4 w-4 text-[var(--yellow)]" />
+              <span>Explore Video Classes</span>
+            </Link>
+          </div>
+        )}
+      </section>
 
-              <div className="mt-4 flex-1 divide-y divide-[#E2E8F0] rounded-2xl border border-[#E2E8F0] bg-white px-5 shadow-xs dark:divide-[#24385C] dark:border-[#24385C] dark:bg-[#122443]">
-                {LEADERBOARD_DATA.Weekly.slice(0, 4).map((entry, idx) => (
-                  <div key={entry.name} className="flex items-center justify-between py-3.5">
-                    <div className="flex items-center gap-3">
-                      <span
-                        className={`grid h-8 w-8 place-items-center rounded-xl font-mono-num text-sm font-extrabold ${
-                          idx === 0
-                            ? 'bg-[#FACC15] text-[#102544]'
-                            : idx === 1
-                              ? 'bg-[#102544] text-white'
-                              : 'bg-[#EDF2FA] text-[#102544] dark:bg-[#16294B] dark:text-[#F1F5F9]'
-                        }`}
-                      >
-                        {idx + 1}
-                      </span>
-                      <div>
-                        <div className="flex items-center gap-1.5 text-sm font-bold text-[#172033] dark:text-white">
-                          <span>{entry.name}</span>
-                          {idx === 0 && <Trophy className="h-3.5 w-3.5 text-[#EAB308]" />}
-                          {idx === 1 && <Award className="h-3.5 w-3.5 text-[#102544] dark:text-[#FACC15]" />}
-                        </div>
-                        <div className="text-xs text-[#64748B] dark:text-[#9FB0C8]">
-                          {t.home.weeklyPoints}
-                        </div>
-                      </div>
-                    </div>
-                    <span className="font-mono-num text-sm font-bold text-[#102544] dark:text-[#FACC15]">
-                      {entry.points.toLocaleString('en-IN')} pts
+      {/* Section 7: Scheduled / Live Mega Mock Highlight Banner ("Best Sellers" Banner Rhythm) */}
+      <MegaMockBanner />
+
+      {/* Section 8: Daily GK Quiz Challenge Strip */}
+      <section className="mx-auto max-w-[1280px] px-4 pt-8 sm:px-6 lg:px-8">
+        <div className="flex flex-col justify-between gap-5 rounded-2xl border border-[var(--yellow)]/50 bg-[var(--light-soft)] p-6 sm:flex-row sm:items-center dark:border-[var(--yellow)]/30 dark:bg-[var(--dark-surface)]">
+          <div className="flex items-start gap-4">
+            <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-[var(--navy)] text-[var(--yellow)] shadow-xs">
+              <Flame className="h-6 w-6" />
+            </span>
+            <div>
+              <div className="flex flex-wrap items-center gap-2 text-xs font-bold text-[var(--navy)] dark:text-[var(--yellow)]">
+                <span>Daily GK Quiz Challenge</span>
+                <span aria-hidden="true">·</span>
+                <span className="font-mono-num">
+                  {dailyQuizQuestionCount} Questions · {dailyQuizTest?.minutes || 10} Min
+                </span>
+                {state.testHistory.length > 0 && (
+                  <>
+                    <span aria-hidden="true">·</span>
+                    <span className="text-[#16A36A]">
+                      {state.testHistory.length} Completed
                     </span>
-                  </div>
-                ))}
+                  </>
+                )}
               </div>
-              <p className="mt-2 text-xs text-[#64748B] dark:text-[#9FB0C8]">
-                {t.home.sampleDataOnly}
+              <h2 className="mt-1 font-editorial text-xl font-bold text-[var(--light-text)] sm:text-2xl dark:text-white">
+                {dailyQuizTest ? dailyQuizTest.name : 'Daily Current Affairs & Static GK Sprint'}
+              </h2>
+              <p className="mt-1 text-sm text-[var(--light-muted)] dark:text-[var(--dark-muted)]">
+                Build daily accuracy across Indian Polity, History, West Bengal GK, Geography &amp; Computer basics.
               </p>
             </div>
           </div>
-        </section>
-      )}
 
-      {/* Section 6: Study Materials & Learning Hub */}
+          <Link
+            to={dailyQuizTest ? `/tests?start=${dailyQuizTest.id}` : '/tests?type=Daily+Quiz'}
+            className="inline-flex h-11 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-[var(--navy)] px-6 text-sm font-bold text-white transition-colors hover:bg-[var(--navy-soft)] dark:bg-[var(--yellow)] dark:text-[var(--accent-ink)] dark:hover:bg-[var(--yellow-hover)]"
+          >
+            <HelpCircle className="h-4 w-4 text-[var(--yellow)] dark:text-[var(--accent-ink)]" />
+            <span>Take the Quiz</span>
+          </Link>
+        </div>
+      </section>
+
+      {/* Section 9: Study Materials Carousel + Learning Hub */}
       <section className="mx-auto max-w-[1280px] px-4 pt-12 sm:px-6 lg:px-8">
-        <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[#E2E8F0] pb-4 dark:border-[#24385C]">
+        <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[var(--light-line)] pb-4 dark:border-[var(--dark-line)]">
           <div>
-            <h2 className="font-display text-2xl font-extrabold text-[#102544] sm:text-3xl dark:text-white">
+            <div className="text-xs font-semibold text-[var(--navy)] dark:text-[var(--yellow)]">
+              PDF Notes &amp; Practice Modules
+            </div>
+            <h2 className="mt-0.5 font-editorial text-2xl font-bold text-[var(--light-text)] sm:text-3xl dark:text-white">
               Study Materials &amp; Learning Hub
             </h2>
-            <p className="mt-1 text-sm text-[#64748B] dark:text-[#9FB0C8]">
+            <p className="mt-1 text-sm text-[var(--light-muted)] dark:text-[var(--dark-muted)]">
               Download revision PDFs and practice across Computer Knowledge, Flashcards, Typing &amp; Current Affairs.
             </p>
           </div>
-          <Link
-            to="/materials"
-            className="inline-flex items-center gap-1 whitespace-nowrap text-sm font-bold text-[#102544] hover:underline dark:text-[#FACC15]"
-          >
-            <span>All Study Notes</span>
-            <ArrowRight className="h-4 w-4" />
-          </Link>
+          <div className="flex items-center gap-2">
+            {featuredMaterials.length > 3 && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => scrollTrack(notesScrollRef, -1)}
+                  aria-label="Scroll notes left"
+                  className="hidden h-9 w-9 items-center justify-center rounded-full border border-[var(--light-line)] bg-[var(--light-surface)] text-[var(--navy)] hover:bg-[var(--light-soft)] sm:inline-flex dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)] dark:text-[var(--yellow)]"
+                >
+                  <ChevronLeft className="h-4 w-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => scrollTrack(notesScrollRef, 1)}
+                  aria-label="Scroll notes right"
+                  className="hidden h-9 w-9 items-center justify-center rounded-full border border-[var(--light-line)] bg-[var(--light-surface)] text-[var(--navy)] hover:bg-[var(--light-soft)] sm:inline-flex dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)] dark:text-[var(--yellow)]"
+                >
+                  <ChevronRight className="h-4 w-4" />
+                </button>
+              </>
+            )}
+            <Link
+              to="/materials"
+              className="inline-flex h-9 items-center gap-1 whitespace-nowrap rounded-lg border border-[var(--light-line)] bg-[var(--light-surface)] px-3.5 text-xs font-bold text-[var(--navy)] hover:bg-[var(--light-soft)] dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)] dark:text-[var(--yellow)]"
+            >
+              <span>All Study Notes</span>
+              <ArrowRight className="h-3.5 w-3.5" />
+            </Link>
+          </div>
         </div>
 
-        {/* Real Published Study Materials Preview */}
+        {/* Horizontal Carousel for Study Materials */}
         {featuredMaterials.length > 0 && (
-          <div className="mt-5 grid grid-cols-1 gap-4 md:grid-cols-3">
+          <div
+            ref={notesScrollRef}
+            className="no-scrollbar mt-5 flex gap-4 overflow-x-auto pb-2 snap-x snap-mandatory"
+          >
             {featuredMaterials.map((mat) => (
               <div
                 key={mat.id}
-                className="flex flex-col justify-between rounded-2xl border border-[#E2E8F0] bg-white p-5 shadow-xs dark:border-[#24385C] dark:bg-[#122443]"
+                className="flex w-[275px] shrink-0 snap-start flex-col justify-between rounded-2xl border border-[var(--light-line)] bg-[var(--light-surface)] p-5 shadow-xs sm:w-[295px] dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)]"
               >
                 <div>
-                  <div className="text-xs font-semibold text-[#64748B] dark:text-[#9FB0C8]">
+                  <div className="text-xs font-semibold text-[var(--light-muted)] dark:text-[var(--dark-muted)]">
                     {mat.subject} · {mat.pages ? `${mat.pages} Pages` : 'PDF'}
                   </div>
-                  <h3 className="mt-1 font-display text-base font-bold text-[#102544] dark:text-white">
+                  <h3 className="mt-1.5 line-clamp-2 font-display text-base font-bold text-[var(--navy)] dark:text-white">
                     {mat.title}
                   </h3>
-                  <p className="mt-1 line-clamp-2 text-xs text-[#64748B] dark:text-[#9FB0C8]">
+                  <p className="mt-1.5 line-clamp-2 text-xs text-[var(--light-muted)] dark:text-[var(--dark-muted)]">
                     {mat.summary}
                   </p>
-                  <div className="mt-2.5 flex items-center gap-3 text-[11px] font-semibold text-[#64748B] dark:text-[#9FB0C8]">
+                  <div className="mt-3 flex items-center gap-3 text-[11px] font-semibold text-[var(--light-muted)] dark:text-[var(--dark-muted)]">
                     <span className="inline-flex items-center gap-1">
-                      <Eye className="h-3.5 w-3.5 text-[#102544] dark:text-[#FACC15]" />
-                      <span className="font-mono-num text-[#102544] dark:text-white">
+                      <Eye className="h-3.5 w-3.5 text-[var(--navy)] dark:text-[var(--yellow)]" />
+                      <span className="font-mono-num text-[var(--light-text)] dark:text-white">
                         {(mat.viewCount || 0).toLocaleString()}
                       </span>
                       <span>views</span>
@@ -788,7 +1103,7 @@ export const HomePage: React.FC = () => {
                     <span aria-hidden="true">·</span>
                     <span className="inline-flex items-center gap-1">
                       <Download className="h-3.5 w-3.5 text-[#16A36A]" />
-                      <span className="font-mono-num text-[#102544] dark:text-white">
+                      <span className="font-mono-num text-[var(--light-text)] dark:text-white">
                         {(mat.downloadCount || 0).toLocaleString()}
                       </span>
                       <span>downloads</span>
@@ -797,7 +1112,7 @@ export const HomePage: React.FC = () => {
                 </div>
                 <Link
                   to="/materials"
-                  className="mt-4 inline-flex h-9 items-center justify-center gap-1.5 rounded-xl bg-[#EDF2FA] px-3.5 text-xs font-bold text-[#102544] transition-colors hover:bg-[#102544] hover:text-white dark:bg-[#16294B] dark:text-white dark:hover:bg-[#FACC15] dark:hover:text-[#102544]"
+                  className="mt-4 inline-flex h-9 items-center justify-center gap-1.5 rounded-xl bg-[var(--light-soft)] px-3.5 text-xs font-bold text-[var(--navy)] transition-colors hover:bg-[var(--navy)] hover:text-white dark:bg-[var(--dark-soft)] dark:text-white dark:hover:bg-[var(--yellow)] dark:hover:text-[var(--accent-ink)]"
                 >
                   <FileText className="h-3.5 w-3.5" />
                   <span>Open Notes</span>
@@ -852,16 +1167,16 @@ export const HomePage: React.FC = () => {
               <Link
                 key={hub.title}
                 to={hub.to}
-                className="group flex items-start gap-3.5 rounded-2xl border border-[#E2E8F0] bg-white p-5 transition-all hover:border-[#102544]/40 hover:shadow-md dark:border-[#24385C] dark:bg-[#122443] dark:hover:border-[#FACC15]/50"
+                className="group flex items-start gap-3.5 rounded-2xl border border-[var(--light-line)] bg-[var(--light-surface)] p-5 transition-all hover:border-[var(--navy)]/50 hover:shadow-md dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)] dark:hover:border-[var(--yellow)]/50"
               >
-                <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[#EDF2FA] text-[#102544] transition-colors group-hover:bg-[#FACC15] dark:bg-[#16294B] dark:text-[#FACC15] dark:group-hover:text-[#102544]">
+                <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[var(--light-soft)] text-[var(--navy)] transition-colors group-hover:bg-[var(--navy)] group-hover:text-[var(--yellow)] dark:bg-[var(--dark-soft)] dark:text-[var(--yellow)]">
                   <Icon className="h-5 w-5" />
                 </span>
                 <div className="min-w-0">
-                  <h3 className="font-display text-base font-bold text-[#102544] dark:text-white">
+                  <h3 className="font-display text-base font-bold text-[var(--navy)] dark:text-white">
                     {hub.title}
                   </h3>
-                  <p className="mt-1 text-xs leading-relaxed text-[#64748B] dark:text-[#9FB0C8]">
+                  <p className="mt-1 text-xs leading-relaxed text-[var(--light-muted)] dark:text-[var(--dark-muted)]">
                     {hub.desc}
                   </p>
                 </div>
@@ -871,28 +1186,160 @@ export const HomePage: React.FC = () => {
         </div>
       </section>
 
-      {/* Section 7: Job Updates, Why Learn With TG & FAQ */}
+      {/* Section 10: Daily GK Question & Leaderboard Preview */}
+      {isSectionVisible('quiz') && (
+        <section className="mx-auto max-w-[1280px] px-4 pt-12 sm:px-6 lg:px-8">
+          <div className="grid grid-cols-1 items-stretch gap-6 lg:grid-cols-2">
+            {/* Daily GK Question */}
+            <div className="flex flex-col">
+              <div className="border-b border-[var(--light-line)] pb-3 dark:border-[var(--dark-line)]">
+                <h2 className="font-editorial text-2xl font-bold text-[var(--light-text)] dark:text-white">
+                  {getSectionHeading('quiz', t.home.dailyGkTitle)}
+                </h2>
+                <p className="mt-1 text-sm text-[var(--light-muted)] dark:text-[var(--dark-muted)]">
+                  {t.home.dailyGkSub}
+                </p>
+              </div>
+
+              <div className="mt-4 flex-1 rounded-2xl border border-[var(--light-line)] bg-[var(--light-surface)] p-5 shadow-xs dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)]">
+                <DemoLabel />
+                <h3 className="mt-2 font-display text-lg font-bold text-[var(--light-text)] dark:text-white">
+                  {t.home.dailyGkQuestion}
+                </h3>
+                <div className="mt-4 space-y-2">
+                  {t.home.dailyGkOptions.map((opt, idx) => {
+                    const isCorrect = idx === 1;
+                    const isSel = gkSelected === idx;
+                    let cls =
+                      'border-[var(--light-line)] bg-white text-[var(--light-text)] hover:border-[var(--navy)] hover:bg-[var(--light-bg)] dark:border-[var(--dark-line)] dark:bg-[var(--dark-bg)] dark:text-[var(--dark-text)] dark:hover:border-[var(--yellow)]';
+                    if (gkSelected !== null) {
+                      if (isCorrect)
+                        cls =
+                          'border-[#16A36A] bg-emerald-50 text-emerald-950 dark:bg-emerald-950/40 dark:text-emerald-200';
+                      else if (isSel)
+                        cls =
+                          'border-[#E5484D] bg-red-50 text-red-950 dark:bg-red-950/40 dark:text-red-200';
+                    }
+                    return (
+                      <button
+                        key={opt}
+                        type="button"
+                        onClick={() => {
+                          if (gkSelected === null) setGkSelected(idx);
+                        }}
+                        className={`block w-full rounded-xl border px-4 py-2.5 text-left text-sm font-medium transition-colors ${cls}`}
+                      >
+                        {opt}
+                      </button>
+                    );
+                  })}
+                </div>
+                {gkSelected !== null && (
+                  <p
+                    className={`mt-3 text-xs font-semibold ${
+                      gkSelected === 1 ? 'text-[#16A36A]' : 'text-[#E5484D]'
+                    }`}
+                  >
+                    {gkSelected === 1 ? t.home.dailyGkCorrect : t.home.dailyGkWrong}
+                  </p>
+                )}
+                <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--light-line)] pt-3.5 dark:border-[var(--dark-line)]">
+                  <span className="text-xs font-medium text-[var(--light-muted)] dark:text-[var(--dark-muted)]">
+                    Want to challenge friends live?
+                  </span>
+                  <Link
+                    to="/battle"
+                    className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-[var(--navy)] px-3.5 text-xs font-bold text-[var(--yellow)] transition-colors hover:bg-[var(--navy-soft)]"
+                  >
+                    <Swords className="h-3.5 w-3.5" />
+                    <span>1v1 Quiz Battle</span>
+                  </Link>
+                </div>
+              </div>
+            </div>
+
+            {/* Leaderboard Preview */}
+            <div className="flex flex-col">
+              <div className="flex items-end justify-between border-b border-[var(--light-line)] pb-3 dark:border-[var(--dark-line)]">
+                <div>
+                  <h2 className="font-editorial text-2xl font-bold text-[var(--light-text)] dark:text-white">
+                    {t.home.leaderboardTitle}
+                  </h2>
+                  <p className="mt-1 text-sm text-[var(--light-muted)] dark:text-[var(--dark-muted)]">
+                    {t.home.leaderboardSub}
+                  </p>
+                </div>
+                <Link
+                  to="/leaderboard"
+                  className="inline-flex items-center gap-1 whitespace-nowrap text-sm font-bold text-[var(--navy)] hover:underline dark:text-[var(--yellow)]"
+                >
+                  <span>View Full Leaderboard</span>
+                  <ArrowRight className="h-4 w-4" />
+                </Link>
+              </div>
+
+              <div className="mt-4 flex-1 divide-y divide-[var(--light-line)] rounded-2xl border border-[var(--light-line)] bg-[var(--light-surface)] px-5 shadow-xs dark:divide-[var(--dark-line)] dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)]">
+                {LEADERBOARD_DATA.Weekly.slice(0, 4).map((entry, idx) => (
+                  <div key={entry.name} className="flex items-center justify-between py-3.5">
+                    <div className="flex items-center gap-3">
+                      <span
+                        className={`grid h-8 w-8 place-items-center rounded-xl font-mono-num text-sm font-extrabold ${
+                          idx === 0
+                            ? 'bg-[var(--yellow)] text-[var(--accent-ink)]'
+                            : idx === 1
+                              ? 'bg-[var(--navy)] text-white'
+                              : 'bg-[var(--light-soft)] text-[var(--navy)] dark:bg-[var(--dark-soft)] dark:text-[var(--dark-text)]'
+                        }`}
+                      >
+                        {idx + 1}
+                      </span>
+                      <div>
+                        <div className="flex items-center gap-1.5 text-sm font-bold text-[var(--light-text)] dark:text-white">
+                          <span>{entry.name}</span>
+                          {idx === 0 && <Trophy className="h-3.5 w-3.5 text-[var(--yellow-hover)]" />}
+                          {idx === 1 && <Award className="h-3.5 w-3.5 text-[var(--navy)] dark:text-[var(--yellow)]" />}
+                        </div>
+                        <div className="text-xs text-[var(--light-muted)] dark:text-[var(--dark-muted)]">
+                          {t.home.weeklyPoints}
+                        </div>
+                      </div>
+                    </div>
+                    <span className="font-mono-num text-sm font-bold text-[var(--navy)] dark:text-[var(--yellow)]">
+                      {entry.points.toLocaleString('en-IN')} pts
+                    </span>
+                  </div>
+                ))}
+              </div>
+              <p className="mt-2 text-xs text-[var(--light-muted)] dark:text-[var(--dark-muted)]">
+                {t.home.sampleDataOnly}
+              </p>
+            </div>
+          </div>
+        </section>
+      )}
+
+      {/* Section 11: Job Updates, Why Learn With TG, Student Reviews & Trust Pillars */}
       {(isSectionVisible('jobs') || isSectionVisible('why') || isSectionVisible('faq')) && (
         <section className="mx-auto max-w-[1280px] px-4 pt-12 sm:px-6 lg:px-8">
           {isSectionVisible('jobs') && (
             <div>
-              <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[#E2E8F0] pb-3 dark:border-[#24385C]">
+              <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[var(--light-line)] pb-3 dark:border-[var(--dark-line)]">
                 <div>
-                  <h2 className="font-display text-2xl font-extrabold text-[#102544] dark:text-white">
+                  <h2 className="font-editorial text-2xl font-bold text-[var(--light-text)] dark:text-white">
                     {getSectionHeading('jobs', t.home.jobsTitle)}
                   </h2>
-                  <p className="mt-1 text-sm text-[#64748B] dark:text-[#9FB0C8]">{t.home.jobsSub}</p>
+                  <p className="mt-1 text-sm text-[var(--light-muted)] dark:text-[var(--dark-muted)]">{t.home.jobsSub}</p>
                 </div>
                 <Link
                   to="/jobs"
-                  className="inline-flex items-center gap-1 whitespace-nowrap text-sm font-bold text-[#102544] hover:underline dark:text-[#FACC15]"
+                  className="inline-flex items-center gap-1 whitespace-nowrap text-sm font-bold text-[var(--navy)] hover:underline dark:text-[var(--yellow)]"
                 >
                   <span>{t.common.viewAll}</span>
                   <ArrowRight className="h-4 w-4" />
                 </Link>
               </div>
 
-              <div className="mt-4 divide-y divide-[#E2E8F0] rounded-2xl border border-[#E2E8F0] bg-white px-5 shadow-xs dark:divide-[#24385C] dark:border-[#24385C] dark:bg-[#122443]">
+              <div className="mt-4 divide-y divide-[var(--light-line)] rounded-2xl border border-[var(--light-line)] bg-[var(--light-surface)] px-5 shadow-xs dark:divide-[var(--dark-line)] dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)]">
                 {state.jobs
                   .filter((j) => j.published !== false)
                   .slice(0, 3)
@@ -902,19 +1349,19 @@ export const HomePage: React.FC = () => {
                       className="flex flex-col justify-between gap-3 py-4 sm:flex-row sm:items-center"
                     >
                       <div className="flex items-start gap-3">
-                        <span className="mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-xl bg-[#EDF2FA] text-[#102544] dark:bg-[#16294B] dark:text-[#FACC15]">
+                        <span className="mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-xl bg-[var(--light-soft)] text-[var(--navy)] dark:bg-[var(--dark-soft)] dark:text-[var(--yellow)]">
                           <Briefcase className="h-4 w-4" />
                         </span>
                         <div>
-                          <div className="font-bold text-[#172033] dark:text-white">{job.title}</div>
-                          <div className="mt-0.5 text-xs text-[#64748B] dark:text-[#9FB0C8]">
+                          <div className="font-bold text-[var(--light-text)] dark:text-white">{job.title}</div>
+                          <div className="mt-0.5 text-xs text-[var(--light-muted)] dark:text-[var(--dark-muted)]">
                             {job.organization} · {t.updates.deadline}: {job.deadline}
                           </div>
                         </div>
                       </div>
                       <Link
                         to="/jobs"
-                        className="inline-flex h-9 shrink-0 items-center justify-center rounded-xl border border-[#E2E8F0] bg-[#EDF2FA] px-4 text-xs font-bold text-[#102544] transition-colors hover:bg-[#102544] hover:text-white dark:border-[#24385C] dark:bg-[#16294B] dark:text-white dark:hover:bg-[#FACC15] dark:hover:text-[#102544]"
+                        className="inline-flex h-9 shrink-0 items-center justify-center rounded-xl border border-[var(--light-line)] bg-[var(--light-soft)] px-4 text-xs font-bold text-[var(--navy)] transition-colors hover:bg-[var(--navy)] hover:text-white dark:border-[var(--dark-line)] dark:bg-[var(--dark-soft)] dark:text-white dark:hover:bg-[var(--yellow)] dark:hover:text-[var(--accent-ink)]"
                       >
                         {t.common.details}
                       </Link>
@@ -924,21 +1371,71 @@ export const HomePage: React.FC = () => {
             </div>
           )}
 
+          {/* Loved by Aspirants Across India (3x2 Review Grid from Video) */}
+          <div className="mt-14">
+            <div className="text-center">
+              <div className="text-xs font-semibold tracking-wide text-[var(--navy)] dark:text-[var(--yellow)]">
+                Student Stories
+              </div>
+              <h2 className="mt-1 font-editorial text-2xl font-bold text-[var(--light-text)] sm:text-3xl dark:text-white">
+                Loved by Aspirants Across India
+              </h2>
+              <p className="mt-1 text-sm text-[var(--light-muted)] dark:text-[var(--dark-muted)]">
+                Feedback from SSC, Railway, Banking &amp; WBPSC learners practicing on LEARN WITH TG
+              </p>
+            </div>
+
+            <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {STUDENT_STORIES.map((story) => (
+                <div
+                  key={story.name}
+                  className="flex flex-col justify-between rounded-2xl border border-[var(--light-line)] bg-[var(--light-surface)] p-5 shadow-xs dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)]"
+                >
+                  <div>
+                    <div className="flex items-center justify-between text-xs text-[var(--light-muted)] dark:text-[var(--dark-muted)]">
+                      <span className="inline-flex items-center gap-0.5 text-[var(--yellow-hover)]" aria-label="5 out of 5 stars">
+                        {[0, 1, 2, 3, 4].map((n) => (
+                          <Star key={n} className="h-3.5 w-3.5 fill-current" />
+                        ))}
+                      </span>
+                      <span className="font-mono-num">{story.date}</span>
+                    </div>
+                    <p className="mt-3 text-sm leading-relaxed text-[var(--light-text)] dark:text-[var(--hero-muted)]">
+                      &ldquo;{story.quote}&rdquo;
+                    </p>
+                  </div>
+                  <div className="mt-4 flex items-center justify-between border-t border-[var(--light-line)]/70 pt-3 dark:border-[var(--dark-line)]">
+                    <div>
+                      <div className="text-xs font-bold text-[var(--navy)] dark:text-white">{story.name}</div>
+                      <div className="text-[11px] text-[var(--light-muted)] dark:text-[var(--dark-muted)]">
+                        {story.location}
+                      </div>
+                    </div>
+                    <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#16A36A]">
+                      <CheckCircle2 className="h-3.5 w-3.5" />
+                      <span>Learner</span>
+                    </span>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+
           {isSectionVisible('why') && (
             <div className="mt-12">
-              <h2 className="border-b border-[#E2E8F0] pb-3 font-display text-2xl font-extrabold text-[#102544] dark:border-[#24385C] dark:text-white">
+              <h2 className="border-b border-[var(--light-line)] pb-3 font-editorial text-2xl font-bold text-[var(--light-text)] dark:border-[var(--dark-line)] dark:text-white">
                 {getSectionHeading('why', t.home.whyTitle)}
               </h2>
               <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
                 {t.home.whyItems.map((item) => (
                   <div
                     key={item.title}
-                    className="rounded-2xl border border-[#E2E8F0] bg-white p-5 shadow-xs dark:border-[#24385C] dark:bg-[#122443]"
+                    className="rounded-2xl border border-[var(--light-line)] bg-[var(--light-surface)] p-5 shadow-xs dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)]"
                   >
-                    <h3 className="font-display text-base font-bold text-[#102544] dark:text-white">
+                    <h3 className="font-display text-base font-bold text-[var(--navy)] dark:text-white">
                       {item.title}
                     </h3>
-                    <p className="mt-2 text-sm leading-relaxed text-[#64748B] dark:text-[#9FB0C8]">
+                    <p className="mt-2 text-sm leading-relaxed text-[var(--light-muted)] dark:text-[var(--dark-muted)]">
                       {item.desc}
                     </p>
                   </div>
@@ -949,17 +1446,17 @@ export const HomePage: React.FC = () => {
 
           {isSectionVisible('faq') && (
             <div className="mt-12 max-w-3xl">
-              <h2 className="font-display text-2xl font-extrabold text-[#102544] dark:text-white">
+              <h2 className="font-editorial text-2xl font-bold text-[var(--light-text)] dark:text-white">
                 {getSectionHeading('faq', t.home.faqTitle)}
               </h2>
-              <div className="mt-4 divide-y divide-[#E2E8F0] rounded-2xl border border-[#E2E8F0] bg-white shadow-xs dark:divide-[#24385C] dark:border-[#24385C] dark:bg-[#122443]">
+              <div className="mt-4 divide-y divide-[var(--light-line)] rounded-2xl border border-[var(--light-line)] bg-[var(--light-surface)] shadow-xs dark:divide-[var(--dark-line)] dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)]">
                 {t.home.faqs.map((faq) => (
                   <details key={faq.q} className="group p-4">
-                    <summary className="flex cursor-pointer list-none items-center justify-between gap-2 font-semibold text-[#172033] dark:text-white">
+                    <summary className="flex cursor-pointer list-none items-center justify-between gap-2 font-semibold text-[var(--light-text)] dark:text-white">
                       <span>{faq.q}</span>
-                      <ChevronDown className="h-4 w-4 shrink-0 text-[#64748B] transition-transform group-open:rotate-180 dark:text-[#9FB0C8]" />
+                      <ChevronDown className="h-4 w-4 shrink-0 text-[var(--light-muted)] transition-transform group-open:rotate-180 dark:text-[var(--dark-muted)]" />
                     </summary>
-                    <p className="mt-2.5 text-sm leading-relaxed text-[#64748B] dark:text-[#9FB0C8]">
+                    <p className="mt-2.5 text-sm leading-relaxed text-[var(--light-muted)] dark:text-[var(--dark-muted)]">
                       {faq.a}
                     </p>
                   </details>
@@ -967,7 +1464,49 @@ export const HomePage: React.FC = () => {
               </div>
             </div>
           )}
+
+          {/* Bottom 4-Badge Trust Strip (Matching Video Bottom Pillars) */}
+          <div className="mt-12 grid grid-cols-2 gap-4 border-t border-[var(--light-line)] pt-8 sm:grid-cols-4 dark:border-[var(--dark-line)]">
+            {[
+              { title: '100% Free Forever', sub: 'All mocks, quizzes & PDFs open to every student', icon: ShieldCheck },
+              { title: 'EN · বাংলা · हिन्दी', sub: 'Switch study language seamlessly anytime', icon: BookOpen },
+              { title: 'CBT & Digital OMR', sub: 'Practice both computer-based & bubble tests', icon: CheckCircle2 },
+              { title: 'Offline PWA Ready', sub: 'Install on mobile for fast revision anywhere', icon: Smartphone },
+            ].map((pillar) => {
+              const Icon = pillar.icon;
+              return (
+                <div key={pillar.title} className="flex flex-col items-center text-center">
+                  <span className="grid h-10 w-10 place-items-center rounded-full bg-[var(--light-soft)] text-[var(--navy)] dark:bg-[var(--dark-soft)] dark:text-[var(--yellow)]">
+                    <Icon className="h-5 w-5" />
+                  </span>
+                  <div className="mt-2.5 font-display text-sm font-bold text-[var(--light-text)] dark:text-white">
+                    {pillar.title}
+                  </div>
+                  <div className="mt-0.5 text-xs text-[var(--light-muted)] dark:text-[var(--dark-muted)]">
+                    {pillar.sub}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
         </section>
+      )}
+
+      {/* Inline Video Reel Modal */}
+      {activeReelVideo && (
+        <Suspense fallback={null}>
+          <VideoPlayerModal
+            video={activeReelVideo}
+            relatedVideos={reelVideos.filter((v) => v.id !== activeReelVideo.id).slice(0, 6)}
+            isFavorite={(state.favoriteVideos || []).includes(activeReelVideo.id)}
+            onToggleFavorite={toggleFavoriteVideo}
+            onSelectVideo={(vid) => {
+              recordVideoWatch(vid.id);
+              setActiveReelVideo(vid);
+            }}
+            onClose={() => setActiveReelVideo(null)}
+          />
+        </Suspense>
       )}
     </div>
   );

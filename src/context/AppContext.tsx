@@ -31,6 +31,7 @@ import { TRANSLATIONS, type LanguageCode, type TranslationSchema } from '../i18n
 import {
   DEFAULT_PDF_BRANDING,
   DEFAULT_SITE_COMMUNITY,
+  DEFAULT_SITE_THEME,
   INITIAL_AFFAIRS,
   INITIAL_BANNERS,
   INITIAL_COURSES,
@@ -54,6 +55,7 @@ import {
   type QuestionItem,
   type QuestionLanguage,
   type SiteCommunityConfig,
+  type SiteThemeConfig,
   type StudyMaterialItem,
   type TestDefinition,
   type TypingPassageItem,
@@ -67,7 +69,10 @@ import {
   googleProvider,
   handleFirestoreError,
   isFirebaseConfigured,
+  migrateInlineMaterialToChunks,
+  splitIntoChunks,
 } from '../firebase';
+import { applySiteThemeToDom, normalizeHex } from '../utils/themeEngine';
 import { isValidHttpsUrl, parseYouTubeUrl } from '../utils/youtube';
 
 export type UserRole = 'student' | 'admin' | 'super_admin';
@@ -247,6 +252,7 @@ export interface PersistedState {
   typingPassages: TypingPassageItem[];
   pdfBranding: PdfBrandingConfig;
   communityConfig: SiteCommunityConfig;
+  siteTheme: SiteThemeConfig;
   adminTables: Record<string, GenericRow[]>;
 }
 
@@ -355,6 +361,7 @@ const getInitialState = (): PersistedState => {
     typingPassages: INITIAL_TYPING_PASSAGES,
     pdfBranding: DEFAULT_PDF_BRANDING,
     communityConfig: DEFAULT_SITE_COMMUNITY,
+    siteTheme: DEFAULT_SITE_THEME,
     adminTables: DEFAULT_ADMIN_TABLES,
   };
 
@@ -393,6 +400,7 @@ const getInitialState = (): PersistedState => {
         profile: { ...base.profile, ...(parsed.profile || {}) },
         pdfBranding: { ...base.pdfBranding, ...(parsed.pdfBranding || {}) },
         communityConfig: { ...base.communityConfig, ...(parsed.communityConfig || {}) },
+        siteTheme: { ...base.siteTheme, ...(parsed.siteTheme || {}) },
         adminTables: { ...base.adminTables, ...(parsed.adminTables || {}) },
       };
     }
@@ -537,6 +545,9 @@ interface AppContextValue {
   deleteReportDoc: (id: string, displayLabel?: string) => Promise<void>;
   savePdfBrandingDoc: (config: PdfBrandingConfig) => Promise<void>;
   saveCommunityConfigDoc: (config: SiteCommunityConfig) => Promise<void>;
+  saveSiteThemeDoc: (config: SiteThemeConfig) => Promise<void>;
+  resetSiteThemeDoc: () => Promise<void>;
+  siteThemeRulePending: boolean;
   toggleStudentStatusDoc: (
     uid: string,
     nextStatus: 'Active' | 'Suspended',
@@ -683,6 +694,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [rawTotalVisits, setRawTotalVisits] = useState<number>(0);
   const [totalVisitsRulePending, setTotalVisitsRulePending] = useState(false);
   const [flashcardsRulePending, setFlashcardsRulePending] = useState(false);
+  const [siteThemeRulePending, setSiteThemeRulePending] = useState(false);
   const [videosSynced, setVideosSynced] = useState(!isFirebaseConfigured);
   const [videosLoading, setVideosLoading] = useState(isFirebaseConfigured);
   const [videosError, setVideosError] = useState<string | null>(null);
@@ -720,23 +732,29 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       root.classList.remove('dark');
     }
     root.lang = state.language;
-  }, [state.theme, state.language]);
+    applySiteThemeToDom(state.siteTheme, state.theme);
+  }, [state.theme, state.language, state.siteTheme]);
+
+  const migratedInlineMaterialsRef = useRef<Set<string>>(new Set());
 
   useEffect(() => {
-    try {
-      // Do not bloat localStorage with giant base64 PDF blobs
-      const slimMaterials = state.materials.map((m) =>
-        m.pdfDataUrl || m.pendingPdfChunks
-          ? { ...m, pdfDataUrl: undefined, pendingPdfChunks: undefined }
-          : m
-      );
-      localStorage.setItem(
-        STORAGE_KEY,
-        JSON.stringify({ ...state, materials: slimMaterials })
-      );
-    } catch {
-      // Ignore quota errors
-    }
+    const timer = window.setTimeout(() => {
+      try {
+        // Do not bloat localStorage with giant base64 PDF blobs
+        const slimMaterials = state.materials.map((m) =>
+          m.pdfDataUrl || m.pendingPdfChunks
+            ? { ...m, pdfDataUrl: undefined, pendingPdfChunks: undefined }
+            : m
+        );
+        localStorage.setItem(
+          STORAGE_KEY,
+          JSON.stringify({ ...state, materials: slimMaterials })
+        );
+      } catch {
+        // Ignore quota errors
+      }
+    }, 350);
+    return () => window.clearTimeout(timer);
   }, [state]);
 
   const showToast = useCallback((msg: string) => {
@@ -1332,6 +1350,45 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       )
     );
 
+    // Site-wide Color Theme (Real-time sync for all visitors)
+    unsubs.push(
+      onSnapshot(
+        makePublicOrAdminQuery('siteTheme'),
+        (snap) => {
+          setSiteThemeRulePending(false);
+          if (snap.empty) return;
+          const themeDoc = snap.docs.find((d) => d.id === 'main') || snap.docs[0];
+          if (!themeDoc) return;
+          const data = themeDoc.data();
+          setState((prev) => ({
+            ...prev,
+            siteTheme: {
+              id: themeDoc.id,
+              presetId: String(data.presetId || DEFAULT_SITE_THEME.presetId),
+              primaryColor: normalizeHex(String(data.primaryColor || ''), DEFAULT_SITE_THEME.primaryColor),
+              accentColor: normalizeHex(String(data.accentColor || ''), DEFAULT_SITE_THEME.accentColor),
+              lightBgColor: normalizeHex(String(data.lightBgColor || ''), DEFAULT_SITE_THEME.lightBgColor),
+              lightSurfaceColor: normalizeHex(
+                String(data.lightSurfaceColor || ''),
+                DEFAULT_SITE_THEME.lightSurfaceColor
+              ),
+              darkBgColor: normalizeHex(String(data.darkBgColor || ''), DEFAULT_SITE_THEME.darkBgColor),
+              published: data.published !== false,
+              updatedAt: extractTimestampInfo(data.updatedAt).formatted,
+            },
+          }));
+        },
+        (err) => {
+          const code = (err as { code?: string })?.code;
+          if (code === 'permission-denied') {
+            setSiteThemeRulePending(true);
+            return;
+          }
+          handleFirestoreError(err, OperationType.LIST, 'siteTheme');
+        }
+      )
+    );
+
     // Materials (including PDF uploads)
     unsubs.push(
       onSnapshot(
@@ -1724,6 +1781,30 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       unsubs.forEach((fn) => fn());
     };
   }, [authReady, isAdmin, isSuperAdmin]);
+
+  // Safely migrate legacy inline pdfDataUrl materials into `/materials/{id}/chunks` when an admin is active
+  useEffect(() => {
+    if (!authReady || !isAdmin || !isFirebaseConfigured || !db) return;
+    const candidates = state.materials.filter(
+      (m) =>
+        Boolean(m.pdfDataUrl && m.pdfDataUrl.startsWith('data:')) &&
+        !migratedInlineMaterialsRef.current.has(m.id)
+    );
+    if (candidates.length === 0) return;
+
+    let cancelled = false;
+    const runMigration = async () => {
+      for (const mat of candidates) {
+        if (cancelled) return;
+        migratedInlineMaterialsRef.current.add(mat.id);
+        await migrateInlineMaterialToChunks(mat);
+      }
+    };
+    void runMigration();
+    return () => {
+      cancelled = true;
+    };
+  }, [authReady, isAdmin, state.materials]);
 
   // Live Visitor Heartbeat + Real-time Online Count Subscription
   const sendVisitorHeartbeat = useCallback(
@@ -2731,6 +2812,58 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
   };
 
+  const saveSiteThemeDoc = async (config: SiteThemeConfig) => {
+    const cleanTheme: SiteThemeConfig = {
+      id: 'main',
+      presetId: (config.presetId || 'custom').trim().slice(0, 64) || 'custom',
+      primaryColor: normalizeHex(config.primaryColor, DEFAULT_SITE_THEME.primaryColor),
+      accentColor: normalizeHex(config.accentColor, DEFAULT_SITE_THEME.accentColor),
+      lightBgColor: normalizeHex(config.lightBgColor, DEFAULT_SITE_THEME.lightBgColor),
+      lightSurfaceColor: normalizeHex(config.lightSurfaceColor, DEFAULT_SITE_THEME.lightSurfaceColor),
+      darkBgColor: normalizeHex(config.darkBgColor, DEFAULT_SITE_THEME.darkBgColor),
+      published: true,
+    };
+
+    // Immediately apply locally so the browser reflects the new theme right away
+    setState((prev) => ({
+      ...prev,
+      siteTheme: cleanTheme,
+    }));
+
+    if (!isFirebaseConfigured || !db || !auth?.currentUser) return;
+
+    const path = 'siteTheme/main';
+    try {
+      await setDoc(doc(db, 'siteTheme', 'main'), {
+        id: 'main',
+        presetId: cleanTheme.presetId,
+        primaryColor: cleanTheme.primaryColor,
+        accentColor: cleanTheme.accentColor,
+        lightBgColor: cleanTheme.lightBgColor,
+        lightSurfaceColor: cleanTheme.lightSurfaceColor,
+        darkBgColor: cleanTheme.darkBgColor,
+        published: true,
+        updatedAt: serverTimestamp(),
+      });
+      setSiteThemeRulePending(false);
+      await logAdminActivity(`Updated Website Color Theme (${cleanTheme.presetId})`);
+    } catch (err) {
+      const code = (err as { code?: string })?.code;
+      if (code === 'permission-denied') {
+        setSiteThemeRulePending(true);
+        showToast(
+          'Applied in this browser! Publish the updated siteTheme rule in firestore.rules so all visitors see it.'
+        );
+        return;
+      }
+      handleFirestoreError(err, OperationType.WRITE, path);
+    }
+  };
+
+  const resetSiteThemeDoc = async () => {
+    await saveSiteThemeDoc({ ...DEFAULT_SITE_THEME });
+  };
+
   const deleteTestDoc = async (id: string, displayLabel?: string) => {
     const path = `tests/${id}`;
     const docRef = doc(db, 'tests', id);
@@ -2755,7 +2888,15 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const path = `materials/${id}`;
     const exists = state.materials.some((m) => m.id === id);
     try {
-      const pendingChunks = Array.isArray(item.pendingPdfChunks) ? item.pendingPdfChunks : undefined;
+      const legacyChunks =
+        !Array.isArray(item.pendingPdfChunks) &&
+        item.pdfDataUrl &&
+        item.pdfDataUrl.startsWith('data:')
+          ? splitIntoChunks(item.pdfDataUrl)
+          : undefined;
+      const pendingChunks = Array.isArray(item.pendingPdfChunks)
+        ? item.pendingPdfChunks
+        : legacyChunks;
       const existingChunksSnap = exists
         ? await getDocs(collection(db, 'materials', id, 'chunks'))
         : null;
@@ -2804,8 +2945,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       if (item.pdfUrl) payload.pdfUrl = item.pdfUrl.slice(0, 2048);
       if (pendingChunks && pendingChunks.length > 0) {
         payload.pdfChunkCount = pendingChunks.length;
-      } else if (item.pdfDataUrl) {
-        payload.pdfDataUrl = item.pdfDataUrl.slice(0, 920000);
       } else if (typeof item.pdfChunkCount === 'number' && item.pdfChunkCount > 0) {
         payload.pdfChunkCount = item.pdfChunkCount;
       }
@@ -3910,6 +4049,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         deleteReportDoc,
         savePdfBrandingDoc,
         saveCommunityConfigDoc,
+        saveSiteThemeDoc,
+        resetSiteThemeDoc,
+        siteThemeRulePending,
         toggleStudentStatusDoc,
         updateUserRoleDoc,
         fetchDashboardCounts,

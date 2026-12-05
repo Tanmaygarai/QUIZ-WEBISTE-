@@ -6,7 +6,7 @@ export const DemoLabel: React.FC<{ text?: string; className?: string }> = ({ tex
   const { t } = useApp();
   return (
     <span
-      className={`inline-block text-xs font-semibold tracking-wide text-[#102544] dark:text-[#FACC15] ${className}`}
+      className={`inline-block text-xs font-semibold tracking-wide text-[var(--navy)] dark:text-[var(--yellow)] ${className}`}
     >
       {text || t.common.demo}
     </span>
@@ -23,14 +23,14 @@ export const EmptyState: React.FC<{
 }> = ({ title, subtitle, onReset, resetLabel, onAction, actionLabel }) => {
   const { t } = useApp();
   return (
-    <div className="flex flex-col items-center justify-center rounded-2xl border border-[#E2E8F0] bg-white px-6 py-12 text-center shadow-xs dark:border-[#24385C] dark:bg-[#122443]">
-      <div className="mb-3 grid h-12 w-12 place-items-center rounded-xl bg-[#EDF2FA] text-[#102544] dark:bg-[#16294B] dark:text-[#FACC15]">
+    <div className="flex flex-col items-center justify-center rounded-2xl border border-[var(--light-line)] bg-white px-6 py-12 text-center shadow-xs dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)]">
+      <div className="mb-3 grid h-12 w-12 place-items-center rounded-xl bg-[var(--light-soft)] text-[var(--navy)] dark:bg-[var(--dark-soft)] dark:text-[var(--yellow)]">
         <Inbox className="h-6 w-6" />
       </div>
-      <h3 className="font-display text-lg font-bold text-[#172033] dark:text-white">
+      <h3 className="font-display text-lg font-bold text-[var(--light-text)] dark:text-white">
         {title || t.common.emptyTitle}
       </h3>
-      <p className="mt-1 max-w-md text-sm text-[#64748B] dark:text-[#9FB0C8]">
+      <p className="mt-1 max-w-md text-sm text-[var(--light-muted)] dark:text-[var(--dark-muted)]">
         {subtitle || t.common.emptySubtitle}
       </p>
       {(onAction || onReset) && (
@@ -39,7 +39,7 @@ export const EmptyState: React.FC<{
             <button
               type="button"
               onClick={onAction}
-              className="inline-flex h-10 items-center justify-center whitespace-nowrap rounded-xl bg-[#102544] px-4 text-sm font-semibold text-white transition-colors hover:bg-[#1B3A6B] dark:bg-[#FACC15] dark:text-[#102544] dark:hover:bg-[#FDE047]"
+              className="inline-flex h-10 items-center justify-center whitespace-nowrap rounded-xl bg-[var(--navy)] px-4 text-sm font-semibold text-white transition-colors hover:bg-[var(--navy-soft)] dark:bg-[var(--yellow)] dark:text-[var(--accent-ink)] dark:hover:bg-[var(--yellow-hover)]"
             >
               {actionLabel}
             </button>
@@ -48,7 +48,7 @@ export const EmptyState: React.FC<{
             <button
               type="button"
               onClick={onReset}
-              className="inline-flex h-10 items-center justify-center whitespace-nowrap rounded-xl border border-[#E2E8F0] bg-[#EDF2FA] px-4 text-sm font-semibold text-[#172033] transition-colors hover:bg-[#E2E8F0] dark:border-[#24385C] dark:bg-[#16294B] dark:text-slate-100 dark:hover:bg-[#1D355E]"
+              className="inline-flex h-10 items-center justify-center whitespace-nowrap rounded-xl border border-[var(--light-line)] bg-[var(--light-soft)] px-4 text-sm font-semibold text-[var(--light-text)] transition-colors hover:bg-[var(--light-line)] dark:border-[var(--dark-line)] dark:bg-[var(--dark-soft)] dark:text-slate-100 dark:hover:bg-[#1D355E]"
             >
               {resetLabel || t.common.resetFilters}
             </button>
@@ -62,8 +62,8 @@ export const EmptyState: React.FC<{
 export const LoadingState: React.FC<{ message?: string }> = ({ message }) => {
   const { t } = useApp();
   return (
-    <div className="flex items-center justify-center gap-3 rounded-2xl border border-[#E2E8F0] bg-white px-6 py-12 text-[#64748B] shadow-xs dark:border-[#24385C] dark:bg-[#122443] dark:text-[#9FB0C8]">
-      <Loader2 className="h-5 w-5 animate-spin text-[#102544] dark:text-[#FACC15]" />
+    <div className="flex items-center justify-center gap-3 rounded-2xl border border-[var(--light-line)] bg-white px-6 py-12 text-[var(--light-muted)] shadow-xs dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)] dark:text-[var(--dark-muted)]">
+      <Loader2 className="h-5 w-5 animate-spin text-[var(--navy)] dark:text-[var(--yellow)]" />
       <span className="text-sm font-medium">{message || t.common.loading}</span>
     </div>
   );
@@ -75,19 +75,19 @@ export const ErrorState: React.FC<{ message?: string; onRetry?: () => void }> = 
 }) => {
   const { t } = useApp();
   return (
-    <div className="flex flex-col items-center justify-center rounded-2xl border border-[#E5484D]/30 bg-white px-6 py-12 text-center shadow-xs dark:border-[#E5484D]/40 dark:bg-[#122443]">
+    <div className="flex flex-col items-center justify-center rounded-2xl border border-[#E5484D]/30 bg-white px-6 py-12 text-center shadow-xs dark:border-[#E5484D]/40 dark:bg-[var(--dark-surface)]">
       <AlertCircle className="mb-3 h-9 w-9 text-[#E5484D]" />
-      <h3 className="font-display text-lg font-bold text-[#172033] dark:text-white">
+      <h3 className="font-display text-lg font-bold text-[var(--light-text)] dark:text-white">
         {t.common.errorTitle}
       </h3>
-      <p className="mt-1 text-sm text-[#64748B] dark:text-[#9FB0C8]">
+      <p className="mt-1 text-sm text-[var(--light-muted)] dark:text-[var(--dark-muted)]">
         {message || t.common.errorSubtitle}
       </p>
       {onRetry && (
         <button
           type="button"
           onClick={onRetry}
-          className="mt-4 h-10 rounded-xl bg-[#102544] px-4 text-sm font-semibold text-white transition-colors hover:bg-[#1B3A6B] dark:bg-[#FACC15] dark:text-[#102544]"
+          className="mt-4 h-10 rounded-xl bg-[var(--navy)] px-4 text-sm font-semibold text-white transition-colors hover:bg-[var(--navy-soft)] dark:bg-[var(--yellow)] dark:text-[var(--accent-ink)]"
         >
           {t.common.retry}
         </button>

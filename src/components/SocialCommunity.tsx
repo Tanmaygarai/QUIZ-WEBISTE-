@@ -120,9 +120,9 @@ export function buildSocialChannels(cfg: SiteCommunityConfig): SocialChannelItem
           label: 'Facebook',
           cta: 'Follow Community Page',
           href: sanitizeExternalUrl(cfg.facebookUrl),
-          pillBg: 'bg-[#1B3A6B] text-white hover:bg-[#102544]',
-          cardBorder: 'border-[#E2E8F0] hover:border-[#102544] dark:border-[#24385C]',
-          iconBg: 'bg-[#1B3A6B] text-white',
+          pillBg: 'bg-[var(--navy-soft)] text-white hover:bg-[var(--navy)]',
+          cardBorder: 'border-[var(--light-line)] hover:border-[var(--navy)] dark:border-[var(--dark-line)]',
+          iconBg: 'bg-[var(--navy-soft)] text-white',
           icon: <FacebookSvg />,
         }
       : null,
@@ -132,9 +132,9 @@ export function buildSocialChannels(cfg: SiteCommunityConfig): SocialChannelItem
           label: 'X / Twitter',
           cta: 'Follow Exam Updates',
           href: sanitizeExternalUrl(cfg.twitterUrl),
-          pillBg: 'bg-[#16294B] text-white hover:bg-[#0B1730]',
-          cardBorder: 'border-[#E2E8F0] hover:border-[#9FB0C8] dark:border-[#24385C]',
-          iconBg: 'bg-[#16294B] text-white',
+          pillBg: 'bg-[var(--dark-soft)] text-white hover:bg-[var(--dark-bg)]',
+          cardBorder: 'border-[var(--light-line)] hover:border-[var(--dark-muted)] dark:border-[var(--dark-line)]',
+          iconBg: 'bg-[var(--dark-soft)] text-white',
           icon: <TwitterSvg />,
         }
       : null,
@@ -155,7 +155,7 @@ export const FooterSocialLinks: React.FC<{ onOpenPopup: () => void }> = ({ onOpe
         <button
           type="button"
           onClick={onOpenPopup}
-          className="inline-flex items-center gap-1 text-xs font-semibold text-[#FACC15] underline-offset-2 hover:underline"
+          className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--yellow)] underline-offset-2 hover:underline"
         >
           <Bell className="h-3 w-3" />
           <span>Alerts &amp; Links</span>
@@ -214,13 +214,13 @@ export const WelcomeNotificationPopup: React.FC<{
       aria-labelledby="welcome-popup-title"
     >
       <div
-        className="fixed inset-0 bg-[#0B1730]/75 backdrop-blur-xs"
+        className="fixed inset-0 bg-[var(--dark-bg)]/75 backdrop-blur-xs"
         onClick={onClose}
         aria-hidden="true"
       />
-      <div className="relative z-10 max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-2xl border border-[#E2E8F0] bg-white shadow-2xl dark:border-[#24385C] dark:bg-[#122443]">
+      <div className="relative z-10 max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-2xl border border-[var(--light-line)] bg-white shadow-2xl dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)]">
         {/* Header Banner */}
-        <div className="relative border-b border-[#24385C] bg-[#102544] px-5 py-4 text-white">
+        <div className="relative border-b border-[var(--dark-line)] bg-[var(--navy)] px-5 py-4 text-white">
           <button
             type="button"
             onClick={onClose}
@@ -234,11 +234,11 @@ export const WelcomeNotificationPopup: React.FC<{
             <img
               src={state.pdfBranding.logoDataUrl || state.pdfBranding.logoUrl || LOGO_URL}
               alt="LEARN WITH TG"
-              className="h-11 w-11 shrink-0 rounded-xl border border-[#FACC15]/40 bg-white object-cover"
+              className="h-11 w-11 shrink-0 rounded-xl border border-[var(--yellow)]/40 bg-white object-cover"
               referrerPolicy="no-referrer"
             />
             <div>
-              <div className="text-xs font-semibold text-[#FACC15]">
+              <div className="text-xs font-semibold text-[var(--yellow)]">
                 Updates &amp; Community
               </div>
               <h2
@@ -250,7 +250,7 @@ export const WelcomeNotificationPopup: React.FC<{
             </div>
           </div>
           {cfg.popupSubtitle && (
-            <p className="mt-2 text-xs leading-relaxed text-[#CBD5E1] sm:text-sm">
+            <p className="mt-2 text-xs leading-relaxed text-[var(--hero-muted)] sm:text-sm">
               {cfg.popupSubtitle}
             </p>
           )}
@@ -259,8 +259,8 @@ export const WelcomeNotificationPopup: React.FC<{
         <div className="space-y-4 p-4 sm:p-5">
           {/* Highlight Announcement */}
           {cfg.popupHighlight && (
-            <div className="flex items-start gap-2.5 rounded-xl border border-[#FACC15]/50 bg-[#FEF9C3]/60 p-3 text-xs text-[#102544] dark:border-[#FACC15]/30 dark:bg-[#16294B] dark:text-[#FEF08A]">
-              <Megaphone className="mt-0.5 h-4 w-4 shrink-0 text-[#102544] dark:text-[#FACC15]" />
+            <div className="flex items-start gap-2.5 rounded-xl border border-[var(--yellow)]/50 bg-[#FEF9C3]/60 p-3 text-xs text-[var(--navy)] dark:border-[var(--yellow)]/30 dark:bg-[var(--dark-soft)] dark:text-[#FEF08A]">
+              <Megaphone className="mt-0.5 h-4 w-4 shrink-0 text-[var(--navy)] dark:text-[var(--yellow)]" />
               <p className="leading-relaxed font-medium">{cfg.popupHighlight}</p>
             </div>
           )}
@@ -268,8 +268,8 @@ export const WelcomeNotificationPopup: React.FC<{
           {/* Latest Notifications */}
           <div>
             <div className="mb-2 flex items-center justify-between">
-              <div className="flex items-center gap-1.5 text-xs font-bold text-[#172033] dark:text-[#F1F5F9]">
-                <Bell className="h-3.5 w-3.5 text-[#102544] dark:text-[#FACC15]" />
+              <div className="flex items-center gap-1.5 text-xs font-bold text-[var(--light-text)] dark:text-[var(--dark-text)]">
+                <Bell className="h-3.5 w-3.5 text-[var(--navy)] dark:text-[var(--yellow)]" />
                 <span>
                   Latest Notifications
                   {unreadNotificationsCount > 0 ? ` (${unreadNotificationsCount} new)` : ''}
@@ -278,7 +278,7 @@ export const WelcomeNotificationPopup: React.FC<{
               <Link
                 to="/notifications"
                 onClick={onClose}
-                className="inline-flex items-center gap-1 text-xs font-semibold text-[#102544] hover:underline dark:text-[#FACC15]"
+                className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--navy)] hover:underline dark:text-[var(--yellow)]"
               >
                 <span>View all</span>
                 <ArrowRight className="h-3 w-3" />
@@ -286,31 +286,31 @@ export const WelcomeNotificationPopup: React.FC<{
             </div>
 
             {latestNotices.length > 0 ? (
-              <div className="divide-y divide-[#E2E8F0] rounded-xl border border-[#E2E8F0] bg-[#F4F7FC] dark:divide-[#24385C] dark:border-[#24385C] dark:bg-[#0B1730]">
+              <div className="divide-y divide-[var(--light-line)] rounded-xl border border-[var(--light-line)] bg-[var(--light-bg)] dark:divide-[var(--dark-line)] dark:border-[var(--dark-line)] dark:bg-[var(--dark-bg)]">
                 {latestNotices.map((n) => (
                   <Link
                     key={n.id}
                     to="/notifications"
                     onClick={onClose}
-                    className="block px-3.5 py-2.5 transition-colors hover:bg-white dark:hover:bg-[#16294B]"
+                    className="block px-3.5 py-2.5 transition-colors hover:bg-white dark:hover:bg-[var(--dark-soft)]"
                   >
-                    <div className="flex items-center justify-between gap-2 text-[11px] text-[#64748B] dark:text-[#9FB0C8]">
-                      <span className="font-semibold text-[#102544] dark:text-[#FACC15]">
+                    <div className="flex items-center justify-between gap-2 text-[11px] text-[var(--light-muted)] dark:text-[var(--dark-muted)]">
+                      <span className="font-semibold text-[var(--navy)] dark:text-[var(--yellow)]">
                         {n.type}
                       </span>
                       <span className="font-mono-num">{n.date}</span>
                     </div>
-                    <div className="mt-0.5 text-xs font-bold text-[#172033] sm:text-sm dark:text-[#F1F5F9]">
+                    <div className="mt-0.5 text-xs font-bold text-[var(--light-text)] sm:text-sm dark:text-[var(--dark-text)]">
                       {n.title}
                     </div>
-                    <p className="line-clamp-1 text-[11px] text-[#64748B] dark:text-[#9FB0C8]">
+                    <p className="line-clamp-1 text-[11px] text-[var(--light-muted)] dark:text-[var(--dark-muted)]">
                       {n.message}
                     </p>
                   </Link>
                 ))}
               </div>
             ) : (
-              <div className="rounded-xl border border-[#E2E8F0] bg-[#F4F7FC] px-3 py-2.5 text-xs text-[#64748B] dark:border-[#24385C] dark:bg-[#0B1730] dark:text-[#9FB0C8]">
+              <div className="rounded-xl border border-[var(--light-line)] bg-[var(--light-bg)] px-3 py-2.5 text-xs text-[var(--light-muted)] dark:border-[var(--dark-line)] dark:bg-[var(--dark-bg)] dark:text-[var(--dark-muted)]">
                 Stay tuned for daily quiz alerts, PDFs, and exam updates!
               </div>
             )}
@@ -319,7 +319,7 @@ export const WelcomeNotificationPopup: React.FC<{
           {/* Official Social Media Channels */}
           {channels.length > 0 && (
             <div>
-              <div className="mb-2 text-xs font-bold text-[#172033] dark:text-[#F1F5F9]">
+              <div className="mb-2 text-xs font-bold text-[var(--light-text)] dark:text-[var(--dark-text)]">
                 Official Channels · Free Notes, Videos &amp; Daily Alerts
               </div>
               <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
@@ -329,7 +329,7 @@ export const WelcomeNotificationPopup: React.FC<{
                     href={ch.href}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className={`flex items-center justify-between gap-2.5 rounded-xl border bg-white p-2.5 transition-colors hover:bg-[#F4F7FC] dark:bg-[#0B1730] dark:hover:bg-[#16294B] ${ch.cardBorder}`}
+                    className={`flex items-center justify-between gap-2.5 rounded-xl border bg-white p-2.5 transition-colors hover:bg-[var(--light-bg)] dark:bg-[var(--dark-bg)] dark:hover:bg-[var(--dark-soft)] ${ch.cardBorder}`}
                   >
                     <div className="flex min-w-0 items-center gap-2.5">
                       <span
@@ -338,15 +338,15 @@ export const WelcomeNotificationPopup: React.FC<{
                         {ch.icon}
                       </span>
                       <div className="min-w-0">
-                        <div className="truncate text-xs font-bold text-[#172033] sm:text-sm dark:text-[#F1F5F9]">
+                        <div className="truncate text-xs font-bold text-[var(--light-text)] sm:text-sm dark:text-[var(--dark-text)]">
                           {ch.label}
                         </div>
-                        <div className="truncate text-[11px] text-[#64748B] dark:text-[#9FB0C8]">
+                        <div className="truncate text-[11px] text-[var(--light-muted)] dark:text-[var(--dark-muted)]">
                           {ch.cta}
                         </div>
                       </div>
                     </div>
-                    <ExternalLink className="h-3.5 w-3.5 shrink-0 text-[#64748B] dark:text-[#9FB0C8]" />
+                    <ExternalLink className="h-3.5 w-3.5 shrink-0 text-[var(--light-muted)] dark:text-[var(--dark-muted)]" />
                   </a>
                 ))}
               </div>
@@ -354,14 +354,14 @@ export const WelcomeNotificationPopup: React.FC<{
           )}
 
           {/* Footer CTA */}
-          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#E2E8F0] pt-3 dark:border-[#24385C]">
-            <span className="text-[11px] text-[#64748B] dark:text-[#9FB0C8]">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--light-line)] pt-3 dark:border-[var(--dark-line)]">
+            <span className="text-[11px] text-[var(--light-muted)] dark:text-[var(--dark-muted)]">
               100% Free preparation platform
             </span>
             <button
               type="button"
               onClick={onClose}
-              className="rounded-xl bg-[#FACC15] px-5 py-2 text-xs font-bold text-[#102544] transition-colors hover:bg-[#EAB308] sm:text-sm"
+              className="rounded-xl bg-[var(--yellow)] px-5 py-2 text-xs font-bold text-[var(--accent-ink)] transition-colors hover:bg-[var(--yellow-hover)] sm:text-sm"
             >
               Continue to Website
             </button>

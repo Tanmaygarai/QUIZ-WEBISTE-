@@ -406,6 +406,7 @@ export const hi: TranslationSchema = {
       typing: 'टाइपिंग अनुच्छेद',
       banners: 'बैनर प्रबंधक',
       hb: 'होमपेज बिल्डर',
+      theme: 'थीम और रंग',
       notify: 'सूचनाएँ',
       reports: 'रिपोर्ट',
       sitesettings: 'वेबसाइट सेटिंग्स',

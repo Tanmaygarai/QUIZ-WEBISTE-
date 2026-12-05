@@ -85,8 +85,8 @@ const AdminPage = lazyWithRetry(() =>
 function RouteLoadingFallback() {
   return (
     <div className="mx-auto flex min-h-[45vh] max-w-[1280px] items-center justify-center px-4 py-12">
-      <div className="flex items-center gap-3 rounded-2xl border border-[#E2E8F0] bg-white px-5 py-3 text-sm font-semibold text-[#102544] shadow-xs dark:border-[#24385C] dark:bg-[#122443] dark:text-[#FACC15]">
-        <span className="h-4 w-4 animate-spin rounded-full border-2 border-[#102544]/25 border-t-[#102544] dark:border-[#FACC15]/25 dark:border-t-[#FACC15]" />
+      <div className="flex items-center gap-3 rounded-2xl border border-[var(--light-line)] bg-white px-5 py-3 text-sm font-semibold text-[var(--navy)] shadow-xs dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)] dark:text-[var(--yellow)]">
+        <span className="h-4 w-4 animate-spin rounded-full border-2 border-[var(--navy)]/25 border-t-[var(--navy)] dark:border-[var(--yellow)]/25 dark:border-t-[var(--yellow)]" />
         <span>Loading page…</span>
       </div>
     </div>
@@ -147,6 +147,8 @@ export default function App() {
                 <Route path="/admin/banners" element={<Navigate to="/admin?section=banners" replace />} />
                 <Route path="/admin/hb" element={<Navigate to="/admin?section=hb" replace />} />
                 <Route path="/admin/homepage" element={<Navigate to="/admin?section=hb" replace />} />
+                <Route path="/admin/theme" element={<Navigate to="/admin?section=theme" replace />} />
+                <Route path="/admin/colors" element={<Navigate to="/admin?section=theme" replace />} />
                 <Route path="/admin/notify" element={<Navigate to="/admin?section=notify" replace />} />
                 <Route path="/admin/notifications" element={<Navigate to="/admin?section=notify" replace />} />
                 <Route path="/admin/settings" element={<Navigate to="/admin?section=sitesettings" replace />} />

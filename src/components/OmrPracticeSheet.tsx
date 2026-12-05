@@ -145,9 +145,9 @@ export const OmrPracticeSheet: React.FC<OmrPracticeSheetProps> = (props) => {
     return (
       <div className="mx-auto max-w-[1280px] px-4 py-6 sm:px-6 lg:px-8">
         {/* Top Navy Header */}
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#1B3A6B] bg-[#102544] px-4 py-3.5 text-white shadow-xs sm:px-6">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--navy-soft)] bg-[var(--navy)] px-4 py-3.5 text-white shadow-xs sm:px-6">
           <div className="min-w-0">
-            <div className="text-xs font-bold text-[#FACC15]">
+            <div className="text-xs font-bold text-[var(--yellow)]">
               Offline OMR Sheet Practice · {total} Questions · {props.optionCount} Options (A–
               {letters[letters.length - 1]})
             </div>
@@ -157,9 +157,9 @@ export const OmrPracticeSheet: React.FC<OmrPracticeSheetProps> = (props) => {
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <div className="flex items-center gap-1.5 rounded-xl border border-[#24385C] bg-[#0B1730] px-3 py-2 font-mono-num text-sm">
-              <Clock className="h-4 w-4 text-[#FACC15]" />
-              <strong className={blankSecondsLeft <= 60 ? 'text-[#E5484D]' : 'text-[#FACC15]'}>
+            <div className="flex items-center gap-1.5 rounded-xl border border-[var(--dark-line)] bg-[var(--dark-bg)] px-3 py-2 font-mono-num text-sm">
+              <Clock className="h-4 w-4 text-[var(--yellow)]" />
+              <strong className={blankSecondsLeft <= 60 ? 'text-[#E5484D]' : 'text-[var(--yellow)]'}>
                 {formatClock(blankSecondsLeft)}
               </strong>
             </div>
@@ -171,8 +171,8 @@ export const OmrPracticeSheet: React.FC<OmrPracticeSheetProps> = (props) => {
                 aria-pressed={penLocked}
                 className={`inline-flex h-10 items-center gap-1.5 rounded-xl border px-3 text-xs font-bold transition-colors ${
                   penLocked
-                    ? 'border-[#FACC15] bg-[#FACC15] text-[#102544]'
-                    : 'border-[#24385C] bg-[#16294B] text-white hover:bg-[#1B3A6B]'
+                    ? 'border-[var(--yellow)] bg-[var(--yellow)] text-[var(--accent-ink)]'
+                    : 'border-[var(--dark-line)] bg-[var(--dark-soft)] text-white hover:bg-[var(--navy-soft)]'
                 }`}
               >
                 {penLocked ? <Lock className="h-3.5 w-3.5" /> : <LockOpen className="h-3.5 w-3.5" />}
@@ -193,7 +193,7 @@ export const OmrPracticeSheet: React.FC<OmrPracticeSheetProps> = (props) => {
               <button
                 type="button"
                 onClick={props.onExit}
-                className="inline-flex h-10 items-center rounded-xl border border-[#24385C] bg-[#16294B] px-4 text-xs font-bold text-white hover:bg-[#1B3A6B]"
+                className="inline-flex h-10 items-center rounded-xl border border-[var(--dark-line)] bg-[var(--dark-soft)] px-4 text-xs font-bold text-white hover:bg-[var(--navy-soft)]"
               >
                 Back to Tests
               </button>
@@ -203,13 +203,13 @@ export const OmrPracticeSheet: React.FC<OmrPracticeSheetProps> = (props) => {
 
         {/* Summary & Answer Key Checker when submitted */}
         {blankSubmitted && (
-          <div className="mt-5 rounded-2xl border border-[#E2E8F0] bg-white p-5 shadow-xs dark:border-[#24385C] dark:bg-[#122443]">
-            <div className="flex flex-col justify-between gap-3 border-b border-[#E2E8F0] pb-4 sm:flex-row sm:items-center dark:border-[#24385C]">
+          <div className="mt-5 rounded-2xl border border-[var(--light-line)] bg-white p-5 shadow-xs dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)]">
+            <div className="flex flex-col justify-between gap-3 border-b border-[var(--light-line)] pb-4 sm:flex-row sm:items-center dark:border-[var(--dark-line)]">
               <div>
-                <h2 className="font-display text-lg font-extrabold text-[#102544] dark:text-white">
+                <h2 className="font-display text-lg font-extrabold text-[var(--navy)] dark:text-white">
                   OMR Answer Key Self-Check
                 </h2>
-                <p className="mt-0.5 text-xs text-[#64748B] dark:text-[#9FB0C8]">
+                <p className="mt-0.5 text-xs text-[var(--light-muted)] dark:text-[var(--dark-muted)]">
                   Tap the official answer key letter on any row below to score your OMR bubbles.
                 </p>
               </div>
@@ -220,7 +220,7 @@ export const OmrPracticeSheet: React.FC<OmrPracticeSheetProps> = (props) => {
                     setBlankSubmitted(false);
                     setBlankSaved(false);
                   }}
-                  className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-[#E2E8F0] bg-[#EDF2FA] px-3 text-xs font-bold text-[#102544] hover:bg-[#E2E8F0] dark:border-[#24385C] dark:bg-[#16294B] dark:text-white"
+                  className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-[var(--light-line)] bg-[var(--light-soft)] px-3 text-xs font-bold text-[var(--navy)] hover:bg-[var(--light-line)] dark:border-[var(--dark-line)] dark:bg-[var(--dark-soft)] dark:text-white"
                 >
                   <RotateCcw className="h-3.5 w-3.5" />
                   <span>Resume Filling</span>
@@ -240,7 +240,7 @@ export const OmrPracticeSheet: React.FC<OmrPracticeSheetProps> = (props) => {
                     });
                     setBlankSaved(true);
                   }}
-                  className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-[#FACC15] px-4 text-xs font-extrabold text-[#102544] hover:bg-[#EAB308] disabled:opacity-50"
+                  className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-[var(--yellow)] px-4 text-xs font-extrabold text-[var(--accent-ink)] hover:bg-[var(--yellow-hover)] disabled:opacity-50"
                 >
                   <CheckCircle2 className="h-3.5 w-3.5" />
                   <span>{blankSaved ? 'Saved to History' : 'Save Score to History'}</span>
@@ -250,18 +250,18 @@ export const OmrPracticeSheet: React.FC<OmrPracticeSheetProps> = (props) => {
 
             <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-5">
               {[
-                { label: 'Checked Score', value: `${evalScore} / ${total}`, tone: 'text-[#102544] dark:text-[#FACC15]' },
+                { label: 'Checked Score', value: `${evalScore} / ${total}`, tone: 'text-[var(--navy)] dark:text-[var(--yellow)]' },
                 { label: 'Correct', value: String(evalCorrect), tone: 'text-[#16A36A]' },
                 { label: 'Incorrect', value: String(evalIncorrect), tone: 'text-[#E5484D]' },
-                { label: 'Unchecked / Left', value: `${evalUnchecked} / ${evalUnanswered}`, tone: 'text-[#64748B] dark:text-[#9FB0C8]' },
-                { label: 'Accuracy', value: `${evalAccuracy}%`, tone: 'text-[#102544] dark:text-white' },
+                { label: 'Unchecked / Left', value: `${evalUnchecked} / ${evalUnanswered}`, tone: 'text-[var(--light-muted)] dark:text-[var(--dark-muted)]' },
+                { label: 'Accuracy', value: `${evalAccuracy}%`, tone: 'text-[var(--navy)] dark:text-white' },
               ].map((stat) => (
                 <div
                   key={stat.label}
-                  className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-3 dark:border-[#24385C] dark:bg-[#0B1730]"
+                  className="rounded-xl border border-[var(--light-line)] bg-[#F8FAFC] p-3 dark:border-[var(--dark-line)] dark:bg-[var(--dark-bg)]"
                 >
                   <div className={`font-mono-num text-lg font-extrabold ${stat.tone}`}>{stat.value}</div>
-                  <div className="text-[11px] font-semibold text-[#64748B] dark:text-[#9FB0C8]">
+                  <div className="text-[11px] font-semibold text-[var(--light-muted)] dark:text-[var(--dark-muted)]">
                     {stat.label}
                   </div>
                 </div>
@@ -271,17 +271,17 @@ export const OmrPracticeSheet: React.FC<OmrPracticeSheetProps> = (props) => {
         )}
 
         {/* Authentic Multi-Column OMR Paper Grid */}
-        <div className="mt-5 rounded-2xl border border-[#E2E8F0] bg-[#FFFDF7] p-4 shadow-xs sm:p-6 dark:border-[#24385C] dark:bg-[#0B1730]">
-          <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-dashed border-[#CBD5E1] pb-3 text-xs dark:border-[#24385C]">
-            <div className="font-semibold text-[#102544] dark:text-white">
+        <div className="mt-5 rounded-2xl border border-[var(--light-line)] bg-[#FFFDF7] p-4 shadow-xs sm:p-6 dark:border-[var(--dark-line)] dark:bg-[var(--dark-bg)]">
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-dashed border-[var(--hero-muted)] pb-3 text-xs dark:border-[var(--dark-line)]">
+            <div className="font-semibold text-[var(--navy)] dark:text-white">
               Candidate: <span className="font-bold">{props.candidateName}</span> · Marking: +1 /{' '}
               <span className="font-mono-num">
                 {props.negativeMarking > 0 ? `-${props.negativeMarking}` : '0'}
               </span>
             </div>
-            <div className="flex flex-wrap items-center gap-4 font-mono-num text-[#64748B] dark:text-[#9FB0C8]">
+            <div className="flex flex-wrap items-center gap-4 font-mono-num text-[var(--light-muted)] dark:text-[var(--dark-muted)]">
               <span>
-                Filled: <strong className="text-[#102544] dark:text-[#FACC15]">{filledCount}</strong> / {total}
+                Filled: <strong className="text-[var(--navy)] dark:text-[var(--yellow)]">{filledCount}</strong> / {total}
               </span>
               {!blankSubmitted && (
                 <button
@@ -303,9 +303,9 @@ export const OmrPracticeSheet: React.FC<OmrPracticeSheetProps> = (props) => {
               return (
                 <div
                   key={firstNum}
-                  className="rounded-xl border border-[#CBD5E1] bg-white p-3 dark:border-[#24385C] dark:bg-[#122443]"
+                  className="rounded-xl border border-[var(--hero-muted)] bg-white p-3 dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)]"
                 >
-                  <div className="mb-2 flex items-center justify-between border-b border-[#E2E8F0] pb-1.5 text-[11px] font-bold text-[#64748B] dark:border-[#24385C] dark:text-[#9FB0C8]">
+                  <div className="mb-2 flex items-center justify-between border-b border-[var(--light-line)] pb-1.5 text-[11px] font-bold text-[var(--light-muted)] dark:border-[var(--dark-line)] dark:text-[var(--dark-muted)]">
                     <span>
                       Q {String(firstNum).padStart(2, '0')} – {String(lastNum).padStart(2, '0')}
                     </span>
@@ -318,9 +318,9 @@ export const OmrPracticeSheet: React.FC<OmrPracticeSheetProps> = (props) => {
                       return (
                         <div
                           key={qIdx}
-                          className="flex items-center justify-between gap-2 rounded-lg px-1.5 py-1 hover:bg-[#F8FAFC] dark:hover:bg-[#0B1730]"
+                          className="flex items-center justify-between gap-2 rounded-lg px-1.5 py-1 hover:bg-[#F8FAFC] dark:hover:bg-[var(--dark-bg)]"
                         >
-                          <span className="w-7 font-mono-num text-xs font-bold text-[#102544] dark:text-[#CBD5E1]">
+                          <span className="w-7 font-mono-num text-xs font-bold text-[var(--navy)] dark:text-[var(--hero-muted)]">
                             {String(qIdx + 1).padStart(2, '0')}
                           </span>
                           <div className="flex items-center gap-2">
@@ -328,7 +328,7 @@ export const OmrPracticeSheet: React.FC<OmrPracticeSheetProps> = (props) => {
                               const isChosen = chosen === oIdx;
                               const isKey = blankSubmitted && keyAns === oIdx;
                               let cls =
-                                'border-[#94A3B8] bg-white text-[#475569] hover:border-[#102544] dark:border-[#334155] dark:bg-[#0B1730] dark:text-[#9FB0C8]';
+                                'border-[#94A3B8] bg-white text-[#475569] hover:border-[var(--navy)] dark:border-[#334155] dark:bg-[var(--dark-bg)] dark:text-[var(--dark-muted)]';
                               if (blankSubmitted && keyAns !== undefined) {
                                 if (isKey && isChosen) {
                                   cls = 'border-[#16A36A] bg-[#16A36A] text-white';
@@ -339,7 +339,7 @@ export const OmrPracticeSheet: React.FC<OmrPracticeSheetProps> = (props) => {
                                 }
                               } else if (isChosen) {
                                 cls =
-                                  'border-[#102544] bg-[#102544] text-[#FACC15] shadow-xs dark:border-[#FACC15] dark:bg-[#FACC15] dark:text-[#102544]';
+                                  'border-[var(--navy)] bg-[var(--navy)] text-[var(--yellow)] shadow-xs dark:border-[var(--yellow)] dark:bg-[var(--yellow)] dark:text-[var(--accent-ink)]';
                               }
                               return (
                                 <button
@@ -357,7 +357,7 @@ export const OmrPracticeSheet: React.FC<OmrPracticeSheetProps> = (props) => {
                           </div>
 
                           {blankSubmitted ? (
-                            <div className="flex items-center gap-1 border-l border-[#E2E8F0] pl-2 dark:border-[#24385C]">
+                            <div className="flex items-center gap-1 border-l border-[var(--light-line)] pl-2 dark:border-[var(--dark-line)]">
                               {letters.map((ltr, oIdx) => {
                                 const activeKey = keyAns === oIdx;
                                 return (
@@ -378,7 +378,7 @@ export const OmrPracticeSheet: React.FC<OmrPracticeSheetProps> = (props) => {
                                     className={`grid h-6 w-6 place-items-center rounded font-mono-num text-[10px] font-bold ${
                                       activeKey
                                         ? 'bg-[#16A36A] text-white'
-                                        : 'bg-[#EDF2FA] text-[#64748B] hover:bg-[#E2E8F0] dark:bg-[#0B1730] dark:text-[#9FB0C8]'
+                                        : 'bg-[var(--light-soft)] text-[var(--light-muted)] hover:bg-[var(--light-line)] dark:bg-[var(--dark-bg)] dark:text-[var(--dark-muted)]'
                                     }`}
                                   >
                                     {ltr}
@@ -449,18 +449,18 @@ export const OmrPracticeSheet: React.FC<OmrPracticeSheetProps> = (props) => {
   return (
     <div className="mx-auto max-w-[1280px] px-3 py-4 pb-24 sm:px-6 sm:py-6 lg:px-8 lg:pb-8">
       {/* Top OMR Exam Header */}
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border border-[#1B3A6B] bg-[#102544] px-4 py-3 text-white shadow-sm sm:px-5">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border border-[var(--navy-soft)] bg-[var(--navy)] px-4 py-3 text-white shadow-sm sm:px-5">
         <div className="min-w-0 flex-1">
-          <div className="truncate text-[11px] font-bold text-[#FACC15] sm:text-xs">
+          <div className="truncate text-[11px] font-bold text-[var(--yellow)] sm:text-xs">
             OMR Sheet Mode · {subtitle} · Filled {filledCount} / {questions.length}
           </div>
           <div className="truncate font-display text-sm font-bold sm:text-lg">{title}</div>
         </div>
 
         <div className="flex shrink-0 flex-wrap items-center gap-2">
-          <div className="flex items-center gap-1.5 rounded-xl border border-[#24385C] bg-[#0B1730] px-3 py-2 font-mono-num text-xs sm:text-sm">
-            <Clock className="h-4 w-4 text-[#FACC15]" />
-            <strong className={secondsLeft <= 60 ? 'text-[#E5484D]' : 'text-[#FACC15]'}>
+          <div className="flex items-center gap-1.5 rounded-xl border border-[var(--dark-line)] bg-[var(--dark-bg)] px-3 py-2 font-mono-num text-xs sm:text-sm">
+            <Clock className="h-4 w-4 text-[var(--yellow)]" />
+            <strong className={secondsLeft <= 60 ? 'text-[#E5484D]' : 'text-[var(--yellow)]'}>
               {formatClock(secondsLeft)}
             </strong>
           </div>
@@ -472,8 +472,8 @@ export const OmrPracticeSheet: React.FC<OmrPracticeSheetProps> = (props) => {
             title="Lock filled bubbles like ballpoint pen OMR"
             className={`inline-flex h-10 items-center gap-1.5 rounded-xl border px-3 text-xs font-bold transition-colors ${
               penLocked
-                ? 'border-[#FACC15] bg-[#FACC15] text-[#102544]'
-                : 'border-[#24385C] bg-[#16294B] text-white hover:bg-[#1B3A6B]'
+                ? 'border-[var(--yellow)] bg-[var(--yellow)] text-[var(--accent-ink)]'
+                : 'border-[var(--dark-line)] bg-[var(--dark-soft)] text-white hover:bg-[var(--navy-soft)]'
             }`}
           >
             {penLocked ? <Lock className="h-3.5 w-3.5" /> : <LockOpen className="h-3.5 w-3.5" />}
@@ -485,7 +485,7 @@ export const OmrPracticeSheet: React.FC<OmrPracticeSheetProps> = (props) => {
               type="button"
               disabled={pdfBusy}
               onClick={onDownloadPdf}
-              className="hidden h-10 items-center gap-1.5 rounded-xl border border-[#24385C] bg-[#16294B] px-3 text-xs font-bold text-white hover:bg-[#1B3A6B] disabled:opacity-50 md:inline-flex"
+              className="hidden h-10 items-center gap-1.5 rounded-xl border border-[var(--dark-line)] bg-[var(--dark-soft)] px-3 text-xs font-bold text-white hover:bg-[var(--navy-soft)] disabled:opacity-50 md:inline-flex"
             >
               <Download className="h-3.5 w-3.5" />
               <span>{pdfBusy ? 'PDF…' : 'Question PDF'}</span>
@@ -503,14 +503,14 @@ export const OmrPracticeSheet: React.FC<OmrPracticeSheetProps> = (props) => {
       </div>
 
       {/* Mobile View Switcher (Paper vs OMR Sheet) */}
-      <div className="mb-4 grid grid-cols-2 gap-1.5 rounded-xl border border-[#E2E8F0] bg-white p-1 lg:hidden dark:border-[#24385C] dark:bg-[#122443]">
+      <div className="mb-4 grid grid-cols-2 gap-1.5 rounded-xl border border-[var(--light-line)] bg-white p-1 lg:hidden dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)]">
         <button
           type="button"
           onClick={() => setMobileTab('paper')}
           className={`inline-flex h-10 items-center justify-center gap-1.5 rounded-lg text-xs font-bold transition-colors ${
             mobileTab === 'paper'
-              ? 'bg-[#102544] text-white dark:bg-[#FACC15] dark:text-[#102544]'
-              : 'text-[#64748B] dark:text-[#9FB0C8]'
+              ? 'bg-[var(--navy)] text-white dark:bg-[var(--yellow)] dark:text-[var(--accent-ink)]'
+              : 'text-[var(--light-muted)] dark:text-[var(--dark-muted)]'
           }`}
         >
           <FileText className="h-3.5 w-3.5" />
@@ -521,8 +521,8 @@ export const OmrPracticeSheet: React.FC<OmrPracticeSheetProps> = (props) => {
           onClick={() => setMobileTab('omr')}
           className={`inline-flex h-10 items-center justify-center gap-1.5 rounded-lg text-xs font-bold transition-colors ${
             mobileTab === 'omr'
-              ? 'bg-[#102544] text-white dark:bg-[#FACC15] dark:text-[#102544]'
-              : 'text-[#64748B] dark:text-[#9FB0C8]'
+              ? 'bg-[var(--navy)] text-white dark:bg-[var(--yellow)] dark:text-[var(--accent-ink)]'
+              : 'text-[var(--light-muted)] dark:text-[var(--dark-muted)]'
           }`}
         >
           <CheckCircle2 className="h-3.5 w-3.5" />
@@ -545,11 +545,11 @@ export const OmrPracticeSheet: React.FC<OmrPracticeSheetProps> = (props) => {
               <div
                 key={`${q.id}-${qIdx}`}
                 id={`omr-q-${qIdx}`}
-                className="rounded-2xl border border-[#E2E8F0] bg-white p-4 shadow-xs sm:p-5 dark:border-[#24385C] dark:bg-[#122443]"
+                className="rounded-2xl border border-[var(--light-line)] bg-white p-4 shadow-xs sm:p-5 dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)]"
               >
-                <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-semibold text-[#64748B] dark:text-[#9FB0C8]">
+                <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-semibold text-[var(--light-muted)] dark:text-[var(--dark-muted)]">
                   <span>
-                    Question <strong className="font-mono-num text-[#102544] dark:text-[#FACC15]">{qIdx + 1}</strong> · {q.subjectName}
+                    Question <strong className="font-mono-num text-[var(--navy)] dark:text-[var(--yellow)]">{qIdx + 1}</strong> · {q.subjectName}
                   </span>
                   <div className="flex items-center gap-2.5">
                     {onToggleBookmark && (
@@ -559,8 +559,8 @@ export const OmrPracticeSheet: React.FC<OmrPracticeSheetProps> = (props) => {
                         aria-label={bookmarkedIds?.includes(q.id) ? 'Remove bookmark' : 'Bookmark question'}
                         className={`inline-flex items-center gap-1 rounded-lg px-2 py-0.5 text-[11px] font-bold transition-colors ${
                           bookmarkedIds?.includes(q.id)
-                            ? 'bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-[#FACC15]'
-                            : 'bg-[#F4F7FC] text-[#64748B] hover:text-[#102544] dark:bg-[#0B1730] dark:text-[#9FB0C8] dark:hover:text-white'
+                            ? 'bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-[var(--yellow)]'
+                            : 'bg-[var(--light-bg)] text-[var(--light-muted)] hover:text-[var(--navy)] dark:bg-[var(--dark-bg)] dark:text-[var(--dark-muted)] dark:hover:text-white'
                         }`}
                       >
                         <Star
@@ -574,7 +574,7 @@ export const OmrPracticeSheet: React.FC<OmrPracticeSheetProps> = (props) => {
                     </span>
                   </div>
                 </div>
-                <h2 className="mt-2 text-sm font-bold leading-relaxed text-[#172033] sm:text-base dark:text-white">
+                <h2 className="mt-2 text-sm font-bold leading-relaxed text-[var(--light-text)] sm:text-base dark:text-white">
                   {q.question}
                 </h2>
                 <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
@@ -588,15 +588,15 @@ export const OmrPracticeSheet: React.FC<OmrPracticeSheetProps> = (props) => {
                         onClick={() => handleInkBubble(qIdx, oIdx)}
                         className={`flex items-start gap-2.5 rounded-xl border px-3 py-2 text-left text-xs transition-colors sm:text-sm ${
                           selected
-                            ? 'border-[#102544] bg-[#EDF2FA] font-semibold text-[#102544] dark:border-[#FACC15] dark:bg-[#16294B] dark:text-white'
-                            : 'border-[#E2E8F0] bg-[#F8FAFC] text-[#172033] hover:border-[#102544]/40 dark:border-[#24385C] dark:bg-[#0B1730] dark:text-[#CBD5E1]'
+                            ? 'border-[var(--navy)] bg-[var(--light-soft)] font-semibold text-[var(--navy)] dark:border-[var(--yellow)] dark:bg-[var(--dark-soft)] dark:text-white'
+                            : 'border-[var(--light-line)] bg-[#F8FAFC] text-[var(--light-text)] hover:border-[var(--navy)]/40 dark:border-[var(--dark-line)] dark:bg-[var(--dark-bg)] dark:text-[var(--hero-muted)]'
                         }`}
                       >
                         <span
                           className={`mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full font-mono-num text-[11px] font-bold ${
                             selected
-                              ? 'bg-[#102544] text-[#FACC15] dark:bg-[#FACC15] dark:text-[#102544]'
-                              : 'bg-white text-[#102544] dark:bg-[#122443] dark:text-[#CBD5E1]'
+                              ? 'bg-[var(--navy)] text-[var(--yellow)] dark:bg-[var(--yellow)] dark:text-[var(--accent-ink)]'
+                              : 'bg-white text-[var(--navy)] dark:bg-[var(--dark-surface)] dark:text-[var(--hero-muted)]'
                           }`}
                         >
                           {OPTION_LETTERS[oIdx]}
@@ -613,20 +613,20 @@ export const OmrPracticeSheet: React.FC<OmrPracticeSheetProps> = (props) => {
 
         {/* Right: Sticky Authentic OMR Bubble Sheet */}
         <aside
-          className={`rounded-2xl border border-[#CBD5E1] bg-[#FFFDF7] p-4 shadow-sm lg:sticky lg:top-20 lg:col-span-5 sm:p-5 dark:border-[#24385C] dark:bg-[#0B1730] ${
+          className={`rounded-2xl border border-[var(--hero-muted)] bg-[#FFFDF7] p-4 shadow-sm lg:sticky lg:top-20 lg:col-span-5 sm:p-5 dark:border-[var(--dark-line)] dark:bg-[var(--dark-bg)] ${
             mobileTab === 'omr' ? 'block' : 'hidden lg:block'
           }`}
         >
-          <div className="border-b border-dashed border-[#CBD5E1] pb-3 dark:border-[#24385C]">
+          <div className="border-b border-dashed border-[var(--hero-muted)] pb-3 dark:border-[var(--dark-line)]">
             <div className="flex items-center justify-between gap-2">
-              <h3 className="font-display text-base font-extrabold text-[#102544] dark:text-white">
+              <h3 className="font-display text-base font-extrabold text-[var(--navy)] dark:text-white">
                 OMR Answer Sheet
               </h3>
-              <span className="font-mono-num text-xs font-bold text-[#102544] dark:text-[#FACC15]">
+              <span className="font-mono-num text-xs font-bold text-[var(--navy)] dark:text-[var(--yellow)]">
                 {filledCount} / {questions.length} filled
               </span>
             </div>
-            <p className="mt-1 text-xs text-[#64748B] dark:text-[#9FB0C8]">
+            <p className="mt-1 text-xs text-[var(--light-muted)] dark:text-[var(--dark-muted)]">
               Candidate: {candidateName} · Marking: +1 /{' '}
               <span className="font-mono-num">
                 {negativeMarking > 0 ? `-${negativeMarking}` : '0'}
@@ -643,14 +643,14 @@ export const OmrPracticeSheet: React.FC<OmrPracticeSheetProps> = (props) => {
                   key={`${q.id}-omr-${qIdx}`}
                   className={`flex items-center justify-between gap-2 rounded-xl border px-2.5 py-1.5 transition-colors ${
                     chosen !== undefined
-                      ? 'border-[#102544]/20 bg-white dark:border-[#FACC15]/25 dark:bg-[#122443]'
-                      : 'border-transparent bg-white/70 dark:bg-[#122443]/60'
+                      ? 'border-[var(--navy)]/20 bg-white dark:border-[var(--yellow)]/25 dark:bg-[var(--dark-surface)]'
+                      : 'border-transparent bg-white/70 dark:bg-[var(--dark-surface)]/60'
                   }`}
                 >
                   <a
                     href={`#omr-q-${qIdx}`}
                     onClick={() => setMobileTab('paper')}
-                    className="w-9 font-mono-num text-xs font-extrabold text-[#102544] hover:underline dark:text-[#CBD5E1]"
+                    className="w-9 font-mono-num text-xs font-extrabold text-[var(--navy)] hover:underline dark:text-[var(--hero-muted)]"
                     title={`Jump to Question ${qIdx + 1}`}
                   >
                     Q{String(qIdx + 1).padStart(2, '0')}
@@ -668,8 +668,8 @@ export const OmrPracticeSheet: React.FC<OmrPracticeSheetProps> = (props) => {
                           aria-label={`OMR Q${qIdx + 1} option ${ltr}`}
                           className={`grid h-9 w-9 place-items-center rounded-full border-2 font-mono-num text-xs font-extrabold transition-transform active:scale-95 sm:h-8 sm:w-8 ${
                             isChosen
-                              ? 'border-[#102544] bg-[#102544] text-[#FACC15] shadow-xs dark:border-[#FACC15] dark:bg-[#FACC15] dark:text-[#102544]'
-                              : 'border-[#94A3B8] bg-white text-[#475569] hover:border-[#102544] dark:border-[#334155] dark:bg-[#0B1730] dark:text-[#9FB0C8]'
+                              ? 'border-[var(--navy)] bg-[var(--navy)] text-[var(--yellow)] shadow-xs dark:border-[var(--yellow)] dark:bg-[var(--yellow)] dark:text-[var(--accent-ink)]'
+                              : 'border-[#94A3B8] bg-white text-[#475569] hover:border-[var(--navy)] dark:border-[#334155] dark:bg-[var(--dark-bg)] dark:text-[var(--dark-muted)]'
                           }`}
                         >
                           {ltr}
@@ -692,11 +692,11 @@ export const OmrPracticeSheet: React.FC<OmrPracticeSheetProps> = (props) => {
             })}
           </div>
 
-          <div className="mt-4 border-t border-[#E2E8F0] pt-3 dark:border-[#24385C]">
+          <div className="mt-4 border-t border-[var(--light-line)] pt-3 dark:border-[var(--dark-line)]">
             <button
               type="button"
               onClick={onRequestSubmit}
-              className="h-11 w-full rounded-xl bg-[#102544] text-sm font-bold text-white transition-colors hover:bg-[#1B3A6B] dark:bg-[#FACC15] dark:text-[#102544] dark:hover:bg-[#EAB308]"
+              className="h-11 w-full rounded-xl bg-[var(--navy)] text-sm font-bold text-white transition-colors hover:bg-[var(--navy-soft)] dark:bg-[var(--yellow)] dark:text-[var(--accent-ink)] dark:hover:bg-[var(--yellow-hover)]"
             >
               Submit OMR Answer Sheet
             </button>

@@ -406,6 +406,7 @@ export const bn: TranslationSchema = {
       typing: 'টাইপিং অনুচ্ছেদ',
       banners: 'ব্যানার ম্যানেজার',
       hb: 'হোমপেজ বিল্ডার',
+      theme: 'থিম ও কালার',
       notify: 'নোটিফিকেশন',
       reports: 'রিপোর্ট',
       sitesettings: 'ওয়েবসাইট সেটিংস',
