@@ -1,4 +1,4 @@
-import React, { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
+import React, { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   ArrowRight,
@@ -34,6 +34,7 @@ import { DemoLabel, EmptyState } from '../components/CommonUI';
 import { MegaMockBanner } from '../components/MegaMockBanner';
 import { YouTubeThumbnail } from '../components/YouTubeMedia';
 import { EXAM_CATEGORIES, LEADERBOARD_DATA, type VideoItem } from '../data/demoData';
+import { useWheelScrollRef } from '../utils/useHorizontalWheelScroll';
 
 const VideoPlayerModal = lazy(() =>
   import('../components/YouTubeMedia').then((m) => ({ default: m.VideoPlayerModal }))
@@ -103,9 +104,14 @@ export const HomePage: React.FC = () => {
   const [gkSelected, setGkSelected] = useState<number | null>(null);
   const [activeReelVideo, setActiveReelVideo] = useState<VideoItem | null>(null);
 
-  const trendingScrollRef = useRef<HTMLDivElement | null>(null);
-  const reelsScrollRef = useRef<HTMLDivElement | null>(null);
-  const notesScrollRef = useRef<HTMLDivElement | null>(null);
+  const examFilterWheel = useWheelScrollRef<HTMLDivElement>();
+  const trendingScroll = useWheelScrollRef<HTMLDivElement>();
+  const reelsScroll = useWheelScrollRef<HTMLDivElement>();
+  const notesScroll = useWheelScrollRef<HTMLDivElement>();
+  const heroSlideRef = useRef(heroSlide);
+  heroSlideRef.current = heroSlide;
+  const heroWheelCooldownRef = useRef(0);
+  const heroWheelCleanupRef = useRef<(() => void) | null>(null);
 
   useEffect(() => {
     const id = window.setInterval(() => {
@@ -267,6 +273,65 @@ export const HomePage: React.FC = () => {
 
   const activeHero = heroSlides[heroSlide] || heroSlides[0];
 
+  const heroSlideCount = heroSlides.length;
+  const heroSectionWheelRef = useCallback(
+    (node: HTMLElement | null) => {
+      if (heroWheelCleanupRef.current) {
+        heroWheelCleanupRef.current();
+        heroWheelCleanupRef.current = null;
+      }
+      if (!node) return;
+
+      const handleHeroWheel = (e: WheelEvent) => {
+        if (e.ctrlKey || e.metaKey) return;
+
+        const absX = Math.abs(e.deltaX);
+        const absY = Math.abs(e.deltaY);
+        const isHorizontal = absX > absY;
+        const rawDelta = isHorizontal ? e.deltaX : e.deltaY;
+        if (Math.abs(rawDelta) < 4) return;
+
+        // If user has scrolled well past the hero and is scrolling back up, scroll the page first
+        if (!isHorizontal && node.getBoundingClientRect().top < -80) return;
+
+        const dir = rawDelta > 0 ? 1 : -1;
+        const current = heroSlideRef.current;
+        const lastIndex = heroSlideCount - 1;
+        const now = Date.now();
+
+        if (now < heroWheelCooldownRef.current) {
+          e.preventDefault();
+          return;
+        }
+
+        if (dir > 0 && current < lastIndex) {
+          e.preventDefault();
+          heroWheelCooldownRef.current = now + 380;
+          setHeroSlide(current + 1);
+        } else if (dir < 0 && current > 0) {
+          e.preventDefault();
+          heroWheelCooldownRef.current = now + 380;
+          setHeroSlide(current - 1);
+        }
+      };
+
+      node.addEventListener('wheel', handleHeroWheel, { passive: false });
+      heroWheelCleanupRef.current = () => {
+        node.removeEventListener('wheel', handleHeroWheel);
+      };
+    },
+    [heroSlideCount]
+  );
+
+  useEffect(() => {
+    return () => {
+      if (heroWheelCleanupRef.current) {
+        heroWheelCleanupRef.current();
+        heroWheelCleanupRef.current = null;
+      }
+    };
+  }, []);
+
   const dailyQuizQuestionCount = dailyQuizTest
     ? dailyQuizTest.questionCount ??
       dailyQuizTest.questionLimit ??
@@ -277,7 +342,10 @@ export const HomePage: React.FC = () => {
     <div className="pb-14">
       {/* Section 1: Multi-Color Hero Carousel + Interactive Exam Card */}
       {isSectionVisible('hero') && (
-        <section className={`border-b transition-colors duration-500 ${activeHero.sectionBg}`}>
+        <section
+          ref={heroSectionWheelRef}
+          className={`border-b transition-colors duration-500 ${activeHero.sectionBg}`}
+        >
           <div className="relative mx-auto max-w-[1280px] px-4 py-7 sm:px-6 sm:py-10 lg:px-8 lg:py-12">
             {/* Carousel Arrows (XL Edge) */}
             <button
@@ -572,7 +640,10 @@ export const HomePage: React.FC = () => {
           </div>
 
           <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
-            <div className="no-scrollbar flex max-w-full flex-nowrap items-center gap-1 overflow-x-auto rounded-xl border border-[var(--light-line)] bg-[var(--light-surface)] p-1 sm:inline-flex sm:flex-wrap dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)]">
+            <div
+              ref={examFilterWheel.setRef}
+              className="no-scrollbar flex max-w-full flex-nowrap items-center gap-1 overflow-x-auto rounded-xl border border-[var(--light-line)] bg-[var(--light-surface)] p-1 sm:inline-flex sm:flex-wrap dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)]"
+            >
               {filterChips.map((chip) => (
                 <button
                   key={chip.id}
@@ -795,7 +866,7 @@ export const HomePage: React.FC = () => {
             <div className="flex items-center gap-2">
               <button
                 type="button"
-                onClick={() => scrollTrack(trendingScrollRef, -1)}
+                onClick={() => scrollTrack(trendingScroll.ref, -1)}
                 aria-label="Scroll tests left"
                 className="hidden h-9 w-9 items-center justify-center rounded-full border border-[var(--light-line)] bg-[var(--light-surface)] text-[var(--navy)] hover:bg-[var(--light-soft)] sm:inline-flex dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)] dark:text-[var(--yellow)]"
               >
@@ -803,7 +874,7 @@ export const HomePage: React.FC = () => {
               </button>
               <button
                 type="button"
-                onClick={() => scrollTrack(trendingScrollRef, 1)}
+                onClick={() => scrollTrack(trendingScroll.ref, 1)}
                 aria-label="Scroll tests right"
                 className="hidden h-9 w-9 items-center justify-center rounded-full border border-[var(--light-line)] bg-[var(--light-surface)] text-[var(--navy)] hover:bg-[var(--light-soft)] sm:inline-flex dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)] dark:text-[var(--yellow)]"
               >
@@ -820,8 +891,8 @@ export const HomePage: React.FC = () => {
           </div>
 
           <div
-            ref={trendingScrollRef}
-            className="no-scrollbar mt-5 flex gap-4 overflow-x-auto pb-2 snap-x snap-mandatory"
+            ref={trendingScroll.setRef}
+            className="no-scrollbar mt-5 flex gap-4 overflow-x-auto pb-2"
           >
             {prioritizedTests.map((test) => {
               const count =
@@ -882,91 +953,113 @@ export const HomePage: React.FC = () => {
         </section>
       )}
 
-      {/* Section 6: Watch & Learn — Vertical Video Reels Carousel ("Watch and Buy" Rhythm) */}
+      {/* Section 6: Watch & Learn — Full 16:9 Thumbnail Video Carousel */}
       <section className="mx-auto max-w-[1280px] px-4 pt-12 sm:px-6 lg:px-8">
-        <div className="text-center">
-          <div className="text-xs font-semibold tracking-wide text-[var(--navy)] dark:text-[var(--yellow)]">
-            দেখুন ও শিখুন · Watch &amp; Learn
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <div className="text-xs font-semibold tracking-wide text-[var(--navy)] dark:text-[var(--yellow)]">
+              দেখুন ও শিখুন · Watch &amp; Learn
+            </div>
+            <h2 className="mt-0.5 font-editorial text-2xl font-bold text-[var(--light-text)] sm:text-3xl dark:text-white">
+              Quick Concept Reels &amp; Video Classes
+            </h2>
+            <p className="mt-1 text-sm text-[var(--light-muted)] dark:text-[var(--dark-muted)]">
+              Tap any video to watch bite-sized GK tricks, reasoning shortcuts &amp; class explanations
+            </p>
           </div>
-          <h2 className="mt-1 font-editorial text-2xl font-bold text-[var(--light-text)] sm:text-3xl dark:text-white">
-            Quick Concept Reels &amp; Video Classes
-          </h2>
-          <p className="mt-1 text-sm text-[var(--light-muted)] dark:text-[var(--dark-muted)]">
-            Tap any reel to watch bite-sized GK tricks, reasoning shortcuts &amp; class explanations
-          </p>
+
+          {reelVideos.length > 0 && (
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => scrollTrack(reelsScroll.ref, -1)}
+                aria-label="Scroll videos left"
+                className="hidden h-9 w-9 items-center justify-center rounded-full border border-[var(--light-line)] bg-[var(--light-surface)] text-[var(--navy)] hover:bg-[var(--light-soft)] sm:inline-flex dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)] dark:text-[var(--yellow)]"
+              >
+                <ChevronLeft className="h-4 w-4" />
+              </button>
+              <button
+                type="button"
+                onClick={() => scrollTrack(reelsScroll.ref, 1)}
+                aria-label="Scroll videos right"
+                className="hidden h-9 w-9 items-center justify-center rounded-full border border-[var(--light-line)] bg-[var(--light-surface)] text-[var(--navy)] hover:bg-[var(--light-soft)] sm:inline-flex dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)] dark:text-[var(--yellow)]"
+              >
+                <ChevronRight className="h-4 w-4" />
+              </button>
+              <Link
+                to="/videos"
+                className="inline-flex h-9 items-center gap-1 whitespace-nowrap rounded-lg border border-[var(--light-line)] bg-[var(--light-surface)] px-3.5 text-xs font-bold text-[var(--navy)] hover:bg-[var(--light-soft)] dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)] dark:text-[var(--yellow)]"
+              >
+                <span>Open Full Video Library</span>
+                <ArrowRight className="h-3.5 w-3.5" />
+              </Link>
+            </div>
+          )}
         </div>
 
         {reelVideos.length > 0 ? (
-          <div className="relative mt-6">
-            <button
-              type="button"
-              onClick={() => scrollTrack(reelsScrollRef, -1)}
-              aria-label="Previous videos"
-              className="absolute -left-2 top-1/2 z-10 hidden h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border border-[var(--light-line)] bg-[var(--light-surface)] text-[var(--navy)] shadow-md hover:bg-[var(--navy)] hover:text-white md:inline-flex dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)] dark:text-[var(--yellow)]"
-            >
-              <ChevronLeft className="h-5 w-5" />
-            </button>
-            <button
-              type="button"
-              onClick={() => scrollTrack(reelsScrollRef, 1)}
-              aria-label="Next videos"
-              className="absolute -right-2 top-1/2 z-10 hidden h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border border-[var(--light-line)] bg-[var(--light-surface)] text-[var(--navy)] shadow-md hover:bg-[var(--navy)] hover:text-white md:inline-flex dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)] dark:text-[var(--yellow)]"
-            >
-              <ChevronRight className="h-5 w-5" />
-            </button>
-
-            <div
-              ref={reelsScrollRef}
-              className="no-scrollbar flex gap-4 overflow-x-auto pb-2 snap-x snap-mandatory"
-            >
-              {reelVideos.map((vid) => (
-                <button
-                  key={vid.id}
-                  type="button"
-                  onClick={() => {
-                    recordVideoWatch(vid.id);
-                    setActiveReelVideo(vid);
-                  }}
-                  className="group relative aspect-[9/14] w-[205px] shrink-0 snap-start overflow-hidden rounded-2xl border border-[var(--light-line)] bg-[var(--brand-footer)] text-left shadow-sm transition-transform hover:-translate-y-0.5 hover:shadow-lg sm:w-[225px] dark:border-[var(--dark-line)]"
-                >
+          <div
+            ref={reelsScroll.setRef}
+            className="no-scrollbar mt-5 flex gap-4 overflow-x-auto pb-2"
+          >
+            {reelVideos.map((vid) => (
+              <button
+                key={vid.id}
+                type="button"
+                onClick={() => {
+                  recordVideoWatch(vid.id);
+                  setActiveReelVideo(vid);
+                }}
+                className="group flex w-[290px] shrink-0 flex-col overflow-hidden rounded-2xl border border-[var(--light-line)] bg-[var(--light-surface)] text-left shadow-xs transition-all hover:-translate-y-0.5 hover:border-[var(--navy)]/50 hover:shadow-md sm:w-[325px] dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)] dark:hover:border-[var(--yellow)]/60"
+              >
+                <div className="relative aspect-video w-full overflow-hidden bg-[var(--navy)]">
                   <YouTubeThumbnail
                     videoId={vid.youtubeVideoId}
                     customThumbnailUrl={vid.thumbnailUrl}
                     title={vid.title}
-                    isShort
-                    className="transition-transform duration-300 group-hover:scale-105"
+                    className="transition-transform duration-300 group-hover:scale-[1.03]"
                   />
-                  <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#1E040A]/95 via-[#1E040A]/25 to-black/20" />
-
-                  {vid.duration && (
-                    <span className="absolute right-3 top-3 rounded-md bg-black/65 px-2 py-0.5 font-mono-num text-[11px] font-semibold text-white">
-                      {vid.duration}
+                  <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-black/25 opacity-0 transition-opacity group-hover:opacity-100">
+                    <span className="flex h-11 w-11 items-center justify-center rounded-full bg-[var(--yellow)] text-[var(--accent-ink)] shadow-lg">
+                      <Play className="ml-0.5 h-5 w-5 fill-current" />
                     </span>
-                  )}
-
-                  <span className="absolute left-1/2 top-1/2 grid h-12 w-12 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border border-white/40 bg-[var(--navy)]/85 text-[var(--yellow)] shadow-lg transition-transform group-hover:scale-110">
-                    <Play className="ml-0.5 h-5 w-5 fill-current" />
-                  </span>
-
-                  <div className="absolute inset-x-0 bottom-0 p-3.5 text-white">
-                    <div className="text-[11px] font-semibold text-[var(--yellow)]">{vid.category}</div>
-                    <div className="mt-1 line-clamp-2 font-display text-sm font-bold leading-snug">
-                      {vid.title}
-                    </div>
                   </div>
-                </button>
-              ))}
-            </div>
+                </div>
 
-            <div className="mt-4 text-center">
-              <Link
-                to="/videos"
-                className="inline-flex items-center gap-1.5 text-sm font-bold text-[var(--navy)] hover:underline dark:text-[var(--yellow)]"
-              >
-                <span>Open Full Video Library</span>
-                <ArrowRight className="h-4 w-4" />
-              </Link>
-            </div>
+                <div className="flex flex-1 flex-col justify-between p-4">
+                  <div>
+                    <div className="flex flex-wrap items-center gap-1.5 text-xs font-semibold text-[var(--navy)] dark:text-[var(--yellow)]">
+                      <span>{vid.category}</span>
+                      {vid.duration && (
+                        <>
+                          <span aria-hidden="true">·</span>
+                          <span className="font-mono-num text-[var(--light-muted)] dark:text-[var(--dark-muted)]">
+                            {vid.duration}
+                          </span>
+                        </>
+                      )}
+                      {vid.isShort && (
+                        <>
+                          <span aria-hidden="true">·</span>
+                          <span className="text-[var(--light-muted)] dark:text-[var(--dark-muted)]">
+                            Short
+                          </span>
+                        </>
+                      )}
+                    </div>
+                    <h3 className="mt-1.5 line-clamp-2 font-display text-sm font-bold leading-snug text-[var(--light-text)] group-hover:text-[var(--navy)] sm:text-base dark:text-white dark:group-hover:text-[var(--yellow)]">
+                      {vid.title}
+                    </h3>
+                  </div>
+
+                  <div className="mt-3 inline-flex items-center gap-1.5 text-xs font-bold text-[var(--navy)] dark:text-[var(--yellow)]">
+                    <Play className="h-3.5 w-3.5 fill-current" />
+                    <span>Watch Video</span>
+                    <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
+                  </div>
+                </div>
+              </button>
+            ))}
           </div>
         ) : (
           <div className="mt-5 rounded-2xl border border-[var(--light-line)] bg-[var(--light-surface)] p-6 text-center dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)]">
@@ -1045,7 +1138,7 @@ export const HomePage: React.FC = () => {
               <>
                 <button
                   type="button"
-                  onClick={() => scrollTrack(notesScrollRef, -1)}
+                  onClick={() => scrollTrack(notesScroll.ref, -1)}
                   aria-label="Scroll notes left"
                   className="hidden h-9 w-9 items-center justify-center rounded-full border border-[var(--light-line)] bg-[var(--light-surface)] text-[var(--navy)] hover:bg-[var(--light-soft)] sm:inline-flex dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)] dark:text-[var(--yellow)]"
                 >
@@ -1053,7 +1146,7 @@ export const HomePage: React.FC = () => {
                 </button>
                 <button
                   type="button"
-                  onClick={() => scrollTrack(notesScrollRef, 1)}
+                  onClick={() => scrollTrack(notesScroll.ref, 1)}
                   aria-label="Scroll notes right"
                   className="hidden h-9 w-9 items-center justify-center rounded-full border border-[var(--light-line)] bg-[var(--light-surface)] text-[var(--navy)] hover:bg-[var(--light-soft)] sm:inline-flex dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)] dark:text-[var(--yellow)]"
                 >
@@ -1074,8 +1167,8 @@ export const HomePage: React.FC = () => {
         {/* Horizontal Carousel for Study Materials */}
         {featuredMaterials.length > 0 && (
           <div
-            ref={notesScrollRef}
-            className="no-scrollbar mt-5 flex gap-4 overflow-x-auto pb-2 snap-x snap-mandatory"
+            ref={notesScroll.setRef}
+            className="no-scrollbar mt-5 flex gap-4 overflow-x-auto pb-2"
           >
             {featuredMaterials.map((mat) => (
               <div

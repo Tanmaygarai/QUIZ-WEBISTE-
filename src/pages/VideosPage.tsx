@@ -450,7 +450,7 @@ export const VideosPage: React.FC = () => {
                           isShort={video.isShort}
                           className="transition-transform duration-300 group-hover:scale-105"
                         />
-                        <div className="absolute inset-0 flex items-center justify-center bg-black/20 transition-colors group-hover:bg-black/35">
+                        <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-black/25 opacity-0 transition-opacity group-hover:opacity-100">
                           <span className="flex h-12 w-12 items-center justify-center rounded-full bg-[var(--yellow)] text-[var(--accent-ink)] shadow-lg transition-transform group-hover:scale-110">
                             <Play className="ml-0.5 h-5 w-5 fill-current" />
                           </span>

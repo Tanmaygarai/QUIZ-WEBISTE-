@@ -40,6 +40,7 @@ import {
 import { OfflineIndicator, PWAInstallButton } from './PWAInstall';
 import { SeoHead } from './SeoHead';
 import { YouTubePlayBadgeIcon } from './YouTubeMedia';
+import { useWheelScrollRef } from '../utils/useHorizontalWheelScroll';
 
 export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const {
@@ -63,6 +64,7 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
   const [welcomePopupOpen, setWelcomePopupOpen] = useState(false);
 
   const moreDropdownRef = useRef<HTMLDivElement>(null);
+  const examSlideBarWheel = useWheelScrollRef<HTMLDivElement>();
   const location = useLocation();
   const navigate = useNavigate();
 
@@ -475,7 +477,10 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
       {/* Target Exam Slide Bar */}
       {!isAdminRoute && (
         <div className="border-b border-[var(--light-line)] bg-[var(--light-surface)] dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)]">
-          <div className="no-scrollbar mx-auto flex max-w-[1280px] items-center gap-2 overflow-x-auto px-4 py-2 sm:px-6 lg:px-8">
+          <div
+            ref={examSlideBarWheel.setRef}
+            className="no-scrollbar mx-auto flex max-w-[1280px] items-center gap-2 overflow-x-auto px-4 py-2 sm:px-6 lg:px-8"
+          >
             <span className="shrink-0 text-xs font-bold text-[var(--navy)] dark:text-[var(--yellow)]">
               Target Exam:
             </span>
