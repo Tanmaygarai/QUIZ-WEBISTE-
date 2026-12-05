@@ -96,7 +96,9 @@ export const HomePage: React.FC = () => {
   } = useApp();
 
   const [heroSlide, setHeroSlide] = useState(0);
+  const [heroDragX, setHeroDragX] = useState(0);
   const [heroSelected, setHeroSelected] = useState<number | null>(null);
+  const [omrDemoAnswers, setOmrDemoAnswers] = useState<Record<number, number>>({ 0: 1 });
   const [heroSeconds, setHeroSeconds] = useState(3599);
   const [examSearch, setExamSearch] = useState('');
   const [examFilter, setExamFilter] = useState<'All' | 'All India' | 'State & WB' | 'Computer'>('All');
@@ -112,6 +114,9 @@ export const HomePage: React.FC = () => {
   heroSlideRef.current = heroSlide;
   const heroWheelCooldownRef = useRef(0);
   const heroWheelCleanupRef = useRef<(() => void) | null>(null);
+  const heroTouchStartXRef = useRef<number | null>(null);
+  const heroTouchStartYRef = useRef<number | null>(null);
+  const heroTouchAxisRef = useRef<'none' | 'x' | 'y'>('none');
 
   useEffect(() => {
     const id = window.setInterval(() => {
@@ -340,245 +345,476 @@ export const HomePage: React.FC = () => {
 
   return (
     <div className="pb-14">
-      {/* Section 1: Multi-Color Hero Carousel + Interactive Exam Card */}
+      {/* Section 1: Multi-Color Full-Width Horizontal Sliding Hero Carousel */}
       {isSectionVisible('hero') && (
         <section
           ref={heroSectionWheelRef}
-          className={`border-b transition-colors duration-500 ${activeHero.sectionBg}`}
+          onTouchStart={(e) => {
+            heroTouchStartXRef.current = e.touches[0]?.clientX ?? null;
+            heroTouchStartYRef.current = e.touches[0]?.clientY ?? null;
+            heroTouchAxisRef.current = 'none';
+          }}
+          onTouchMove={(e) => {
+            if (heroTouchStartXRef.current === null || heroTouchStartYRef.current === null) return;
+            const curX = e.touches[0]?.clientX ?? heroTouchStartXRef.current;
+            const curY = e.touches[0]?.clientY ?? heroTouchStartYRef.current;
+            const dx = curX - heroTouchStartXRef.current;
+            const dy = curY - heroTouchStartYRef.current;
+
+            if (heroTouchAxisRef.current === 'none') {
+              if (Math.abs(dx) > 8 || Math.abs(dy) > 8) {
+                heroTouchAxisRef.current = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y';
+              }
+            }
+
+            if (heroTouchAxisRef.current === 'x') {
+              setHeroDragX(dx);
+            }
+          }}
+          onTouchEnd={(e) => {
+            const axis = heroTouchAxisRef.current;
+            const startX = heroTouchStartXRef.current;
+            heroTouchStartXRef.current = null;
+            heroTouchStartYRef.current = null;
+            heroTouchAxisRef.current = 'none';
+            setHeroDragX(0);
+
+            if (startX === null || axis !== 'x') return;
+            const endX = e.changedTouches[0]?.clientX ?? startX;
+            const dx = endX - startX;
+            if (Math.abs(dx) > 45) {
+              if (dx < 0) {
+                setHeroSlide((prev) => (prev + 1) % heroSlides.length);
+              } else {
+                setHeroSlide((prev) => (prev - 1 + heroSlides.length) % heroSlides.length);
+              }
+            }
+          }}
+          onTouchCancel={() => {
+            heroTouchStartXRef.current = null;
+            heroTouchStartYRef.current = null;
+            heroTouchAxisRef.current = 'none';
+            setHeroDragX(0);
+          }}
+          className="relative touch-pan-y overflow-hidden border-b border-[var(--light-line)] dark:border-[var(--dark-line)]"
         >
-          <div className="relative mx-auto max-w-[1280px] px-4 py-7 sm:px-6 sm:py-10 lg:px-8 lg:py-12">
-            {/* Carousel Arrows (XL Edge) */}
-            <button
-              type="button"
-              onClick={() => setHeroSlide((prev) => (prev - 1 + heroSlides.length) % heroSlides.length)}
-              aria-label="Previous hero slide"
-              className={`absolute left-2 top-1/2 z-10 hidden h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full border border-white/25 text-white transition-colors hover:bg-[var(--yellow)] hover:text-[var(--accent-ink)] xl:inline-flex ${activeHero.arrowBg}`}
-            >
-              <ChevronLeft className="h-4 w-4" />
-            </button>
-            <button
-              type="button"
-              onClick={() => setHeroSlide((prev) => (prev + 1) % heroSlides.length)}
-              aria-label="Next hero slide"
-              className={`absolute right-2 top-1/2 z-10 hidden h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full border border-white/25 text-white transition-colors hover:bg-[var(--yellow)] hover:text-[var(--accent-ink)] xl:inline-flex ${activeHero.arrowBg}`}
-            >
-              <ChevronRight className="h-4 w-4" />
-            </button>
+          {/* Carousel Arrows (XL Edge) */}
+          <button
+            type="button"
+            onClick={() => setHeroSlide((prev) => (prev - 1 + heroSlides.length) % heroSlides.length)}
+            aria-label="Previous hero slide"
+            className={`absolute left-3 top-1/2 z-20 hidden h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border border-white/30 text-white shadow-md transition-colors hover:bg-[var(--yellow)] hover:text-[var(--accent-ink)] xl:inline-flex ${activeHero.arrowBg}`}
+          >
+            <ChevronLeft className="h-5 w-5" />
+          </button>
+          <button
+            type="button"
+            onClick={() => setHeroSlide((prev) => (prev + 1) % heroSlides.length)}
+            aria-label="Next hero slide"
+            className={`absolute right-3 top-1/2 z-20 hidden h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border border-white/30 text-white shadow-md transition-colors hover:bg-[var(--yellow)] hover:text-[var(--accent-ink)] xl:inline-flex ${activeHero.arrowBg}`}
+          >
+            <ChevronRight className="h-5 w-5" />
+          </button>
 
-            <div className="grid grid-cols-1 items-stretch gap-6 lg:grid-cols-12 lg:gap-8">
-              {/* Left Column: Editorial Headline, Dual CTAs, Search, Metrics */}
-              <div className="flex flex-col justify-between lg:col-span-7">
-                <div>
-                  <div className="inline-flex items-center gap-2 text-xs font-semibold text-[var(--yellow)]">
-                    <Sparkles className="h-3.5 w-3.5 shrink-0" />
-                    <span>{activeHero.kicker}</span>
-                  </div>
+          {/* Full-Width Horizontal Sliding Track */}
+          <div
+            className={`flex w-full ${
+              heroDragX === 0
+                ? 'transition-transform duration-500 ease-out motion-reduce:transition-none'
+                : 'transition-none'
+            }`}
+            style={{ transform: `translate3d(calc(-${heroSlide * 100}% + ${heroDragX}px), 0, 0)` }}
+          >
+            {heroSlides.map((slide, slideIdx) => (
+              <div
+                key={slide.kicker}
+                className={`w-full shrink-0 ${slide.sectionBg}`}
+              >
+                <div className="mx-auto max-w-[1280px] px-4 py-7 sm:px-6 sm:py-10 lg:px-8 lg:py-12">
+                  <div className="grid grid-cols-1 items-stretch gap-6 lg:grid-cols-12 lg:gap-8">
+                    {/* Left Column: Editorial Headline, Dual CTAs, Search, Metrics */}
+                    <div className="flex flex-col justify-between lg:col-span-7">
+                      <div>
+                        <div className="inline-flex items-center gap-2 text-xs font-semibold text-[var(--yellow)]">
+                          <Sparkles className="h-3.5 w-3.5 shrink-0" />
+                          <span>{slide.kicker}</span>
+                        </div>
 
-                  <h1 className="mt-3 font-editorial text-[1.95rem] font-bold leading-[1.15] tracking-tight text-white sm:text-4xl lg:text-[2.85rem] text-balance">
-                    {activeHero.title}
-                  </h1>
-                  <p className="mt-3 max-w-xl text-sm leading-relaxed text-[var(--light-soft)]/90 sm:text-base">
-                    {activeHero.subtitle}
-                  </p>
-
-                  <div className="mt-5 grid grid-cols-2 gap-2.5 sm:mt-6 sm:flex sm:flex-wrap sm:items-center sm:gap-3">
-                    <Link
-                      to={activeHero.primaryTo}
-                      className="inline-flex h-11 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-[var(--yellow)] px-5 text-xs font-bold text-[var(--accent-ink)] shadow-xs transition-transform active:scale-[0.98] hover:bg-[var(--yellow-hover)] sm:px-6 sm:text-sm"
-                    >
-                      <span>{activeHero.primaryLabel}</span>
-                      <ArrowRight className="h-4 w-4 shrink-0" />
-                    </Link>
-                    <Link
-                      to={activeHero.secondaryTo}
-                      className="inline-flex h-11 items-center justify-center whitespace-nowrap rounded-xl border border-[var(--light-soft)]/35 bg-white/10 px-4 text-xs font-semibold text-white transition-transform active:scale-[0.98] hover:bg-white/20 sm:px-5 sm:text-sm"
-                    >
-                      {activeHero.secondaryLabel}
-                    </Link>
-                  </div>
-
-                  {/* Hero Search Bar */}
-                  <form
-                    onSubmit={(e) => {
-                      e.preventDefault();
-                      setExamFilter('All');
-                      setTargetExamId('all');
-                      document.getElementById('exam-categories')?.scrollIntoView({ behavior: 'smooth' });
-                    }}
-                    className={`mt-5 flex max-w-xl overflow-hidden rounded-xl border bg-[var(--light-surface)] shadow-sm sm:mt-6 ${activeHero.searchBorder}`}
-                    role="search"
-                  >
-                    <div className="flex flex-1 items-center gap-2.5 pl-3.5">
-                      <Search className="h-4 w-4 shrink-0 text-[var(--light-muted)]" />
-                      <input
-                        type="search"
-                        value={examSearch}
-                        onChange={(e) => setExamSearch(e.target.value)}
-                        placeholder="Search SSC, Railway, WBP, WBCS..."
-                        aria-label="Search SSC, Railway, WBP, WBCS..."
-                        className="h-12 min-w-0 flex-1 border-0 bg-transparent text-sm text-[var(--light-text)] placeholder:text-[var(--light-muted)] focus:outline-none sm:h-11"
-                      />
-                    </div>
-                    <button
-                      type="submit"
-                      className="inline-flex shrink-0 items-center gap-1.5 bg-[var(--light-soft)] px-4 text-xs font-bold text-[var(--navy)] transition-colors hover:bg-[var(--yellow)] hover:text-[var(--accent-ink)] sm:text-sm"
-                    >
-                      <span>{t.home.searchExamBtn}</span>
-                    </button>
-                  </form>
-                </div>
-
-                {/* Portal Metrics + Carousel Controls */}
-                <div className="mt-7 flex flex-wrap items-end justify-between gap-4 border-t border-white/15 pt-5">
-                  <div className="grid grid-cols-3 gap-6">
-                    <div>
-                      <div className="font-mono-num text-xl font-extrabold text-[var(--yellow)] sm:text-2xl">
-                        {liveVisitorCount}
-                      </div>
-                      <div className={`text-xs ${activeHero.metricLabelColor}`}>Live Learners</div>
-                    </div>
-                    <div>
-                      <div className="font-mono-num text-xl font-extrabold text-white sm:text-2xl">
-                        {totalVisitorCount.toLocaleString()}
-                      </div>
-                      <div className={`text-xs ${activeHero.metricLabelColor}`}>Total Visits</div>
-                    </div>
-                    <div>
-                      <div className="font-mono-num text-xl font-extrabold text-[var(--yellow)] sm:text-2xl">
-                        100%
-                      </div>
-                      <div className={`text-xs ${activeHero.metricLabelColor}`}>Free Access</div>
-                    </div>
-                  </div>
-
-                  <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() => setHeroSlide((prev) => (prev - 1 + heroSlides.length) % heroSlides.length)}
-                      aria-label="Previous slide"
-                      className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-white/25 bg-white/10 text-white transition-colors hover:bg-[var(--yellow)] hover:text-[var(--accent-ink)] xl:hidden"
-                    >
-                      <ChevronLeft className="h-4 w-4" />
-                    </button>
-                    {heroSlides.map((slide, idx) => (
-                      <button
-                        key={slide.kicker}
-                        type="button"
-                        onClick={() => setHeroSlide(idx)}
-                        aria-label={`Show slide ${idx + 1}`}
-                        className={`h-2.5 rounded-full transition-all ${
-                          heroSlide === idx ? 'w-7 bg-[var(--yellow)]' : 'w-2.5 bg-white/35 hover:bg-white/60'
-                        }`}
-                      />
-                    ))}
-                    <button
-                      type="button"
-                      onClick={() => setHeroSlide((prev) => (prev + 1) % heroSlides.length)}
-                      aria-label="Next slide"
-                      className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-white/25 bg-white/10 text-white transition-colors hover:bg-[var(--yellow)] hover:text-[var(--accent-ink)] xl:hidden"
-                    >
-                      <ChevronRight className="h-4 w-4" />
-                    </button>
-                  </div>
-                </div>
-              </div>
-
-              {/* Right Column: Interactive Sample Test Showcase Frame */}
-              <div className="flex flex-col lg:col-span-5">
-                <div className="flex h-full flex-col overflow-hidden rounded-2xl border border-[var(--light-line)]/40 bg-[var(--light-surface)] text-[var(--light-text)] shadow-xl dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)] dark:text-[var(--dark-text)]">
-                  <div className="flex items-center justify-between border-b border-[var(--light-line)] bg-[var(--light-soft)] px-4 py-3 text-xs sm:text-sm dark:border-[var(--dark-line)] dark:bg-[var(--dark-bg)]">
-                    <span className="font-bold text-[var(--navy)] dark:text-[var(--dark-text)]">
-                      {t.home.samplePaperLabel}
-                    </span>
-                    <span className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--navy)] px-2.5 py-1 font-mono-num text-xs font-bold text-[var(--yellow)]">
-                      <Clock className="h-3.5 w-3.5" />
-                      <span>{formatTimer(heroSeconds)}</span>
-                    </span>
-                  </div>
-
-                  <div className="flex flex-1 flex-col justify-between p-5">
-                    <div>
-                      <DemoLabel text={t.home.demoQuestionTag} />
-                      <h2 className="mt-2 font-display text-lg font-bold leading-snug text-[var(--light-text)] dark:text-white">
-                        {t.home.heroQuestion}
-                      </h2>
-
-                      <div className="mt-4 space-y-2">
-                        {t.home.heroOptions.map((opt, idx) => {
-                          const isSel = heroSelected === idx;
-                          const isCorrect = idx === 0;
-                          let style =
-                            'border-[var(--light-line)] bg-white text-[var(--light-text)] hover:border-[var(--navy)] hover:bg-[var(--light-bg)] dark:border-[var(--dark-line)] dark:bg-[var(--dark-bg)] dark:text-[var(--dark-text)] dark:hover:border-[var(--yellow)]';
-                          if (heroSelected !== null) {
-                            if (isCorrect) {
-                              style =
-                                'border-[#16A36A] bg-emerald-50 text-emerald-950 dark:bg-emerald-950/40 dark:text-emerald-200';
-                            } else if (isSel) {
-                              style =
-                                'border-[#E5484D] bg-red-50 text-red-950 dark:bg-red-950/40 dark:text-red-200';
-                            }
-                          }
-
-                          return (
-                            <button
-                              key={opt}
-                              type="button"
-                              onClick={() => setHeroSelected(idx)}
-                              className={`flex min-h-[48px] w-full items-center gap-2.5 rounded-xl border px-3.5 py-2.5 text-left text-sm font-medium transition-all active:scale-[0.99] ${style}`}
-                            >
-                              <span className="grid h-6 w-6 shrink-0 place-items-center rounded-md bg-[var(--light-soft)] font-mono-num text-xs font-bold text-[var(--navy)] dark:bg-[var(--dark-soft)] dark:text-[var(--yellow)]">
-                                {'ABCD'[idx]}
-                              </span>
-                              <span>{opt}</span>
-                            </button>
-                          );
-                        })}
-                      </div>
-
-                      {heroSelected !== null && (
-                        <p
-                          className={`mt-3 text-xs font-semibold ${
-                            heroSelected === 0 ? 'text-[#16A36A]' : 'text-[#E5484D]'
-                          }`}
-                        >
-                          {heroSelected === 0 ? t.home.heroCorrectNote : t.home.heroWrongNote}
+                        {slideIdx === 0 ? (
+                          <h1 className="mt-3 font-editorial text-[1.95rem] font-bold leading-[1.15] tracking-tight text-white sm:text-4xl lg:text-[2.85rem] text-balance">
+                            {slide.title}
+                          </h1>
+                        ) : (
+                          <h2 className="mt-3 font-editorial text-[1.95rem] font-bold leading-[1.15] tracking-tight text-white sm:text-4xl lg:text-[2.85rem] text-balance">
+                            {slide.title}
+                          </h2>
+                        )}
+                        <p className="mt-3 max-w-xl text-sm leading-relaxed text-[var(--light-soft)]/90 sm:text-base">
+                          {slide.subtitle}
                         </p>
+
+                        <div className="mt-5 grid grid-cols-2 gap-2.5 sm:mt-6 sm:flex sm:flex-wrap sm:items-center sm:gap-3">
+                          <Link
+                            to={slide.primaryTo}
+                            className="inline-flex h-11 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-[var(--yellow)] px-5 text-xs font-bold text-[var(--accent-ink)] shadow-xs transition-transform active:scale-[0.98] hover:bg-[var(--yellow-hover)] sm:px-6 sm:text-sm"
+                          >
+                            <span>{slide.primaryLabel}</span>
+                            <ArrowRight className="h-4 w-4 shrink-0" />
+                          </Link>
+                          <Link
+                            to={slide.secondaryTo}
+                            className="inline-flex h-11 items-center justify-center whitespace-nowrap rounded-xl border border-[var(--light-soft)]/35 bg-white/10 px-4 text-xs font-semibold text-white transition-transform active:scale-[0.98] hover:bg-white/20 sm:px-5 sm:text-sm"
+                          >
+                            {slide.secondaryLabel}
+                          </Link>
+                        </div>
+
+                        {/* Hero Search Bar */}
+                        <form
+                          onSubmit={(e) => {
+                            e.preventDefault();
+                            setExamFilter('All');
+                            setTargetExamId('all');
+                            document.getElementById('exam-categories')?.scrollIntoView({ behavior: 'smooth' });
+                          }}
+                          className={`mt-5 flex max-w-xl overflow-hidden rounded-xl border bg-[var(--light-surface)] shadow-sm sm:mt-6 ${slide.searchBorder}`}
+                          role="search"
+                        >
+                          <div className="flex flex-1 items-center gap-2.5 pl-3.5">
+                            <Search className="h-4 w-4 shrink-0 text-[var(--light-muted)]" />
+                            <input
+                              type="search"
+                              value={examSearch}
+                              onChange={(e) => setExamSearch(e.target.value)}
+                              placeholder="Search SSC, Railway, WBP, WBCS..."
+                              aria-label="Search SSC, Railway, WBP, WBCS..."
+                              className="h-12 min-w-0 flex-1 border-0 bg-transparent text-sm text-[var(--light-text)] placeholder:text-[var(--light-muted)] focus:outline-none sm:h-11"
+                            />
+                          </div>
+                          <button
+                            type="submit"
+                            className="inline-flex shrink-0 items-center gap-1.5 bg-[var(--light-soft)] px-4 text-xs font-bold text-[var(--navy)] transition-colors hover:bg-[var(--yellow)] hover:text-[var(--accent-ink)] sm:text-sm"
+                          >
+                            <span>{t.home.searchExamBtn}</span>
+                          </button>
+                        </form>
+                      </div>
+
+                      {/* Portal Metrics + Carousel Controls */}
+                      <div className="mt-7 flex flex-wrap items-end justify-between gap-4 border-t border-white/15 pt-5">
+                        <div className="grid grid-cols-3 gap-6">
+                          <div>
+                            <div className="font-mono-num text-xl font-extrabold text-[var(--yellow)] sm:text-2xl">
+                              {liveVisitorCount}
+                            </div>
+                            <div className={`text-xs ${slide.metricLabelColor}`}>Live Learners</div>
+                          </div>
+                          <div>
+                            <div className="font-mono-num text-xl font-extrabold text-white sm:text-2xl">
+                              {totalVisitorCount.toLocaleString()}
+                            </div>
+                            <div className={`text-xs ${slide.metricLabelColor}`}>Total Visits</div>
+                          </div>
+                          <div>
+                            <div className="font-mono-num text-xl font-extrabold text-[var(--yellow)] sm:text-2xl">
+                              100%
+                            </div>
+                            <div className={`text-xs ${slide.metricLabelColor}`}>Free Access</div>
+                          </div>
+                        </div>
+
+                        <div className="flex items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() => setHeroSlide((prev) => (prev - 1 + heroSlides.length) % heroSlides.length)}
+                            aria-label="Previous slide"
+                            className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-white/25 bg-white/10 text-white transition-colors hover:bg-[var(--yellow)] hover:text-[var(--accent-ink)] xl:hidden"
+                          >
+                            <ChevronLeft className="h-4 w-4" />
+                          </button>
+                          {heroSlides.map((dotSlide, idx) => (
+                            <button
+                              key={dotSlide.kicker}
+                              type="button"
+                              onClick={() => setHeroSlide(idx)}
+                              aria-label={`Show slide ${idx + 1}`}
+                              className={`h-2.5 rounded-full transition-all ${
+                                heroSlide === idx ? 'w-7 bg-[var(--yellow)]' : 'w-2.5 bg-white/35 hover:bg-white/60'
+                              }`}
+                            />
+                          ))}
+                          <button
+                            type="button"
+                            onClick={() => setHeroSlide((prev) => (prev + 1) % heroSlides.length)}
+                            aria-label="Next slide"
+                            className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-white/25 bg-white/10 text-white transition-colors hover:bg-[var(--yellow)] hover:text-[var(--accent-ink)] xl:hidden"
+                          >
+                            <ChevronRight className="h-4 w-4" />
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Right Column: Slide-Specific Interactive Showcase Card */}
+                    <div className="flex flex-col lg:col-span-5">
+                      {slideIdx === 0 && (
+                        <div className="flex h-full flex-col overflow-hidden rounded-2xl border border-[var(--light-line)]/40 bg-[var(--light-surface)] text-[var(--light-text)] shadow-xl dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)] dark:text-[var(--dark-text)]">
+                          <div className="flex items-center justify-between border-b border-[var(--light-line)] bg-[var(--light-soft)] px-4 py-3 text-xs sm:text-sm dark:border-[var(--dark-line)] dark:bg-[var(--dark-bg)]">
+                            <span className="font-bold text-[var(--navy)] dark:text-[var(--dark-text)]">
+                              {t.home.samplePaperLabel}
+                            </span>
+                            <span className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--navy)] px-2.5 py-1 font-mono-num text-xs font-bold text-[var(--yellow)]">
+                              <Clock className="h-3.5 w-3.5" />
+                              <span>{formatTimer(heroSeconds)}</span>
+                            </span>
+                          </div>
+
+                          <div className="flex flex-1 flex-col justify-between p-5">
+                            <div>
+                              <DemoLabel text={t.home.demoQuestionTag} />
+                              <h2 className="mt-2 font-display text-lg font-bold leading-snug text-[var(--light-text)] dark:text-white">
+                                {t.home.heroQuestion}
+                              </h2>
+
+                              <div className="mt-4 space-y-2">
+                                {t.home.heroOptions.map((opt, idx) => {
+                                  const isSel = heroSelected === idx;
+                                  const isCorrect = idx === 0;
+                                  let style =
+                                    'border-[var(--light-line)] bg-white text-[var(--light-text)] hover:border-[var(--navy)] hover:bg-[var(--light-bg)] dark:border-[var(--dark-line)] dark:bg-[var(--dark-bg)] dark:text-[var(--dark-text)] dark:hover:border-[var(--yellow)]';
+                                  if (heroSelected !== null) {
+                                    if (isCorrect) {
+                                      style =
+                                        'border-[#16A36A] bg-emerald-50 text-emerald-950 dark:bg-emerald-950/40 dark:text-emerald-200';
+                                    } else if (isSel) {
+                                      style =
+                                        'border-[#E5484D] bg-red-50 text-red-950 dark:bg-red-950/40 dark:text-red-200';
+                                    }
+                                  }
+
+                                  return (
+                                    <button
+                                      key={opt}
+                                      type="button"
+                                      onClick={() => setHeroSelected(idx)}
+                                      className={`flex min-h-[48px] w-full items-center gap-2.5 rounded-xl border px-3.5 py-2.5 text-left text-sm font-medium transition-all active:scale-[0.99] ${style}`}
+                                    >
+                                      <span className="grid h-6 w-6 shrink-0 place-items-center rounded-md bg-[var(--light-soft)] font-mono-num text-xs font-bold text-[var(--navy)] dark:bg-[var(--dark-soft)] dark:text-[var(--yellow)]">
+                                        {'ABCD'[idx]}
+                                      </span>
+                                      <span>{opt}</span>
+                                    </button>
+                                  );
+                                })}
+                              </div>
+
+                              {heroSelected !== null && (
+                                <p
+                                  className={`mt-3 text-xs font-semibold ${
+                                    heroSelected === 0 ? 'text-[#16A36A]' : 'text-[#E5484D]'
+                                  }`}
+                                >
+                                  {heroSelected === 0 ? t.home.heroCorrectNote : t.home.heroWrongNote}
+                                </p>
+                              )}
+                            </div>
+
+                            <div className="mt-5 border-t border-[var(--light-line)] pt-4 dark:border-[var(--dark-line)]">
+                              <div className="flex flex-wrap items-center justify-between gap-2">
+                                <div className="flex flex-wrap gap-1.5" aria-hidden="true">
+                                  {[1, 2, 3, 4, 5, 6, 7, 8].map((n) => (
+                                    <span
+                                      key={n}
+                                      className={`grid h-7 w-7 place-items-center rounded-lg font-mono-num text-xs font-bold ${
+                                        n === 1
+                                          ? heroSelected !== null
+                                            ? 'bg-[#16A36A] text-white'
+                                            : 'bg-[var(--yellow)] text-[var(--accent-ink)]'
+                                          : 'bg-[var(--light-soft)] text-[var(--light-muted)] dark:bg-[var(--dark-soft)] dark:text-[var(--dark-muted)]'
+                                      }`}
+                                    >
+                                      {n}
+                                    </span>
+                                  ))}
+                                </div>
+                                <Link
+                                  to="/tests"
+                                  className="text-xs font-bold text-[var(--navy)] hover:underline dark:text-[var(--yellow)]"
+                                >
+                                  Open Full Engine →
+                                </Link>
+                              </div>
+                              <p className="mt-2 text-xs text-[var(--light-muted)] dark:text-[var(--dark-muted)]">
+                                {t.home.heroPaletteNote}
+                              </p>
+                            </div>
+                          </div>
+                        </div>
+                      )}
+
+                      {slideIdx === 1 && (
+                        <div className="flex h-full flex-col overflow-hidden rounded-2xl border border-white/20 bg-[var(--light-surface)] text-[var(--light-text)] shadow-xl dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)] dark:text-[var(--dark-text)]">
+                          <div className="flex items-center justify-between border-b border-[var(--light-line)] bg-[var(--light-soft)] px-4 py-3 text-xs sm:text-sm dark:border-[var(--dark-line)] dark:bg-[var(--dark-bg)]">
+                            <span className="font-bold text-[#145243] dark:text-[var(--yellow)]">
+                              Digital OMR Sheet · Preview
+                            </span>
+                            <span className="inline-flex items-center gap-1.5 rounded-lg bg-[#145243] px-2.5 py-1 font-mono-num text-xs font-bold text-white">
+                              <CheckCircle2 className="h-3.5 w-3.5 text-[var(--yellow)]" />
+                              <span>{Object.keys(omrDemoAnswers).length}/4 Bubbled</span>
+                            </span>
+                          </div>
+
+                          <div className="flex flex-1 flex-col justify-between p-5">
+                            <div>
+                              <div className="text-xs font-semibold text-[#145243] dark:text-[var(--yellow)]">
+                                Tap any bubble to mark OMR response
+                              </div>
+                              <div className="mt-3 space-y-2.5">
+                                {[
+                                  { q: 'Q1. Constitution Day', hint: '26 Nov' },
+                                  { q: 'Q2. Sundarbans River', hint: 'WB Geo' },
+                                  { q: 'Q3. Ctrl + Shift + Esc', hint: 'Computer' },
+                                  { q: 'Q4. Battle of Plassey', hint: '1757 AD' },
+                                ].map((row, qIdx) => (
+                                  <div
+                                    key={row.q}
+                                    className="flex items-center justify-between gap-3 rounded-xl border border-[var(--light-line)] bg-white px-3.5 py-2.5 dark:border-[var(--dark-line)] dark:bg-[var(--dark-bg)]"
+                                  >
+                                    <div className="min-w-0">
+                                      <div className="truncate text-xs font-bold text-[var(--light-text)] sm:text-sm dark:text-white">
+                                        {row.q}
+                                      </div>
+                                      <div className="text-[11px] text-[var(--light-muted)] dark:text-[var(--dark-muted)]">
+                                        {row.hint}
+                                      </div>
+                                    </div>
+                                    <div className="flex shrink-0 items-center gap-1.5">
+                                      {['A', 'B', 'C', 'D'].map((optLetter, oIdx) => {
+                                        const filled = omrDemoAnswers[qIdx] === oIdx;
+                                        return (
+                                          <button
+                                            key={optLetter}
+                                            type="button"
+                                            onClick={() =>
+                                              setOmrDemoAnswers((prev) => ({ ...prev, [qIdx]: oIdx }))
+                                            }
+                                            aria-label={`${row.q} Option ${optLetter}`}
+                                            className={`grid h-8 w-8 place-items-center rounded-full border font-mono-num text-xs font-bold transition-colors ${
+                                              filled
+                                                ? 'border-[#145243] bg-[#145243] text-white dark:border-[var(--yellow)] dark:bg-[var(--yellow)] dark:text-[var(--accent-ink)]'
+                                                : 'border-[var(--light-line)] bg-[var(--light-soft)] text-[var(--light-muted)] hover:border-[#145243] dark:border-[var(--dark-line)] dark:bg-[var(--dark-soft)] dark:text-[var(--dark-muted)]'
+                                            }`}
+                                          >
+                                            {optLetter}
+                                          </button>
+                                        );
+                                      })}
+                                    </div>
+                                  </div>
+                                ))}
+                              </div>
+                            </div>
+
+                            <div className="mt-5 flex items-center justify-between border-t border-[var(--light-line)] pt-4 text-xs dark:border-[var(--dark-line)]">
+                              <span className="text-[var(--light-muted)] dark:text-[var(--dark-muted)]">
+                                Auto negative marking &amp; instant rank
+                              </span>
+                              <Link
+                                to="/tests?mode=omr"
+                                className="font-bold text-[#145243] hover:underline dark:text-[var(--yellow)]"
+                              >
+                                Launch Full OMR →
+                              </Link>
+                            </div>
+                          </div>
+                        </div>
+                      )}
+
+                      {slideIdx === 2 && (
+                        <div className="flex h-full flex-col overflow-hidden rounded-2xl border border-white/20 bg-[var(--light-surface)] text-[var(--light-text)] shadow-xl dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)] dark:text-[var(--dark-text)]">
+                          <div className="flex items-center justify-between border-b border-[var(--light-line)] bg-[var(--light-soft)] px-4 py-3 text-xs sm:text-sm dark:border-[var(--dark-line)] dark:bg-[var(--dark-bg)]">
+                            <span className="font-bold text-[#1A315E] dark:text-[var(--yellow)]">
+                              Study Library &amp; Skill Tools
+                            </span>
+                            <span className="inline-flex items-center gap-1.5 rounded-lg bg-[#1A315E] px-2.5 py-1 font-mono-num text-xs font-bold text-[var(--yellow)]">
+                              <BookOpen className="h-3.5 w-3.5" />
+                              <span>Free Access</span>
+                            </span>
+                          </div>
+
+                          <div className="flex flex-1 flex-col justify-between p-5">
+                            <div className="space-y-2.5">
+                              {[
+                                {
+                                  to: '/materials',
+                                  title: 'PDF Study Notes & Capsules',
+                                  meta: `${state.materials.filter((m) => m.published !== false).length} Free PDFs`,
+                                  icon: FileText,
+                                },
+                                {
+                                  to: '/videos',
+                                  title: 'Concept Reels & Video Classes',
+                                  meta: `${state.videos.filter((v) => v.published).length} Lessons`,
+                                  icon: Video,
+                                },
+                                {
+                                  to: '/flashcards',
+                                  title: 'One-Liner Revision Flashcards',
+                                  meta: `${publishedFlashcardsCount} Cards`,
+                                  icon: Layers,
+                                },
+                                {
+                                  to: '/typing',
+                                  title: 'SSC & Clerkship WPM Typing Lab',
+                                  meta: `${publishedCoursesCount} Courses · Live WPM`,
+                                  icon: Keyboard,
+                                },
+                              ].map((hub) => {
+                                const HubIcon = hub.icon;
+                                return (
+                                  <Link
+                                    key={hub.to}
+                                    to={hub.to}
+                                    className="flex items-center justify-between gap-3 rounded-xl border border-[var(--light-line)] bg-white px-3.5 py-3 transition-colors hover:border-[#1A315E] hover:bg-[var(--light-soft)] dark:border-[var(--dark-line)] dark:bg-[var(--dark-bg)] dark:hover:border-[var(--yellow)]"
+                                  >
+                                    <div className="flex items-center gap-3">
+                                      <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-[#1A315E]/10 text-[#1A315E] dark:bg-[var(--dark-soft)] dark:text-[var(--yellow)]">
+                                        <HubIcon className="h-4 w-4" />
+                                      </span>
+                                      <div>
+                                        <div className="text-xs font-bold text-[var(--light-text)] sm:text-sm dark:text-white">
+                                          {hub.title}
+                                        </div>
+                                        <div className="font-mono-num text-[11px] text-[var(--light-muted)] dark:text-[var(--dark-muted)]">
+                                          {hub.meta}
+                                        </div>
+                                      </div>
+                                    </div>
+                                    <ArrowRight className="h-4 w-4 shrink-0 text-[#1A315E] dark:text-[var(--yellow)]" />
+                                  </Link>
+                                );
+                              })}
+                            </div>
+
+                            <div className="mt-5 flex items-center justify-between border-t border-[var(--light-line)] pt-4 text-xs dark:border-[var(--dark-line)]">
+                              <span className="text-[var(--light-muted)] dark:text-[var(--dark-muted)]">
+                                Save bookmarks &amp; revise offline anytime
+                              </span>
+                              <Link
+                                to="/materials"
+                                className="font-bold text-[#1A315E] hover:underline dark:text-[var(--yellow)]"
+                              >
+                                Browse Notes →
+                              </Link>
+                            </div>
+                          </div>
+                        </div>
                       )}
                     </div>
-
-                    <div className="mt-5 border-t border-[var(--light-line)] pt-4 dark:border-[var(--dark-line)]">
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <div className="flex flex-wrap gap-1.5" aria-hidden="true">
-                          {[1, 2, 3, 4, 5, 6, 7, 8].map((n) => (
-                            <span
-                              key={n}
-                              className={`grid h-7 w-7 place-items-center rounded-lg font-mono-num text-xs font-bold ${
-                                n === 1
-                                  ? heroSelected !== null
-                                    ? 'bg-[#16A36A] text-white'
-                                    : 'bg-[var(--yellow)] text-[var(--accent-ink)]'
-                                  : 'bg-[var(--light-soft)] text-[var(--light-muted)] dark:bg-[var(--dark-soft)] dark:text-[var(--dark-muted)]'
-                              }`}
-                            >
-                              {n}
-                            </span>
-                          ))}
-                        </div>
-                        <Link
-                          to="/tests"
-                          className="text-xs font-bold text-[var(--navy)] hover:underline dark:text-[var(--yellow)]"
-                        >
-                          Open Full Engine →
-                        </Link>
-                      </div>
-                      <p className="mt-2 text-xs text-[var(--light-muted)] dark:text-[var(--dark-muted)]">
-                        {t.home.heroPaletteNote}
-                      </p>
-                    </div>
                   </div>
                 </div>
               </div>
-            </div>
+            ))}
           </div>
         </section>
       )}
