@@ -69,7 +69,44 @@
     />
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <style>
+        .tg-boot {
+          position: fixed;
+          inset: 0;
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          justify-content: center;
+          background: #fbf6ee;
+          color: #6b1224;
+          font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+          padding: 24px;
+          text-align: center;
+        }
+        .tg-boot-spin {
+          animation: tgBootSpin 2.6s linear infinite;
+          transform-origin: center;
+        }
+        @keyframes tgBootSpin {
+          to { transform: rotate(360deg); }
+        }
+        @media (prefers-color-scheme: dark) {
+          .tg-boot { background: #18080c; color: #fdf6ec; }
+          .tg-boot-sub { color: #d2b8bd !important; }
+        }
+      </style>
+      <div class="tg-boot" role="status" aria-label="Loading Learn With TG">
+        <svg width="72" height="72" viewBox="0 0 80 80" fill="none" aria-hidden="true">
+          <circle cx="40" cy="40" r="35" stroke="rgba(107,18,36,0.16)" stroke-width="2" />
+          <circle class="tg-boot-spin" cx="40" cy="40" r="35" stroke="#f3b73f" stroke-width="3" stroke-linecap="round" stroke-dasharray="68 152" />
+          <path d="M23 33.5C23 31.8 24.3 30.6 26 30.8C30.8 31.2 35.6 32.8 40 35.4C44.4 32.8 49.2 31.2 54 30.8C55.7 30.6 57 31.8 57 33.5V49.2C57 50.6 55.9 51.7 54.5 51.9C49.6 52.5 44.7 54.1 40 56.5C35.3 54.1 30.4 52.5 25.5 51.9C24.1 51.7 23 50.6 23 49.2V33.5Z" fill="#ffffff" stroke="#6b1224" stroke-width="2.2" stroke-linejoin="round" />
+          <line x1="40" y1="35.4" x2="40" y2="56.5" stroke="#6b1224" stroke-width="2" stroke-linecap="round" />
+        </svg>
+        <div style="margin-top:14px;font-size:20px;font-weight:700;letter-spacing:-0.01em;">Learn With TG</div>
+        <div class="tg-boot-sub" style="margin-top:4px;font-size:12px;font-weight:500;color:#6e5a5e;">Learn Smart, Grow Every Day.</div>
+      </div>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

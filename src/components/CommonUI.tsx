@@ -1,6 +1,7 @@
 import React from 'react';
-import { AlertCircle, Inbox, Loader2 } from 'lucide-react';
+import { AlertCircle, Inbox } from 'lucide-react';
 import { useApp } from '../context/AppContext';
+import { BrandLoader } from './BrandLoader';
 
 export const DemoLabel: React.FC<{ text?: string; className?: string }> = ({ text, className = '' }) => {
   const { t } = useApp();
@@ -62,9 +63,8 @@ export const EmptyState: React.FC<{
 export const LoadingState: React.FC<{ message?: string }> = ({ message }) => {
   const { t } = useApp();
   return (
-    <div className="flex items-center justify-center gap-3 rounded-2xl border border-[var(--light-line)] bg-white px-6 py-12 text-[var(--light-muted)] shadow-xs dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)] dark:text-[var(--dark-muted)]">
-      <Loader2 className="h-5 w-5 animate-spin text-[var(--navy)] dark:text-[var(--yellow)]" />
-      <span className="text-sm font-medium">{message || t.common.loading}</span>
+    <div className="flex flex-col items-center justify-center gap-3 rounded-2xl border border-[var(--light-line)] bg-white px-6 py-10 text-center text-[var(--light-muted)] shadow-xs dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)] dark:text-[var(--dark-muted)]">
+      <BrandLoader size="md" sublabel={message || t.common.loading} showTrack />
     </div>
   );
 };

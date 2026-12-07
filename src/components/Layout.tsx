@@ -43,6 +43,7 @@ import { OfflineIndicator, PWAInstallButton } from './PWAInstall';
 import { GlobalSearchModal } from './GlobalSearchModal';
 import { SeoHead } from './SeoHead';
 import { YouTubePlayBadgeIcon } from './YouTubeMedia';
+import { NavigationProgressBar } from './BrandLoader';
 import { useWheelScrollRef } from '../utils/useHorizontalWheelScroll';
 
 export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
@@ -224,6 +225,7 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
     return (
       <div className="min-h-screen bg-[var(--light-bg)] text-[var(--light-text)] dark:bg-[var(--dark-bg)] dark:text-[var(--dark-text)]">
         <SeoHead />
+        <NavigationProgressBar />
         {children}
         <OfflineIndicator />
         {toastMessage && (
@@ -241,6 +243,7 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
   return (
     <div className="flex min-h-screen flex-col overflow-x-clip bg-[var(--light-bg)] text-[var(--light-text)] dark:bg-[var(--dark-bg)] dark:text-[var(--dark-text)]">
       <SeoHead />
+      <NavigationProgressBar />
 
       {/* Slim Maroon Announcement Strip (<=30px) */}
       <div className="hidden border-b border-[var(--navy-soft)] bg-[var(--navy)] px-4 py-1.5 text-center text-[11px] font-medium text-[var(--dark-text)] sm:block dark:border-[var(--dark-line)] dark:bg-[var(--dark-soft)]">

@@ -3,6 +3,7 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { AppProvider } from './context/AppContext';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { Layout } from './components/Layout';
+import { AppPreloader, BrandLoader } from './components/BrandLoader';
 import { HomePage } from './pages/HomePage';
 
 function lazyWithRetry<T extends ComponentType<any>>(
@@ -90,10 +91,14 @@ const AdminPage = lazyWithRetry(() =>
 
 function RouteLoadingFallback() {
   return (
-    <div className="mx-auto flex min-h-[45vh] max-w-[1280px] items-center justify-center px-4 py-12">
-      <div className="flex items-center gap-3 rounded-2xl border border-[var(--light-line)] bg-white px-5 py-3 text-sm font-semibold text-[var(--navy)] shadow-xs dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)] dark:text-[var(--yellow)]">
-        <span className="h-4 w-4 animate-spin rounded-full border-2 border-[var(--navy)]/25 border-t-[var(--navy)] dark:border-[var(--yellow)]/25 dark:border-t-[var(--yellow)]" />
-        <span>Loading page…</span>
+    <div className="mx-auto flex min-h-[52vh] max-w-[1280px] items-center justify-center px-4 py-12">
+      <div className="rounded-2xl border border-[var(--light-line)] bg-white px-8 py-7 shadow-xs dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)]">
+        <BrandLoader
+          size="md"
+          label="Opening study section…"
+          sublabel="Learn With TG"
+          showTrack
+        />
       </div>
     </div>
   );
@@ -104,6 +109,7 @@ export default function App() {
     <ErrorBoundary>
       <AppProvider>
         <BrowserRouter>
+          <AppPreloader />
           <Layout>
             <Suspense fallback={<RouteLoadingFallback />}>
               <Routes>
