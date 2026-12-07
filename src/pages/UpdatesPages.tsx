@@ -26,7 +26,7 @@ import {
   useApp,
 } from '../context/AppContext';
 import { DemoLabel, EmptyState } from '../components/CommonUI';
-import { EXAM_CATEGORIES, LOGO_URL } from '../data/demoData';
+import { LOGO_URL } from '../data/demoData';
 
 /* -------------------------------------------------------------------------- */
 /* 1. CURRENT AFFAIRS PAGE                                                    */
@@ -894,7 +894,7 @@ export const LeaderboardPage: React.FC = () => {
 /* 4. STUDY PLANNER PAGE                                                      */
 /* -------------------------------------------------------------------------- */
 export const PlannerPage: React.FC = () => {
-  const { state, t, updatePlanner, showToast } = useApp();
+  const { state, t, updatePlanner, showToast, examCategories } = useApp();
   const [newTask, setNewTask] = useState('');
 
   const daysLeftInfo = useMemo(() => {
@@ -953,7 +953,7 @@ export const PlannerPage: React.FC = () => {
                   }
                   className="h-10 w-full rounded-xl border border-[var(--light-line)] bg-white px-3 text-sm text-[var(--light-text)] focus:border-[var(--navy)] focus:outline-none dark:border-[var(--dark-line)] dark:bg-[var(--dark-bg)] dark:text-white dark:focus:border-[var(--yellow)]"
                 >
-                  {EXAM_CATEGORIES.map((ex) => (
+                  {examCategories.map((ex) => (
                     <option key={ex.id} value={ex.name}>
                       {ex.name}
                     </option>

@@ -32,7 +32,7 @@ import {
   X,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
-import { EXAM_CATEGORIES, LOGO_URL } from '../data/demoData';
+import { LOGO_URL } from '../data/demoData';
 import { LANGUAGE_OPTIONS, type LanguageCode } from '../i18n';
 import {
   FooterSocialLinks,
@@ -58,6 +58,7 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
     liveVisitorCount,
     totalVisitorCount,
     reportVisitorPath,
+    examCategories,
   } = useApp();
 
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -466,7 +467,7 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
             >
               All Exams
             </Link>
-            {EXAM_CATEGORIES.map((ex) => {
+            {examCategories.map((ex) => {
               const isSelectedExam = location.pathname === `/exams/${ex.id}`;
               return (
                 <Link

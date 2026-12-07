@@ -32,6 +32,8 @@ import {
   DEFAULT_PDF_BRANDING,
   DEFAULT_SITE_COMMUNITY,
   DEFAULT_SITE_THEME,
+  DEFAULT_SUBJECTS,
+  EXAM_CATEGORIES,
   INITIAL_AFFAIRS,
   INITIAL_BANNERS,
   INITIAL_COURSES,
@@ -47,6 +49,7 @@ import {
   type BannerItem,
   type CourseItem,
   type CurrentAffairItem,
+  type ExamCategory,
   type FlashcardItem,
   type HomepageSectionItem,
   type JobUpdateItem,
@@ -57,6 +60,7 @@ import {
   type SiteCommunityConfig,
   type SiteThemeConfig,
   type StudyMaterialItem,
+  type SubjectOption,
   type TestDefinition,
   type TypingPassageItem,
   type VideoItem,
@@ -654,6 +658,18 @@ interface AppContextValue {
     actionHint?: AdminActionHint
   ) => Promise<void>;
   deleteCatalogRowDoc: (id: string, displayLabel?: string, kindLabel?: string) => Promise<void>;
+  examCategories: ExamCategory[];
+  createCustomExamBox: (opts: {
+    name: string;
+    group: 'All India' | 'State & WB' | 'Computer';
+    description?: string;
+  }) => Promise<ExamCategory>;
+  subjectOptions: SubjectOption[];
+  createCustomSubject: (opts: {
+    name: string;
+    description?: string;
+  }) => Promise<SubjectOption>;
+  getSubjectLabel: (key: string) => string;
   saveReportDoc: (row: GenericRow, actionHint?: AdminActionHint) => Promise<void>;
   deleteReportDoc: (id: string, displayLabel?: string) => Promise<void>;
   savePdfBrandingDoc: (config: PdfBrandingConfig) => Promise<void>;
@@ -1927,6 +1943,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
                 id: d.id,
                 name: String(data.col1 || ''),
                 cat: String(data.col2 || ''),
+                desc: String(data.col3 || ''),
                 pub: Boolean(data.published),
                 updatedAt,
               });
@@ -1935,6 +1952,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
                 id: d.id,
                 name: String(data.col1 || ''),
                 desc: String(data.col2 || ''),
+                subjectKey: String(data.col3 || ''),
                 pub: Boolean(data.published),
                 updatedAt,
               });
@@ -4383,7 +4401,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         kind,
         col1: col1.slice(0, 160),
         col2: col2.slice(0, 300),
-        col3: '',
+        col3:
+          kind === 'exams'
+            ? String(row.desc || '').slice(0, 300)
+            : kind === 'subjects'
+              ? String(row.subjectKey || '').slice(0, 32)
+              : '',
         published: Boolean(row.pub),
         updatedAt: serverTimestamp(),
       });
@@ -4391,6 +4414,225 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     } catch (err) {
       handleFirestoreError(err, OperationType.WRITE, path);
     }
+  };
+
+  const examCategories = useMemo<ExamCategory[]>(() => {
+    const merged: ExamCategory[] = [...EXAM_CATEGORIES];
+    const seenIds = new Set(merged.map((e) => e.id.toLowerCase()));
+    const seenNames = new Set(merged.map((e) => e.name.trim().toLowerCase()));
+    const defaultUnsavedIds = new Set(['ex1', 'ex2', 'ex3', 'ex4', 'ex5']);
+
+    (state.adminTables.exams || []).forEach((row) => {
+      if (row.pub === false) return;
+      if (defaultUnsavedIds.has(row.id) && !row.updatedAt) return;
+      const name = String(row.name || '').trim();
+      if (!name) return;
+      const idLower = row.id.toLowerCase();
+      const nameLower = name.toLowerCase();
+      if (seenIds.has(idLower) || seenNames.has(nameLower)) return;
+
+      const rawGroup = String(row.cat || '').trim();
+      const group: ExamCategory['group'] =
+        rawGroup === 'State & WB'
+          ? 'State & WB'
+          : rawGroup === 'Computer'
+            ? 'Computer'
+            : 'All India';
+      const customDesc = String(row.desc || '').trim();
+
+      merged.push({
+        id: row.id,
+        name,
+        group,
+        description:
+          customDesc ||
+          `${name} mock tests, daily quizzes, and exam-focused practice sets.`,
+        quizzesCount: 0,
+        mocksCount: 0,
+        pdfsCount: 0,
+        stages: ['Objective / Prelims Practice', 'Full-Length Mock & Revision'],
+        subjectKeys: group === 'Computer' ? ['cs', 'gk'] : ['gk', 'qa', 'rs', 'en'],
+      });
+      seenIds.add(idLower);
+      seenNames.add(nameLower);
+    });
+
+    return merged;
+  }, [state.adminTables.exams]);
+
+  const createCustomExamBox = async (opts: {
+    name: string;
+    group: 'All India' | 'State & WB' | 'Computer';
+    description?: string;
+  }): Promise<ExamCategory> => {
+    const cleanName = opts.name.trim().slice(0, 80);
+    const existing = examCategories.find(
+      (e) => e.name.trim().toLowerCase() === cleanName.toLowerCase()
+    );
+    if (existing) return existing;
+
+    const baseSlug = cleanName
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '_')
+      .replace(/^_+|_+$/g, '')
+      .slice(0, 36);
+    let candidateId = baseSlug ? `box_${baseSlug}` : `box_${Date.now()}`;
+    if (examCategories.some((e) => e.id === candidateId)) {
+      candidateId = `${candidateId}_${Date.now().toString(36).slice(-4)}`;
+    }
+
+    const cleanDesc = (opts.description || '').trim().slice(0, 240);
+    const newRow: GenericRow = {
+      id: candidateId,
+      name: cleanName,
+      cat: opts.group,
+      desc: cleanDesc,
+      pub: true,
+      updatedAt: new Date().toLocaleDateString('en-IN'),
+    };
+
+    setState((prev) => ({
+      ...prev,
+      adminTables: {
+        ...prev.adminTables,
+        exams: [...(prev.adminTables.exams || []), newRow],
+      },
+    }));
+
+    if (isFirebaseConfigured && isAdmin) {
+      await saveCatalogRowDoc('exams', newRow, 'create');
+    }
+
+    return {
+      id: candidateId,
+      name: cleanName,
+      group: opts.group,
+      description:
+        cleanDesc ||
+        `${cleanName} mock tests, daily quizzes, and exam-focused practice sets.`,
+      quizzesCount: 0,
+      mocksCount: 0,
+      pdfsCount: 0,
+      stages: ['Objective / Prelims Practice', 'Full-Length Mock & Revision'],
+      subjectKeys: opts.group === 'Computer' ? ['cs', 'gk'] : ['gk', 'qa', 'rs', 'en'],
+    };
+  };
+
+  const subjectOptions = useMemo<SubjectOption[]>(() => {
+    const merged: SubjectOption[] = [...DEFAULT_SUBJECTS];
+    const seenKeys = new Set(merged.map((s) => s.key.toLowerCase()));
+    const seenNames = new Set(merged.map((s) => s.name.trim().toLowerCase()));
+    const defaultUnsavedSubjectIds = new Set(['sb1', 'sb2', 'sb3', 'sb4', 'sb5']);
+
+    (state.adminTables.subjects || []).forEach((row) => {
+      if (row.pub === false) return;
+      if (defaultUnsavedSubjectIds.has(row.id) && !row.updatedAt) return;
+      const name = String(row.name || '').trim();
+      if (!name) return;
+
+      const explicitKey = String(row.subjectKey || '').trim();
+      const fallbackSlug = name
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '_')
+        .replace(/^_+|_+$/g, '')
+        .slice(0, 24);
+      const rawKey =
+        explicitKey ||
+        (row.id.startsWith('sub_') ? row.id.slice(0, 32) : fallbackSlug ? `sub_${fallbackSlug}` : row.id.slice(0, 32));
+      const key = rawKey.slice(0, 32);
+      const keyLower = key.toLowerCase();
+      const nameLower = name.toLowerCase();
+      if (seenKeys.has(keyLower) || seenNames.has(nameLower)) return;
+
+      merged.push({
+        key,
+        name,
+        description: String(row.desc || '').trim() || undefined,
+      });
+      seenKeys.add(keyLower);
+      seenNames.add(nameLower);
+    });
+
+    // Ensure any subject already attached to existing questions also appears
+    state.questions.forEach((q) => {
+      const k = String(q.subjectKey || '').trim();
+      const n = String(q.subjectName || '').trim();
+      if (!k || seenKeys.has(k.toLowerCase())) return;
+      if (n && seenNames.has(n.toLowerCase())) return;
+      merged.push({
+        key: k,
+        name: n || k.toUpperCase(),
+      });
+      seenKeys.add(k.toLowerCase());
+      if (n) seenNames.add(n.toLowerCase());
+    });
+
+    return merged;
+  }, [state.adminTables.subjects, state.questions]);
+
+  const getSubjectLabel = useCallback(
+    (key: string): string => {
+      const clean = String(key || '').trim();
+      if (!clean) return 'General Knowledge';
+      const found = subjectOptions.find((s) => s.key.toLowerCase() === clean.toLowerCase());
+      if (found) return found.name;
+      const fromQuestion = state.questions.find(
+        (q) => q.subjectKey.toLowerCase() === clean.toLowerCase() && q.subjectName
+      );
+      if (fromQuestion) return fromQuestion.subjectName;
+      return clean.toUpperCase();
+    },
+    [subjectOptions, state.questions]
+  );
+
+  const createCustomSubject = async (opts: {
+    name: string;
+    description?: string;
+  }): Promise<SubjectOption> => {
+    const cleanName = opts.name.trim().slice(0, 80);
+    const existing = subjectOptions.find(
+      (s) => s.name.trim().toLowerCase() === cleanName.toLowerCase()
+    );
+    if (existing) return existing;
+
+    const baseSlug = cleanName
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '_')
+      .replace(/^_+|_+$/g, '')
+      .slice(0, 22);
+    let candidateKey = baseSlug ? `sub_${baseSlug}` : `sub_${Date.now().toString(36)}`;
+    if (subjectOptions.some((s) => s.key.toLowerCase() === candidateKey.toLowerCase())) {
+      candidateKey = `${candidateKey.slice(0, 24)}_${Date.now().toString(36).slice(-4)}`;
+    }
+    candidateKey = candidateKey.slice(0, 32);
+
+    const cleanDesc = (opts.description || '').trim().slice(0, 240);
+    const newRow: GenericRow = {
+      id: candidateKey,
+      name: cleanName,
+      desc: cleanDesc || `${cleanName} quiz & MCQ subject`,
+      subjectKey: candidateKey,
+      pub: true,
+      updatedAt: new Date().toLocaleDateString('en-IN'),
+    };
+
+    setState((prev) => ({
+      ...prev,
+      adminTables: {
+        ...prev.adminTables,
+        subjects: [...(prev.adminTables.subjects || []), newRow],
+      },
+    }));
+
+    if (isFirebaseConfigured && isAdmin) {
+      await saveCatalogRowDoc('subjects', newRow, 'create');
+    }
+
+    return {
+      key: candidateKey,
+      name: cleanName,
+      description: cleanDesc || undefined,
+    };
   };
 
   const deleteCatalogRowDoc = async (
@@ -5223,6 +5465,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         deleteTypingPassageDoc,
         saveCatalogRowDoc,
         deleteCatalogRowDoc,
+        examCategories,
+        createCustomExamBox,
+        subjectOptions,
+        createCustomSubject,
+        getSubjectLabel,
         saveReportDoc,
         deleteReportDoc,
         savePdfBrandingDoc,

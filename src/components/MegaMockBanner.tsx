@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { CalendarClock, ChevronRight, Lock, PlayCircle } from 'lucide-react';
 import { useApp } from '../context/AppContext';
-import { EXAM_CATEGORIES, type TestDefinition } from '../data/demoData';
+import { type TestDefinition } from '../data/demoData';
 
 export function getScheduledTargetMs(scheduledAt?: string): number | null {
   if (!scheduledAt || !scheduledAt.trim()) return null;
@@ -48,7 +48,7 @@ export function formatScheduledDateLabel(scheduledAt?: string): string {
 }
 
 export const MegaMockBanner: React.FC = () => {
-  const { state } = useApp();
+  const { state, examCategories } = useApp();
   const [nowMs, setNowMs] = useState<number>(() => Date.now());
 
   const megaTest = useMemo(() => {
@@ -95,7 +95,7 @@ export const MegaMockBanner: React.FC = () => {
     megaTest.questionLimit ??
     (megaTest.questionIds?.length || 50);
   const examNames = (megaTest.examIds || [])
-    .map((id) => EXAM_CATEGORIES.find((e) => e.id === id)?.name)
+    .map((id) => examCategories.find((e) => e.id === id)?.name)
     .filter(Boolean)
     .slice(0, 4) as string[];
 

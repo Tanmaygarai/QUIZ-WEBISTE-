@@ -17,7 +17,6 @@ import {
   X,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
-import { EXAM_CATEGORIES } from '../data/demoData';
 import { CHEATSHEET_ITEMS } from '../data/cheatsheetsData';
 import { isTestLockedBySchedule } from './MegaMockBanner';
 
@@ -106,7 +105,7 @@ interface GlobalSearchModalProps {
 }
 
 export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({ open, onClose }) => {
-  const { state, t } = useApp();
+  const { state, t, examCategories } = useApp();
   const navigate = useNavigate();
 
   const [query, setQuery] = useState('');
@@ -229,7 +228,7 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({ open, onCl
       });
 
     // 6. Exam Categories & Courses
-    EXAM_CATEGORIES.forEach((ex) => {
+    examCategories.forEach((ex) => {
       entries.push({
         id: `exam_${ex.id}`,
         tab: 'examsCourses',
@@ -287,7 +286,7 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({ open, onCl
     });
 
     return entries;
-  }, [state.tests, state.materials, state.videos, state.affairs, state.jobs, state.courses, state.flashcards, t.nav]);
+  }, [state.tests, state.materials, state.videos, state.affairs, state.jobs, state.courses, state.flashcards, examCategories, t.nav]);
 
   const normalizedQuery = query.trim().toLowerCase();
 

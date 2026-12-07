@@ -16,11 +16,17 @@ export interface SubjectSyllabus {
   topics: string[];
 }
 
+export interface SubjectOption {
+  key: string;
+  name: string;
+  description?: string;
+}
+
 export type QuestionLanguage = 'English' | 'Bengali' | 'Hindi';
 
 export interface QuestionItem {
   id: string;
-  subjectKey: 'gk' | 'cs';
+  subjectKey: string;
   subjectName: string;
   question: string;
   options: string[];
@@ -35,7 +41,7 @@ export interface TestDefinition {
   id: string;
   type: 'Daily Quiz' | 'Mock Test' | 'Sectional Test' | 'Previous-Year Paper' | 'Custom Practice';
   name: string;
-  subjectKeys: Array<'gk' | 'cs'>;
+  subjectKeys: string[];
   examIds?: string[];
   examYear?: number;
   examShift?: string;
@@ -294,6 +300,24 @@ export const SUBJECT_SYLLABI: Record<string, SubjectSyllabus> = {
     topics: ['Child development', 'Pedagogy', 'Learning theories'],
   },
 };
+
+export const DEFAULT_SUBJECTS: SubjectOption[] = [
+  { key: 'gk', name: 'General Knowledge', description: 'Static GK, National & International' },
+  { key: 'cs', name: 'Computer Knowledge', description: 'Computer basics, MS Office, Networking' },
+  { key: 'qa', name: 'Mathematics / Quant', description: 'Arithmetic, Algebra, Geometry, DI' },
+  { key: 'rs', name: 'Reasoning', description: 'Logical, Verbal & Analytical Reasoning' },
+  { key: 'en', name: 'English', description: 'Grammar, Vocabulary & Comprehension' },
+  { key: 'bn', name: 'Bengali', description: 'Bengali Grammar, Literature & Comprehension' },
+  { key: 'hi', name: 'Hindi', description: 'Hindi Grammar & Comprehension' },
+  { key: 'hist', name: 'History', description: 'Ancient, Medieval & Modern Indian History' },
+  { key: 'geo', name: 'Geography', description: 'Indian & World Geography' },
+  { key: 'pol', name: 'Indian Polity', description: 'Constitution, Governance & Rights' },
+  { key: 'eco', name: 'Economy', description: 'Indian Economy, Banking & Budget' },
+  { key: 'sci', name: 'General Science', description: 'Physics, Chemistry & Biology' },
+  { key: 'wb', name: 'West Bengal GK', description: 'WB History, Geography & State Schemes' },
+  { key: 'ca', name: 'Current Affairs', description: 'Daily, Weekly & Monthly Current Events' },
+  { key: 'ed', name: 'Teaching Aptitude', description: 'Child Development & Pedagogy' },
+];
 
 export const EXAM_ROADMAP = [
   'Read the official syllabus',

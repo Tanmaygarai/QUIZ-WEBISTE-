@@ -36,7 +36,7 @@ import { MegaMockBanner } from '../components/MegaMockBanner';
 import { MaterialThumbnail } from '../components/MaterialThumbnail';
 import { TestCardPracticeRow } from '../components/QuizPracticeStats';
 import { YouTubeThumbnail } from '../components/YouTubeMedia';
-import { EXAM_CATEGORIES, type VideoItem } from '../data/demoData';
+import { type VideoItem } from '../data/demoData';
 import { useWheelScrollRef } from '../utils/useHorizontalWheelScroll';
 
 const VideoPlayerModal = lazy(() =>
@@ -99,6 +99,7 @@ export const HomePage: React.FC = () => {
     leaderboardLoading,
     toggleFavoriteVideo,
     recordVideoWatch,
+    examCategories,
   } = useApp();
 
   const [heroSlide, setHeroSlide] = useState(0);
@@ -142,7 +143,7 @@ export const HomePage: React.FC = () => {
 
   const filteredExams = useMemo(
     () =>
-      EXAM_CATEGORIES.filter((item) => {
+      examCategories.filter((item) => {
         const matchesGroup = examFilter === 'All' || item.group === examFilter;
         const matchesTarget = targetExamId === 'all' || item.id === targetExamId;
         const matchesSearch =
@@ -151,7 +152,7 @@ export const HomePage: React.FC = () => {
           item.description.toLowerCase().includes(examSearch.trim().toLowerCase());
         return matchesGroup && matchesTarget && matchesSearch;
       }),
-    [examFilter, targetExamId, examSearch]
+    [examCategories, examFilter, targetExamId, examSearch]
   );
 
   const prioritizedTests = useMemo(() => {

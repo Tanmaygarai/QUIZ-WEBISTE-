@@ -11,6 +11,7 @@ import {
   CalendarClock,
   Check,
   CheckCircle2,
+  ChevronDown,
   ClipboardList,
   Database,
   Download,
@@ -81,7 +82,6 @@ import {
   DEFAULT_PDF_BRANDING,
   DEFAULT_SITE_COMMUNITY,
   DEFAULT_VIDEO_CATEGORIES,
-  EXAM_CATEGORIES,
   type FlashcardItem,
   type JobUpdateItem,
   LOGO_URL,
@@ -259,6 +259,11 @@ export const AdminPage: React.FC = () => {
     deleteTypingPassageDoc,
     saveCatalogRowDoc,
     deleteCatalogRowDoc,
+    examCategories,
+    createCustomExamBox,
+    subjectOptions,
+    createCustomSubject,
+    getSubjectLabel,
     saveReportDoc,
     deleteReportDoc,
     toggleStudentStatusDoc,
@@ -415,22 +420,37 @@ export const AdminPage: React.FC = () => {
   } | null>(null);
   const [qbModal, setQbModal] = useState<{ mode: 'add' | 'edit'; item: QuestionItem } | null>(null);
   const [bulkQbModal, setBulkQbModal] = useState<{
-    subjectKey: 'gk' | 'cs';
+    subjectKey: string;
     language: QuestionLanguage;
     published: boolean;
     rawText: string;
     correctOverrides: Record<number, number>;
+    destinationMode: 'bank_only' | 'existing_test' | 'new_test';
+    targetTestId: string;
+    newTestName: string;
+    newTestType: TestDefinition['type'];
+    newTestExamIds: string[];
   } | null>(null);
   const [testModal, setTestModal] = useState<{
     mode: 'add' | 'edit';
     item: TestDefinition;
     tab: 'bulk' | 'bank';
-    bulkSubjectKey: 'gk' | 'cs';
+    bulkSubjectKey: string;
     bulkLanguage: QuestionLanguage;
     bulkText: string;
     correctOverrides: Record<number, number>;
     bankSearch: string;
+    showAdvanced?: boolean;
+    timingEdited?: boolean;
   } | null>(null);
+  const [newBoxTarget, setNewBoxTarget] = useState<'qb' | 'test' | null>(null);
+  const [newBoxName, setNewBoxName] = useState('');
+  const [newBoxGroup, setNewBoxGroup] = useState<'All India' | 'State & WB' | 'Computer'>('State & WB');
+  const [newBoxDesc, setNewBoxDesc] = useState('');
+  const [newBoxBusy, setNewBoxBusy] = useState(false);
+  const [newSubTarget, setNewSubTarget] = useState<'qb' | 'test' | null>(null);
+  const [newSubName, setNewSubName] = useState('');
+  const [newSubBusy, setNewSubBusy] = useState(false);
   const [flashcardModal, setFlashcardModal] = useState<{ mode: 'add' | 'edit'; item: FlashcardItem } | null>(null);
   const [megaPickerId, setMegaPickerId] = useState<string>('');
   const [megaScheduleInput, setMegaScheduleInput] = useState<string>(() => {
@@ -1545,15 +1565,21 @@ export const AdminPage: React.FC = () => {
 
                   <button
                     type="button"
-                    onClick={() =>
+                    onClick={() => {
+                      setNewBoxTarget(null);
                       setBulkQbModal({
                         subjectKey: 'gk',
                         language: 'English',
                         published: true,
                         rawText: '',
                         correctOverrides: {},
-                      })
-                    }
+                        destinationMode: 'bank_only',
+                        targetTestId: state.tests[0]?.id || '',
+                        newTestName: '',
+                        newTestType: 'Daily Quiz',
+                        newTestExamIds: [],
+                      });
+                    }}
                     className="flex flex-col items-start gap-1 rounded-xl border border-slate-200 bg-slate-50 p-3 text-left transition-colors hover:border-[var(--navy)] hover:bg-[var(--soft-tint)] dark:border-[var(--dark-line)] dark:bg-[var(--dark-soft)] dark:hover:border-[var(--yellow)]"
                   >
                     <HelpCircle className="h-4 w-4 text-[var(--navy)] dark:text-[var(--yellow)]" />
@@ -2198,15 +2224,21 @@ export const AdminPage: React.FC = () => {
                   <div className="flex flex-wrap items-center gap-2">
                     <button
                       type="button"
-                      onClick={() =>
+                      onClick={() => {
+                        setNewBoxTarget(null);
                         setBulkQbModal({
                           subjectKey: 'gk',
                           language: 'English',
                           published: true,
                           rawText: '',
                           correctOverrides: {},
-                        })
-                      }
+                          destinationMode: 'bank_only',
+                          targetTestId: state.tests[0]?.id || '',
+                          newTestName: '',
+                          newTestType: 'Daily Quiz',
+                          newTestExamIds: [],
+                        });
+                      }}
                       className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-emerald-600 bg-emerald-50 px-4 text-sm font-bold text-emerald-800 hover:bg-emerald-100 dark:border-emerald-500/60 dark:bg-emerald-950/40 dark:text-emerald-300"
                     >
                       <Sparkles className="h-4 w-4" />
@@ -2536,7 +2568,7 @@ export const AdminPage: React.FC = () => {
                             tst.type === 'Daily Quiz' ? 10 : tst.type === 'Mock Test' ? 50 : 20;
                           const qCount = tst.questionCount ?? tst.questionLimit ?? defaultCount;
                           const assignedExams = (tst.examIds || [])
-                            .map((eid) => EXAM_CATEGORIES.find((ex) => ex.id === eid)?.name || eid.toUpperCase());
+                            .map((eid) => examCategories.find((ex) => ex.id === eid)?.name || eid.toUpperCase());
                           const isPub = tst.published !== false;
                           const statSummary = computeTestStatsSummary(testStatsMap[tst.id]);
                           return (
@@ -6006,20 +6038,23 @@ export const AdminPage: React.FC = () => {
                 <select
                   value={qbModal.item.subjectKey}
                   onChange={(e) => {
-                    const key = e.target.value as 'gk' | 'cs';
+                    const key = e.target.value;
                     setQbModal({
                       ...qbModal,
                       item: {
                         ...qbModal.item,
                         subjectKey: key,
-                        subjectName: key === 'gk' ? 'General Knowledge' : 'Computer Knowledge',
+                        subjectName: getSubjectLabel(key),
                       },
                     });
                   }}
                   className="h-9 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm dark:border-[var(--dark-line)] dark:bg-[var(--dark-soft)] dark:text-white"
                 >
-                  <option value="gk">General Knowledge</option>
-                  <option value="cs">Computer Knowledge</option>
+                  {subjectOptions.map((sub) => (
+                    <option key={sub.key} value={sub.key}>
+                      {sub.name}
+                    </option>
+                  ))}
                 </select>
               </div>
               <div>
@@ -6145,22 +6180,44 @@ export const AdminPage: React.FC = () => {
         </ModalShell>
       )}
 
-      {/* Bulk Paste MCQs Modal (Question Bank) */}
+      {/* Bulk Paste MCQs Studio (Split-Pane Publisher) */}
       {bulkQbModal && (
         <ModalShell
-          title="Bulk Paste MCQs — Question Bank"
-          onClose={() => setBulkQbModal(null)}
-          maxWidthClass="max-w-5xl"
+          title="Bulk MCQ Publisher"
+          subtitle={`${parsedQbBulk.items.length} MCQs · ${getSubjectLabel(
+            bulkQbModal.subjectKey
+          )} · ${bulkQbModal.language}`}
+          onClose={() => {
+            setNewBoxTarget(null);
+            setNewSubTarget(null);
+            setBulkQbModal(null);
+          }}
+          maxWidthClass="max-w-6xl"
+          flushBody
         >
           <form
             onSubmit={async (e) => {
               e.preventDefault();
               if (!parsedQbBulk.items.length) return;
+              if (
+                bulkQbModal.destinationMode === 'new_test' &&
+                bulkQbModal.newTestName.trim().length < 2
+              ) {
+                showToast('Please enter a name (min 2 characters) for the new Quiz / Mock Test.');
+                return;
+              }
+              if (
+                bulkQbModal.destinationMode === 'existing_test' &&
+                !bulkQbModal.targetTestId
+              ) {
+                showToast('Please choose an existing Quiz or Mock Test.');
+                return;
+              }
+
               setSavingBusy(true);
               try {
                 const now = Date.now();
-                const subjectName =
-                  bulkQbModal.subjectKey === 'gk' ? 'General Knowledge' : 'Computer Knowledge';
+                const subjectName = getSubjectLabel(bulkQbModal.subjectKey);
                 const docsToSave: QuestionItem[] = parsedQbBulk.items.map((item, idx) => ({
                   id: `q_${now}_${idx}`,
                   subjectKey: bulkQbModal.subjectKey,
@@ -6175,728 +6232,1357 @@ export const AdminPage: React.FC = () => {
                   explanation: item.explanation,
                   published: bulkQbModal.published,
                 }));
-                await saveQuestionsBatchDoc(docsToSave);
-                setBulkQbModal(null);
-                showToast(`Imported ${docsToSave.length} questions to Firebase!`);
-              } finally {
-                setSavingBusy(false);
-              }
-            }}
-            className="space-y-4"
-          >
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50 p-3 dark:border-[var(--dark-line)] dark:bg-[var(--dark-soft)]">
-              <div className="flex flex-wrap items-center gap-3">
-                <div>
-                  <label className="mb-1 block text-[11px] font-semibold text-slate-600 dark:text-[var(--dark-muted)]">
-                    Subject
-                  </label>
-                  <select
-                    value={bulkQbModal.subjectKey}
-                    onChange={(e) =>
-                      setBulkQbModal({
-                        ...bulkQbModal,
-                        subjectKey: e.target.value as 'gk' | 'cs',
-                      })
-                    }
-                    className="h-9 rounded-lg border border-slate-200 bg-white px-3 text-sm dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)] dark:text-white"
-                  >
-                    <option value="gk">General Knowledge</option>
-                    <option value="cs">Computer Knowledge</option>
-                  </select>
-                </div>
-                <div>
-                  <label className="mb-1 block text-[11px] font-semibold text-slate-600 dark:text-[var(--dark-muted)]">
-                    Language
-                  </label>
-                  <select
-                    value={bulkQbModal.language}
-                    onChange={(e) =>
-                      setBulkQbModal({
-                        ...bulkQbModal,
-                        language: e.target.value as QuestionLanguage,
-                      })
-                    }
-                    className="h-9 rounded-lg border border-slate-200 bg-white px-3 text-sm dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)] dark:text-white"
-                  >
-                    <option value="English">English</option>
-                    <option value="Bengali">Bengali</option>
-                    <option value="Hindi">Hindi</option>
-                  </select>
-                </div>
-                <label className="mt-4 flex items-center gap-2 text-sm font-medium">
-                  <input
-                    type="checkbox"
-                    checked={bulkQbModal.published}
-                    onChange={(e) =>
-                      setBulkQbModal({ ...bulkQbModal, published: e.target.checked })
-                    }
-                    className="h-4 w-4 accent-[var(--navy)]"
-                  />
-                  <span>Publish immediately</span>
-                </label>
-              </div>
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() =>
-                    setBulkQbModal({
-                      ...bulkQbModal,
-                      rawText: SAMPLE_BULK_MCQ_TEXT,
-                      correctOverrides: {},
-                    })
+                const savedIds = await saveQuestionsBatchDoc(docsToSave);
+
+                if (bulkQbModal.destinationMode === 'existing_test') {
+                  const target = state.tests.find((tItem) => tItem.id === bulkQbModal.targetTestId);
+                  if (target) {
+                    const mergedIds = Array.from(new Set([...(target.questionIds || []), ...savedIds]));
+                    const mergedSubjects = Array.from(
+                      new Set([...(target.subjectKeys || ['gk']), bulkQbModal.subjectKey])
+                    );
+                    await saveTestDoc(
+                      {
+                        ...target,
+                        subjectKeys: mergedSubjects,
+                        questionIds: mergedIds,
+                        questionCount: Math.max(target.questionCount || 0, mergedIds.length),
+                      },
+                      'update'
+                    );
+                    showToast(`Added ${savedIds.length} MCQs to "${target.name}"!`);
+                  } else {
+                    showToast(`Imported ${savedIds.length} questions to Question Bank!`);
                   }
-                  className="rounded-lg border border-emerald-600/40 bg-emerald-50 px-3 py-1.5 text-xs font-bold text-emerald-800 hover:bg-emerald-100 dark:bg-emerald-950/40 dark:text-emerald-300"
-                >
-                  Load Sample Format
-                </button>
-                <button
-                  type="button"
-                  onClick={() =>
-                    setBulkQbModal({ ...bulkQbModal, rawText: '', correctOverrides: {} })
-                  }
-                  className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-100 dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)] dark:text-slate-300"
-                >
-                  Clear
-                </button>
-              </div>
-            </div>
-
-            <BulkMcqStudioEditor
-              rawText={bulkQbModal.rawText}
-              onChangeRawText={(rawText) =>
-                setBulkQbModal({ ...bulkQbModal, rawText, correctOverrides: {} })
-              }
-              parsed={parsedQbBulk}
-              correctOverrides={bulkQbModal.correctOverrides}
-              onSelectCorrect={(qIdx, optIdx) =>
-                setBulkQbModal({
-                  ...bulkQbModal,
-                  correctOverrides: { ...bulkQbModal.correctOverrides, [qIdx]: optIdx },
-                })
-              }
-            />
-
-            <div className="flex flex-wrap items-center justify-end gap-2 border-t border-slate-200 pt-3 dark:border-[var(--dark-line)]">
-              <button
-                type="button"
-                onClick={() => setBulkQbModal(null)}
-                className="rounded-xl border border-slate-200 px-4 py-2 text-sm font-semibold dark:border-[var(--dark-line)]"
-              >
-                {t.common.cancel}
-              </button>
-              <button
-                type="submit"
-                disabled={savingBusy || parsedQbBulk.items.length === 0}
-                className="rounded-xl bg-[var(--navy)] px-5 py-2 text-sm font-bold text-white disabled:opacity-50 dark:bg-[var(--yellow)] dark:text-[var(--accent-ink)]"
-              >
-                {savingBusy
-                  ? 'Importing…'
-                  : `Import ${parsedQbBulk.items.length} Question${parsedQbBulk.items.length === 1 ? '' : 's'}`}
-              </button>
-            </div>
-          </form>
-        </ModalShell>
-      )}
-
-      {/* Quiz / Mock Test Studio Modal (Bulk Paste + Question Bank) */}
-      {testModal && (() => {
-        const modalQCount = Math.max(
-          1,
-          testModal.item.questionCount ??
-            (testModal.item.type === 'Daily Quiz'
-              ? 10
-              : testModal.item.type === 'Mock Test'
-                ? 50
-                : 20)
-        );
-        const modalMinutes = Math.max(0, Number(testModal.item.minutes) || 0);
-        const modalSecondsPerQ = (modalMinutes * 60) / modalQCount;
-        const minRecommendedMinutes = Math.ceil((modalQCount * 30) / 60);
-        return (
-        <ModalShell
-          title={
-            testModal.mode === 'add'
-              ? 'Quiz & Mock Test Studio (Bulk Create)'
-              : 'Edit Quiz / Mock Test'
-          }
-          onClose={() => setTestModal(null)}
-          maxWidthClass="max-w-5xl"
-        >
-          <form
-            onSubmit={async (e) => {
-              e.preventDefault();
-              if (!testModal.item.name.trim()) return;
-              setSavingBusy(true);
-              try {
-                let newlySavedIds: string[] = [];
-                if (parsedTestBulk.items.length > 0) {
-                  const now = Date.now();
-                  const subjectName =
-                    testModal.bulkSubjectKey === 'gk'
-                      ? 'General Knowledge'
-                      : 'Computer Knowledge';
-                  const docsToSave: QuestionItem[] = parsedTestBulk.items.map((item, idx) => ({
-                    id: `q_${now}_${idx}`,
-                    subjectKey: testModal.bulkSubjectKey,
-                    subjectName,
-                    language: testModal.bulkLanguage,
-                    question: item.question,
-                    options: item.options,
-                    correctIndex:
-                      testModal.correctOverrides[idx] !== undefined
-                        ? testModal.correctOverrides[idx]
-                        : item.correctIndex,
-                    explanation: item.explanation,
-                    published: testModal.item.published !== false,
-                  }));
-                  newlySavedIds = await saveQuestionsBatchDoc(docsToSave);
+                } else if (bulkQbModal.destinationMode === 'new_test') {
+                  const qCount = savedIds.length;
+                  const newType = bulkQbModal.newTestType;
+                  const autoMinutes =
+                    newType === 'Daily Quiz'
+                      ? Math.max(5, Math.min(360, Math.ceil(qCount * 0.6)))
+                      : Math.max(10, Math.min(360, Math.ceil(qCount * 0.8)));
+                  await saveTestDoc(
+                    {
+                      id: `tst_${Date.now()}`,
+                      type: newType,
+                      name: bulkQbModal.newTestName.trim().slice(0, 120),
+                      subjectKeys: [bulkQbModal.subjectKey],
+                      examIds: bulkQbModal.newTestExamIds,
+                      questionIds: savedIds,
+                      questionCount: qCount,
+                      minutes: autoMinutes,
+                      negativeMarking: newType === 'Daily Quiz' ? 0 : 0.25,
+                      shuffle: newType === 'Daily Quiz',
+                      note: '',
+                      published: bulkQbModal.published,
+                    },
+                    'create'
+                  );
+                  showToast(
+                    `Created "${bulkQbModal.newTestName.trim()}" (${newType}) with ${savedIds.length} MCQs!`
+                  );
+                } else {
+                  showToast(`Imported ${savedIds.length} questions to Question Bank!`);
                 }
 
-                const existingIds = testModal.item.questionIds || [];
-                const mergedIds = Array.from(new Set([...existingIds, ...newlySavedIds]));
-                const mergedSubjects = Array.from(
-                  new Set(
-                    newlySavedIds.length > 0
-                      ? [...testModal.item.subjectKeys, testModal.bulkSubjectKey]
-                      : testModal.item.subjectKeys
-                  )
-                );
-
-                await saveTestDoc(
-                  {
-                    ...testModal.item,
-                    subjectKeys: mergedSubjects.length ? mergedSubjects : ['gk'],
-                    questionIds: mergedIds,
-                  },
-                  testModal.mode === 'add' ? 'create' : 'update'
-                );
-                setTestModal(null);
-                showToast(
-                  newlySavedIds.length > 0
-                    ? `Saved test with ${newlySavedIds.length} new question(s)!`
-                    : 'Test saved to Firebase!'
-                );
+                setNewBoxTarget(null);
+                setNewSubTarget(null);
+                setBulkQbModal(null);
               } finally {
                 setSavingBusy(false);
               }
             }}
-            className="space-y-4"
+            className="flex min-h-0 flex-1 flex-col overflow-hidden"
           >
-            {/* Step 1: Test Configuration Grid */}
-            <div className="grid grid-cols-1 gap-3 rounded-xl border border-slate-200 bg-slate-50 p-3.5 sm:grid-cols-12 dark:border-[var(--dark-line)] dark:bg-[var(--dark-soft)]">
-              <div className="sm:col-span-12 flex items-center justify-between border-b border-slate-200 pb-2 dark:border-[var(--dark-line)]">
-                <span className="text-xs font-bold text-[var(--navy)] dark:text-[var(--yellow)]">
-                  Step 1 — Name, Timing &amp; Target Exam
-                </span>
-                <span className="text-[11px] text-slate-500 dark:text-[var(--dark-muted)]">
-                  Fill basic test details first
-                </span>
-              </div>
-              <div className="sm:col-span-4">
-                <label className="mb-1 block text-xs font-semibold">Test Title</label>
-                <input
-                  type="text"
-                  required
-                  value={testModal.item.name}
-                  onChange={(e) =>
-                    setTestModal({ ...testModal, item: { ...testModal.item, name: e.target.value } })
-                  }
-                  placeholder="e.g. WBCS History Practice Set 1"
-                  className="h-9 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)] dark:text-white"
-                />
-              </div>
-
-              <div className="sm:col-span-3">
-                <label className="mb-1 block text-xs font-semibold">Target Section (Quiz / Mock)</label>
-                <select
-                  value={testModal.item.type}
-                  onChange={(e) => {
-                    const nextType = e.target.value as TestDefinition['type'];
-                    setTestModal({
-                      ...testModal,
-                      item: {
-                        ...testModal.item,
-                        type: nextType,
-                        ...(testModal.mode === 'add'
-                          ? nextType === 'Daily Quiz'
-                            ? {
-                                questionCount: 10,
-                                minutes: 5,
-                                negativeMarking: 0,
-                                shuffle: true,
-                              }
-                            : nextType === 'Mock Test'
-                              ? {
-                                  questionCount: 50,
-                                  minutes: 40,
-                                  negativeMarking: 0.25,
-                                  shuffle: false,
-                                }
-                              : {
-                                  questionCount: 20,
-                                  minutes: 15,
-                                  negativeMarking: 0.25,
-                                }
-                          : {}),
-                      },
-                    });
-                  }}
-                  className="h-9 w-full rounded-lg border border-slate-200 bg-white px-2 text-xs sm:text-sm dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)] dark:text-white"
-                >
-                  <option value="Daily Quiz">Daily Quiz (Quizzes Section)</option>
-                  <option value="Mock Test">Mock Test (Mock Tests Section)</option>
-                  <option value="Sectional Test">Sectional Test (Mock Tests Section)</option>
-                  <option value="Previous-Year Paper">Previous-Year Paper (Mock Tests)</option>
-                </select>
-              </div>
-
-              <div className="sm:col-span-2">
-                <label className="mb-1 block text-xs font-semibold">Questions</label>
-                <input
-                  type="number"
-                  min={1}
-                  max={500}
-                  value={
-                    testModal.item.questionCount ??
-                    (testModal.item.type === 'Daily Quiz' ? 10 : 50)
-                  }
-                  onChange={(e) =>
-                    setTestModal({
-                      ...testModal,
-                      item: {
-                        ...testModal.item,
-                        questionCount: Math.max(1, Math.min(500, Number(e.target.value) || 10)),
-                      },
-                    })
-                  }
-                  className="h-9 w-full rounded-lg border border-slate-200 bg-white px-2.5 text-sm dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)] dark:text-white"
-                />
-              </div>
-
-              <div className="sm:col-span-1">
-                <label className="mb-1 block text-xs font-semibold">Min</label>
-                <input
-                  type="number"
-                  min={1}
-                  max={360}
-                  value={testModal.item.minutes}
-                  onChange={(e) =>
-                    setTestModal({
-                      ...testModal,
-                      item: { ...testModal.item, minutes: Number(e.target.value) || 5 },
-                    })
-                  }
-                  className="h-9 w-full rounded-lg border border-slate-200 bg-white px-2 text-sm dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)] dark:text-white"
-                />
-              </div>
-
-              <div className="sm:col-span-2">
-                <label className="mb-1 block text-xs font-semibold">Neg. Mark</label>
-                <input
-                  type="number"
-                  min={0}
-                  max={5}
-                  step={0.25}
-                  value={testModal.item.negativeMarking}
-                  onChange={(e) =>
-                    setTestModal({
-                      ...testModal,
-                      item: { ...testModal.item, negativeMarking: Number(e.target.value) || 0 },
-                    })
-                  }
-                  className="h-9 w-full rounded-lg border border-slate-200 bg-white px-2.5 text-sm dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)] dark:text-white"
-                />
-              </div>
-
-              {/* Assign to Exam Sections */}
-              <div className="sm:col-span-12">
-                <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
-                  <label className="text-xs font-semibold text-slate-700 dark:text-slate-200">
-                    Assign to Exam Sections (shows directly inside selected Exams & Exam filters)
+            <div className="grid min-h-0 flex-1 grid-cols-1 overflow-hidden lg:grid-cols-12">
+              {/* Left Inspector Sidebar */}
+              <div className="divide-y divide-slate-200/80 overflow-y-auto border-b border-slate-200 bg-slate-50/75 p-4 sm:p-5 lg:col-span-4 lg:border-r lg:border-b-0 dark:divide-[var(--dark-line)] dark:border-[var(--dark-line)] dark:bg-[var(--dark-bg)]">
+                {/* 1. Where to Publish */}
+                <div className="space-y-3 pb-4">
+                  <label className="block text-xs font-bold text-slate-800 dark:text-slate-100">
+                    1. Where to Publish
                   </label>
-                  {(testModal.item.examIds || []).length > 0 && (
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setTestModal({
-                          ...testModal,
-                          item: { ...testModal.item, examIds: [] },
-                        })
-                      }
-                      className="text-[11px] font-semibold text-slate-500 hover:underline dark:text-[var(--dark-muted)]"
-                    >
-                      Clear Exams
-                    </button>
-                  )}
-                </div>
-                <div className="flex flex-wrap gap-1.5">
-                  {EXAM_CATEGORIES.map((ex) => {
-                    const selected = (testModal.item.examIds || []).includes(ex.id);
-                    return (
-                      <button
-                        key={ex.id}
-                        type="button"
-                        onClick={() => {
-                          const prev = testModal.item.examIds || [];
-                          const next = selected
-                            ? prev.filter((id) => id !== ex.id)
-                            : [...prev, ex.id];
-                          setTestModal({
-                            ...testModal,
-                            item: { ...testModal.item, examIds: next },
-                          });
-                        }}
-                        className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-xs font-semibold transition-colors ${
-                          selected
-                            ? 'border-[var(--navy)] bg-[var(--navy)] text-white dark:border-[var(--yellow)] dark:bg-[var(--yellow)] dark:text-[var(--accent-ink)]'
-                            : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-100 dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)] dark:text-slate-200'
-                        }`}
-                      >
-                        {selected && <Check className="h-3 w-3" />}
-                        <span>{ex.name}</span>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              <div className="sm:col-span-12 rounded-xl border border-slate-200 bg-white p-3 dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)]">
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-12 sm:items-center">
-                  <div className="sm:col-span-5">
-                    <label className="flex cursor-pointer items-center gap-2 text-xs font-bold text-[var(--navy)] dark:text-[var(--yellow)]">
-                      <input
-                        type="checkbox"
-                        checked={Boolean(testModal.item.isMegaMock)}
-                        onChange={(e) =>
-                          setTestModal({
-                            ...testModal,
-                            item: { ...testModal.item, isMegaMock: e.target.checked },
-                          })
-                        }
-                        className="h-4 w-4 accent-[var(--navy)]"
-                      />
-                      <span>Feature as Mega Live Mock (Home Countdown)</span>
-                    </label>
-                    <p className="mt-1 text-[11px] text-slate-500 dark:text-[var(--dark-muted)]">
-                      Shows a live countdown banner on the Homepage &amp; highlights this test.
-                    </p>
-                  </div>
-                  <div className="sm:col-span-7">
-                    <label className="mb-1 flex items-center gap-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200">
-                      <CalendarClock className="h-3.5 w-3.5 text-[var(--navy)] dark:text-[var(--yellow)]" />
-                      <span>Scheduled Unlock Date &amp; Time (Optional — locks test until countdown hits 0)</span>
-                    </label>
-                    <div className="flex flex-wrap items-center gap-2">
-                      <input
-                        type="datetime-local"
-                        value={toDatetimeLocalValue(testModal.item.scheduledAt)}
-                        onChange={(e) =>
-                          setTestModal({
-                            ...testModal,
-                            item: {
-                              ...testModal.item,
-                              scheduledAt: fromDatetimeLocalValue(e.target.value),
-                            },
-                          })
-                        }
-                        className="h-9 flex-1 rounded-lg border border-slate-200 bg-white px-2.5 font-mono-num text-xs dark:border-[var(--dark-line)] dark:bg-[var(--dark-soft)] dark:text-white"
-                      />
-                      {testModal.item.scheduledAt && (
+                  <div className="grid grid-cols-3 gap-1 rounded-lg bg-slate-200/70 p-1 dark:bg-[var(--dark-soft)]">
+                    {(
+                      [
+                        { id: 'bank_only', label: 'Bank Only' },
+                        { id: 'existing_test', label: 'Existing Test' },
+                        { id: 'new_test', label: 'New Quiz' },
+                      ] as const
+                    ).map((opt) => {
+                      const active = bulkQbModal.destinationMode === opt.id;
+                      return (
                         <button
+                          key={opt.id}
                           type="button"
                           onClick={() =>
-                            setTestModal({
-                              ...testModal,
-                              item: { ...testModal.item, scheduledAt: undefined },
+                            setBulkQbModal({ ...bulkQbModal, destinationMode: opt.id })
+                          }
+                          className={`rounded-md px-2 py-1.5 text-[11px] font-bold whitespace-nowrap transition-colors ${
+                            active
+                              ? 'bg-white text-[var(--navy)] shadow-xs dark:bg-[var(--dark-surface)] dark:text-[var(--yellow)]'
+                              : 'text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white'
+                          }`}
+                        >
+                          {opt.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  {bulkQbModal.destinationMode === 'existing_test' && (
+                    <div>
+                      <label className="mb-1 block text-xs font-semibold text-slate-600 dark:text-slate-300">
+                        Select Target Quiz / Mock Test
+                      </label>
+                      <select
+                        value={bulkQbModal.targetTestId}
+                        onChange={(e) =>
+                          setBulkQbModal({ ...bulkQbModal, targetTestId: e.target.value })
+                        }
+                        className="h-9 w-full rounded-lg border border-slate-300 bg-white px-2.5 text-sm text-slate-900 dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)] dark:text-white"
+                      >
+                        {state.tests.length === 0 ? (
+                          <option value="">No tests created yet</option>
+                        ) : (
+                          state.tests.map((tst) => (
+                            <option key={tst.id} value={tst.id}>
+                              [{tst.type}] {tst.name} ({(tst.questionIds || []).length} Qs)
+                            </option>
+                          ))
+                        )}
+                      </select>
+                    </div>
+                  )}
+
+                  {bulkQbModal.destinationMode === 'new_test' && (
+                    <div className="space-y-3 pt-1">
+                      <div>
+                        <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-200">
+                          New Quiz / Test Name
+                        </label>
+                        <input
+                          type="text"
+                          required
+                          minLength={2}
+                          value={bulkQbModal.newTestName}
+                          onChange={(e) =>
+                            setBulkQbModal({ ...bulkQbModal, newTestName: e.target.value })
+                          }
+                          placeholder="e.g. WBP Constable GK Set 1"
+                          className="h-9 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)] dark:text-white"
+                        />
+                      </div>
+
+                      <div>
+                        <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-200">
+                          Section Type
+                        </label>
+                        <select
+                          value={bulkQbModal.newTestType}
+                          onChange={(e) =>
+                            setBulkQbModal({
+                              ...bulkQbModal,
+                              newTestType: e.target.value as TestDefinition['type'],
                             })
                           }
-                          className="h-9 rounded-lg border border-slate-200 px-3 text-xs font-semibold text-slate-600 hover:bg-slate-100 dark:border-[var(--dark-line)] dark:text-slate-300 dark:hover:bg-[var(--dark-soft)]"
+                          className="h-9 w-full rounded-lg border border-slate-300 bg-white px-2.5 text-sm dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)] dark:text-white"
                         >
-                          Clear
-                        </button>
-                      )}
+                          <option value="Daily Quiz">Daily Quiz</option>
+                          <option value="Mock Test">Mock Test</option>
+                          <option value="Sectional Test">Sectional Test</option>
+                          <option value="Previous-Year Paper">Previous-Year Paper</option>
+                        </select>
+                      </div>
+
+                      <div>
+                        <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-200">
+                          Exam Box (Police, SSC, WBCS…)
+                        </label>
+                        <div className="flex items-center gap-1.5">
+                          <select
+                            aria-label="Select Exam Box"
+                            value=""
+                            onChange={(e) => {
+                              const eid = e.target.value;
+                              if (!eid) return;
+                              if (!bulkQbModal.newTestExamIds.includes(eid)) {
+                                setBulkQbModal({
+                                  ...bulkQbModal,
+                                  newTestExamIds: [...bulkQbModal.newTestExamIds, eid],
+                                });
+                              }
+                            }}
+                            className="h-9 min-w-0 flex-1 rounded-lg border border-slate-300 bg-white px-2.5 text-xs font-medium text-slate-800 dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)] dark:text-white"
+                          >
+                            <option value="">Select Exam Box…</option>
+                            {examCategories.map((ex) => (
+                              <option key={ex.id} value={ex.id}>
+                                {ex.name} ({ex.group})
+                              </option>
+                            ))}
+                          </select>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setNewBoxName('');
+                              setNewBoxDesc('');
+                              setNewBoxGroup('State & WB');
+                              setNewBoxTarget((prev) => (prev === 'qb' ? null : 'qb'));
+                            }}
+                            className="inline-flex h-9 shrink-0 items-center gap-1 rounded-lg border border-[var(--navy)] bg-white px-2.5 text-xs font-bold text-[var(--navy)] hover:bg-[var(--light-soft)] dark:border-[var(--yellow)] dark:bg-[var(--dark-surface)] dark:text-[var(--yellow)]"
+                          >
+                            <Plus className="h-3.5 w-3.5" />
+                            <span>New Box</span>
+                          </button>
+                        </div>
+
+                        {bulkQbModal.newTestExamIds.length > 0 && (
+                          <div className="mt-2 flex flex-wrap gap-1.5">
+                            {bulkQbModal.newTestExamIds.map((eid) => {
+                              const label = examCategories.find((x) => x.id === eid)?.name || eid;
+                              return (
+                                <button
+                                  key={eid}
+                                  type="button"
+                                  onClick={() =>
+                                    setBulkQbModal({
+                                      ...bulkQbModal,
+                                      newTestExamIds: bulkQbModal.newTestExamIds.filter(
+                                        (x) => x !== eid
+                                      ),
+                                    })
+                                  }
+                                  title={`Remove ${label}`}
+                                  className="inline-flex items-center gap-1 rounded-md border border-[var(--navy)]/25 bg-[var(--navy)]/10 px-2 py-0.5 text-xs font-semibold text-[var(--navy)] hover:bg-rose-50 hover:text-rose-700 dark:border-[var(--yellow)]/30 dark:bg-[var(--yellow)]/15 dark:text-[var(--yellow)]"
+                                >
+                                  <span>{label}</span>
+                                  <X className="h-3 w-3" />
+                                </button>
+                              );
+                            })}
+                          </div>
+                        )}
+
+                        {newBoxTarget === 'qb' && (
+                          <div className="mt-2 space-y-2 border-t border-slate-200 pt-2.5 dark:border-[var(--dark-line)]">
+                            <input
+                              type="text"
+                              value={newBoxName}
+                              onChange={(e) => setNewBoxName(e.target.value)}
+                              placeholder="New Exam Box Name (e.g. Kolkata Police)"
+                              className="h-8 w-full rounded-lg border border-slate-300 bg-white px-2.5 text-xs dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)] dark:text-white"
+                            />
+                            <div className="flex items-center gap-1.5">
+                              <select
+                                value={newBoxGroup}
+                                onChange={(e) =>
+                                  setNewBoxGroup(
+                                    e.target.value as 'All India' | 'State & WB' | 'Computer'
+                                  )
+                                }
+                                className="h-8 flex-1 rounded-lg border border-slate-300 bg-white px-2 text-xs dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)] dark:text-white"
+                              >
+                                <option value="State & WB">State &amp; WB</option>
+                                <option value="All India">All India</option>
+                                <option value="Computer">Computer</option>
+                              </select>
+                              <button
+                                type="button"
+                                disabled={newBoxBusy || newBoxName.trim().length < 2}
+                                onClick={async () => {
+                                  setNewBoxBusy(true);
+                                  try {
+                                    const created = await createCustomExamBox({
+                                      name: newBoxName,
+                                      group: newBoxGroup,
+                                      description: newBoxDesc,
+                                    });
+                                    if (!bulkQbModal.newTestExamIds.includes(created.id)) {
+                                      setBulkQbModal({
+                                        ...bulkQbModal,
+                                        newTestExamIds: [...bulkQbModal.newTestExamIds, created.id],
+                                      });
+                                    }
+                                    setNewBoxTarget(null);
+                                    setNewBoxName('');
+                                    showToast(`Created exam box "${created.name}" & selected it!`);
+                                  } finally {
+                                    setNewBoxBusy(false);
+                                  }
+                                }}
+                                className="h-8 rounded-lg bg-emerald-600 px-2.5 text-xs font-bold text-white hover:bg-emerald-700 disabled:opacity-50"
+                              >
+                                {newBoxBusy ? 'Saving…' : 'Create'}
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setNewBoxTarget(null)}
+                                className="h-8 rounded-lg border border-slate-300 px-2 text-xs font-semibold text-slate-600 dark:border-[var(--dark-line)] dark:text-slate-300"
+                              >
+                                Cancel
+                              </button>
+                            </div>
+                          </div>
+                        )}
+                      </div>
                     </div>
+                  )}
+                </div>
+
+                {/* 2. Subject, Language & Status */}
+                <div className="space-y-3 pt-4">
+                  <div>
+                    <div className="mb-1 flex items-center justify-between gap-2">
+                      <label className="text-xs font-semibold text-slate-600 dark:text-[var(--dark-muted)]">
+                        Subject
+                      </label>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setNewSubName('');
+                          setNewSubTarget((prev) => (prev === 'qb' ? null : 'qb'));
+                        }}
+                        className="inline-flex items-center gap-0.5 text-[11px] font-bold text-[var(--navy)] hover:underline dark:text-[var(--yellow)]"
+                      >
+                        <Plus className="h-3 w-3" />
+                        <span>New Subject</span>
+                      </button>
+                    </div>
+                    <select
+                      value={bulkQbModal.subjectKey}
+                      onChange={(e) =>
+                        setBulkQbModal({
+                          ...bulkQbModal,
+                          subjectKey: e.target.value,
+                        })
+                      }
+                      className="h-9 w-full rounded-lg border border-slate-300 bg-white px-2.5 text-xs font-medium dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)] dark:text-white"
+                    >
+                      {subjectOptions.map((sub) => (
+                        <option key={sub.key} value={sub.key}>
+                          {sub.name}
+                        </option>
+                      ))}
+                    </select>
+
+                    {newSubTarget === 'qb' && (
+                      <div className="mt-2 flex items-center gap-1.5 border-t border-slate-200 pt-2 dark:border-[var(--dark-line)]">
+                        <input
+                          type="text"
+                          value={newSubName}
+                          onChange={(e) => setNewSubName(e.target.value)}
+                          placeholder="e.g. Biology, Bengali Grammar"
+                          className="h-8 min-w-0 flex-1 rounded-lg border border-slate-300 bg-white px-2.5 text-xs dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)] dark:text-white"
+                        />
+                        <button
+                          type="button"
+                          disabled={newSubBusy || newSubName.trim().length < 2}
+                          onClick={async () => {
+                            setNewSubBusy(true);
+                            try {
+                              const created = await createCustomSubject({ name: newSubName });
+                              setBulkQbModal({
+                                ...bulkQbModal,
+                                subjectKey: created.key,
+                              });
+                              setNewSubTarget(null);
+                              setNewSubName('');
+                              showToast(`Added subject "${created.name}" & selected it!`);
+                            } finally {
+                              setNewSubBusy(false);
+                            }
+                          }}
+                          className="h-8 shrink-0 rounded-lg bg-emerald-600 px-2.5 text-xs font-bold text-white hover:bg-emerald-700 disabled:opacity-50"
+                        >
+                          {newSubBusy ? 'Adding…' : 'Add'}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setNewSubTarget(null)}
+                          className="h-8 shrink-0 rounded-lg border border-slate-300 px-2 text-xs font-semibold text-slate-600 dark:border-[var(--dark-line)] dark:text-slate-300"
+                        >
+                          Cancel
+                        </button>
+                      </div>
+                    )}
                   </div>
+
+                  <div>
+                    <label className="mb-1 block text-xs font-semibold text-slate-600 dark:text-[var(--dark-muted)]">
+                      Language
+                    </label>
+                    <select
+                      value={bulkQbModal.language}
+                      onChange={(e) =>
+                        setBulkQbModal({
+                          ...bulkQbModal,
+                          language: e.target.value as QuestionLanguage,
+                        })
+                      }
+                      className="h-9 w-full rounded-lg border border-slate-300 bg-white px-2.5 text-xs font-medium dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)] dark:text-white"
+                    >
+                      <option value="English">English</option>
+                      <option value="Bengali">Bengali</option>
+                      <option value="Hindi">Hindi</option>
+                    </select>
+                  </div>
+
+                  <label className="flex cursor-pointer items-center justify-between rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)]">
+                    <span>Publish immediately on website</span>
+                    <input
+                      type="checkbox"
+                      checked={bulkQbModal.published}
+                      onChange={(e) =>
+                        setBulkQbModal({ ...bulkQbModal, published: e.target.checked })
+                      }
+                      className="h-4 w-4 accent-[var(--navy)]"
+                    />
+                  </label>
                 </div>
               </div>
 
-              <div className="flex flex-wrap items-center justify-between gap-3 sm:col-span-12">
-                <div className="flex flex-wrap items-center gap-3 text-xs sm:text-sm">
-                  <span className="font-semibold text-slate-600 dark:text-[var(--dark-muted)]">
-                    Bulk MCQ:
+              {/* Right Full-Height Dual Editor + Live Preview */}
+              <div className="flex min-h-0 flex-col overflow-hidden bg-white lg:col-span-8 dark:bg-[var(--dark-surface)]">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 px-4 py-2.5 dark:border-[var(--dark-line)]">
+                  <span className="text-xs font-semibold text-slate-600 dark:text-slate-300">
+                    Paste formatted questions on the left · Preview updates automatically
                   </span>
-                  <select
-                    value={testModal.bulkSubjectKey}
-                    onChange={(e) =>
-                      setTestModal({
-                        ...testModal,
-                        bulkSubjectKey: e.target.value as 'gk' | 'cs',
-                      })
-                    }
-                    className="h-8 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-medium dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)] dark:text-white"
-                  >
-                    <option value="gk">General Knowledge</option>
-                    <option value="cs">Computer Knowledge</option>
-                  </select>
-
-                  <select
-                    aria-label="Bulk MCQ Language"
-                    value={testModal.bulkLanguage}
-                    onChange={(e) =>
-                      setTestModal({
-                        ...testModal,
-                        bulkLanguage: e.target.value as QuestionLanguage,
-                      })
-                    }
-                    className="h-8 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-medium dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)] dark:text-white"
-                  >
-                    <option value="English">English</option>
-                    <option value="Bengali">Bengali</option>
-                    <option value="Hindi">Hindi</option>
-                  </select>
-
-                  <label className="flex items-center gap-1.5 font-medium">
-                    <input
-                      type="checkbox"
-                      checked={Boolean(testModal.item.shuffle)}
-                      onChange={(e) =>
-                        setTestModal({
-                          ...testModal,
-                          item: { ...testModal.item, shuffle: e.target.checked },
-                        })
-                      }
-                      className="h-4 w-4 accent-[var(--navy)]"
-                    />
-                    <span>Random / Shuffle</span>
-                  </label>
-
-                  <label className="flex items-center gap-1.5 font-medium">
-                    <input
-                      type="checkbox"
-                      checked={testModal.item.published !== false}
-                      onChange={(e) =>
-                        setTestModal({
-                          ...testModal,
-                          item: { ...testModal.item, published: e.target.checked },
-                        })
-                      }
-                      className="h-4 w-4 accent-[var(--navy)]"
-                    />
-                    <span>{t.common.published}</span>
-                  </label>
-                </div>
-
-                <div className="flex flex-wrap items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setTestModal({
-                        ...testModal,
-                        tab: 'bulk',
-                        bulkText: SAMPLE_BULK_MCQ_TEXT,
-                        correctOverrides: {},
-                      })
-                    }
-                    className="rounded-lg border border-emerald-600/40 bg-emerald-50 px-2.5 py-1 text-xs font-bold text-emerald-800 hover:bg-emerald-100 dark:bg-emerald-950/40 dark:text-emerald-300"
-                  >
-                    Load Sample Format
-                  </button>
-                  {testModal.bulkText && (
+                  <div className="flex items-center gap-2">
                     <button
                       type="button"
                       onClick={() =>
-                        setTestModal({
-                          ...testModal,
-                          bulkText: '',
+                        setBulkQbModal({
+                          ...bulkQbModal,
+                          rawText: SAMPLE_BULK_MCQ_TEXT,
                           correctOverrides: {},
                         })
                       }
-                      className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-semibold text-slate-600 hover:bg-slate-100 dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)] dark:text-slate-300"
+                      className="rounded-md border border-emerald-600/35 bg-emerald-50 px-2.5 py-1 text-xs font-bold text-emerald-800 hover:bg-emerald-100 dark:bg-emerald-950/40 dark:text-emerald-300"
                     >
-                      Clear Text
+                      Load Sample
                     </button>
-                  )}
-                </div>
-              </div>
-            </div>
-
-            {modalSecondsPerQ < 30 && (
-              <div className="flex items-start gap-2.5 rounded-xl border border-amber-300 bg-amber-50 p-3 text-xs font-medium text-amber-900 dark:border-amber-700/60 dark:bg-amber-950/40 dark:text-amber-200">
-                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
-                <div>
-                  <strong>Low time warning:</strong> Only{' '}
-                  <span className="font-mono-num font-bold">{Math.round(modalSecondsPerQ)}s</span>{' '}
-                  per question ({modalMinutes} min for {modalQCount} questions), which is under 30 seconds per question. Recommend at least{' '}
-                  <span className="font-mono-num font-bold">{minRecommendedMinutes} min</span>.
-                </div>
-              </div>
-            )}
-
-            {/* Step 2: Mode Switcher */}
-            <div className="space-y-2 border-b border-slate-200 pb-2 dark:border-[var(--dark-line)]">
-              <div className="text-xs font-bold text-[var(--navy)] dark:text-[var(--yellow)]">
-                Step 2 — Add Questions (Paste New MCQs or Pick from Question Bank)
-              </div>
-              <div className="flex flex-wrap items-center gap-2">
-              <button
-                type="button"
-                onClick={() => setTestModal({ ...testModal, tab: 'bulk' })}
-                className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-bold transition-colors sm:text-sm ${
-                  testModal.tab === 'bulk'
-                    ? 'bg-[var(--navy)] text-white dark:bg-[var(--yellow)] dark:text-[var(--accent-ink)]'
-                    : 'bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-[var(--dark-soft)] dark:text-slate-200'
-                }`}
-              >
-                <Sparkles className="h-3.5 w-3.5" />
-                <span>
-                  Write / Paste Bulk MCQs ({parsedTestBulk.items.length})
-                </span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setTestModal({ ...testModal, tab: 'bank' })}
-                className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-bold transition-colors sm:text-sm ${
-                  testModal.tab === 'bank'
-                    ? 'bg-[var(--navy)] text-white dark:bg-[var(--yellow)] dark:text-[var(--accent-ink)]'
-                    : 'bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-[var(--dark-soft)] dark:text-slate-200'
-                }`}
-              >
-                <HelpCircle className="h-3.5 w-3.5" />
-                <span>
-                  Existing Question Bank ({(testModal.item.questionIds || []).length} selected)
-                </span>
-              </button>
-              </div>
-            </div>
-
-            {testModal.tab === 'bulk' ? (
-              <BulkMcqStudioEditor
-                rawText={testModal.bulkText}
-                onChangeRawText={(bulkText) =>
-                  setTestModal({ ...testModal, bulkText, correctOverrides: {} })
-                }
-                parsed={parsedTestBulk}
-                correctOverrides={testModal.correctOverrides}
-                onSelectCorrect={(qIdx, optIdx) =>
-                  setTestModal({
-                    ...testModal,
-                    correctOverrides: { ...testModal.correctOverrides, [qIdx]: optIdx },
-                  })
-                }
-              />
-            ) : (
-              <div className="space-y-3">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex flex-wrap items-center gap-3 text-xs sm:text-sm">
-                    <span className="font-semibold text-slate-600 dark:text-[var(--dark-muted)]">
-                      Auto-include Subjects (when 0 specific selected):
-                    </span>
-                    {(['gk', 'cs'] as const).map((sk) => {
-                      const checked = testModal.item.subjectKeys.includes(sk);
-                      return (
-                        <label key={sk} className="flex items-center gap-1.5">
-                          <input
-                            type="checkbox"
-                            checked={checked}
-                            onChange={(e) => {
-                              const next = e.target.checked
-                                ? [...testModal.item.subjectKeys, sk]
-                                : testModal.item.subjectKeys.filter((x) => x !== sk);
-                              setTestModal({
-                                ...testModal,
-                                item: {
-                                  ...testModal.item,
-                                  subjectKeys: next.length ? next : [sk],
-                                },
-                              });
-                            }}
-                            className="h-4 w-4 accent-[var(--navy)]"
-                          />
-                          <span>{sk === 'gk' ? 'General Knowledge' : 'Computer Knowledge'}</span>
-                        </label>
-                      );
-                    })}
+                    {bulkQbModal.rawText && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setBulkQbModal({ ...bulkQbModal, rawText: '', correctOverrides: {} })
+                        }
+                        className="rounded-md border border-slate-200 px-2.5 py-1 text-xs font-semibold text-slate-600 hover:bg-slate-100 dark:border-[var(--dark-line)] dark:text-slate-300 dark:hover:bg-[var(--dark-soft)]"
+                      >
+                        Clear
+                      </button>
+                    )}
                   </div>
-                  <input
-                    type="search"
-                    value={testModal.bankSearch}
-                    onChange={(e) => setTestModal({ ...testModal, bankSearch: e.target.value })}
-                    placeholder="Filter questions…"
-                    className="h-8 w-full rounded-lg border border-slate-200 bg-white px-3 text-xs sm:w-60 dark:border-[var(--dark-line)] dark:bg-[var(--dark-soft)] dark:text-white"
+                </div>
+
+                <div className="min-h-0 flex-1 overflow-hidden">
+                  <BulkMcqStudioEditor
+                    rawText={bulkQbModal.rawText}
+                    onChangeRawText={(rawText) =>
+                      setBulkQbModal({ ...bulkQbModal, rawText, correctOverrides: {} })
+                    }
+                    parsed={parsedQbBulk}
+                    correctOverrides={bulkQbModal.correctOverrides}
+                    onSelectCorrect={(qIdx, optIdx) =>
+                      setBulkQbModal({
+                        ...bulkQbModal,
+                        correctOverrides: { ...bulkQbModal.correctOverrides, [qIdx]: optIdx },
+                      })
+                    }
                   />
                 </div>
-
-                <div className="max-h-64 space-y-1.5 overflow-y-auto rounded-xl border border-slate-200 p-3 text-xs dark:border-[var(--dark-line)]">
-                  {state.questions
-                    .filter(
-                      (q) =>
-                        !testModal.bankSearch.trim() ||
-                        q.question.toLowerCase().includes(testModal.bankSearch.trim().toLowerCase())
-                    )
-                    .map((q) => {
-                      const selected = (testModal.item.questionIds || []).includes(q.id);
-                      return (
-                        <label
-                          key={q.id}
-                          className="flex cursor-pointer items-start gap-2 rounded-lg p-1.5 hover:bg-slate-50 dark:hover:bg-[var(--dark-soft)]"
-                        >
-                          <input
-                            type="checkbox"
-                            checked={selected}
-                            onChange={(e) => {
-                              const prevIds = testModal.item.questionIds || [];
-                              const nextIds = e.target.checked
-                                ? [...prevIds, q.id]
-                                : prevIds.filter((id) => id !== q.id);
-                              setTestModal({
-                                ...testModal,
-                                item: { ...testModal.item, questionIds: nextIds },
-                              });
-                            }}
-                            className="mt-0.5 h-3.5 w-3.5 accent-[var(--navy)]"
-                          />
-                          <span className="text-slate-700 dark:text-slate-200">
-                            <strong>[{q.subjectKey.toUpperCase()}]</strong> {q.question}
-                          </span>
-                        </label>
-                      );
-                    })}
-                </div>
               </div>
-            )}
+            </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 pt-3 dark:border-[var(--dark-line)]">
-              <div className="text-xs text-slate-600 dark:text-[var(--dark-muted)]">
-                Total questions linked after save:{' '}
-                <strong className="font-mono-num text-slate-900 dark:text-white">
-                  {(testModal.item.questionIds || []).length + parsedTestBulk.items.length}
-                </strong>
-                {(testModal.item.questionIds || []).length + parsedTestBulk.items.length === 0 &&
-                  ' (will auto-include by subject)'}
+            {/* Pinned Bottom Action Bar */}
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 bg-slate-50/70 px-5 py-3 dark:border-[var(--dark-line)] dark:bg-[var(--dark-bg)]">
+              <div className="font-mono-num text-xs font-medium text-slate-600 dark:text-[var(--dark-muted)]">
+                {parsedQbBulk.items.length} question{parsedQbBulk.items.length === 1 ? '' : 's'} ready
+                {bulkQbModal.destinationMode === 'new_test' &&
+                  ` · New ${bulkQbModal.newTestType}`}
               </div>
               <div className="flex items-center gap-2">
                 <button
                   type="button"
-                  onClick={() => setTestModal(null)}
-                  className="rounded-xl border border-slate-200 px-4 py-2 text-sm font-semibold dark:border-[var(--dark-line)]"
+                  onClick={() => {
+                    setNewBoxTarget(null);
+                    setNewSubTarget(null);
+                    setBulkQbModal(null);
+                  }}
+                  className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)] dark:text-slate-200"
                 >
                   {t.common.cancel}
                 </button>
                 <button
                   type="submit"
-                  disabled={savingBusy}
-                  className="rounded-xl bg-[var(--navy)] px-5 py-2 text-sm font-bold text-white disabled:opacity-60 dark:bg-[var(--yellow)] dark:text-[var(--accent-ink)]"
+                  disabled={savingBusy || parsedQbBulk.items.length === 0}
+                  className="rounded-lg bg-[var(--navy)] px-5 py-2 text-xs font-bold text-white hover:opacity-95 disabled:opacity-50 dark:bg-[var(--yellow)] dark:text-[var(--accent-ink)]"
                 >
                   {savingBusy
                     ? 'Saving…'
-                    : parsedTestBulk.items.length > 0
-                      ? `Save Test & Add ${parsedTestBulk.items.length} Question${parsedTestBulk.items.length === 1 ? '' : 's'}`
-                      : t.common.save}
+                    : bulkQbModal.destinationMode === 'new_test'
+                      ? `Publish ${parsedQbBulk.items.length} MCQs as ${bulkQbModal.newTestType}`
+                      : bulkQbModal.destinationMode === 'existing_test'
+                        ? `Add ${parsedQbBulk.items.length} MCQs to Test`
+                        : `Import ${parsedQbBulk.items.length} Question${
+                            parsedQbBulk.items.length === 1 ? '' : 's'
+                          }`}
                 </button>
               </div>
             </div>
           </form>
         </ModalShell>
+      )}
+
+      {/* Split-Pane Quiz & Mock Test Studio */}
+      {testModal && (() => {
+        const linkedPlusParsedCount =
+          (testModal.item.questionIds || []).length + parsedTestBulk.items.length;
+        const autoQCount =
+          linkedPlusParsedCount > 0
+            ? linkedPlusParsedCount
+            : testModal.item.type === 'Daily Quiz'
+              ? 10
+              : testModal.item.type === 'Mock Test'
+                ? 50
+                : 20;
+        const modalQCount = Math.max(
+          1,
+          testModal.timingEdited
+            ? testModal.item.questionCount ?? autoQCount
+            : linkedPlusParsedCount > 0
+              ? linkedPlusParsedCount
+              : testModal.item.questionCount ?? autoQCount
+        );
+        const suggestedMinutes =
+          testModal.item.type === 'Daily Quiz'
+            ? Math.max(5, Math.min(360, Math.ceil(modalQCount * 0.6)))
+            : Math.max(10, Math.min(360, Math.ceil(modalQCount * 0.8)));
+        const modalMinutes = Math.max(
+          1,
+          testModal.timingEdited
+            ? Number(testModal.item.minutes) || suggestedMinutes
+            : linkedPlusParsedCount > 0
+              ? suggestedMinutes
+              : Number(testModal.item.minutes) || suggestedMinutes
+        );
+        const modalSecondsPerQ = (modalMinutes * 60) / modalQCount;
+        const minRecommendedMinutes = Math.ceil((modalQCount * 30) / 60);
+        const advOpen = Boolean(
+          testModal.showAdvanced ||
+            (testModal.mode === 'edit' && (testModal.item.isMegaMock || testModal.item.scheduledAt))
+        );
+
+        return (
+          <ModalShell
+            title={
+              testModal.mode === 'add'
+                ? 'Quiz & Mock Test Studio'
+                : 'Edit Quiz / Mock Test'
+            }
+            subtitle={`${modalQCount} Qs · ${modalMinutes} min · ${getSubjectLabel(
+              testModal.bulkSubjectKey
+            )} · ${testModal.bulkLanguage}`}
+            onClose={() => {
+              setNewBoxTarget(null);
+              setNewSubTarget(null);
+              setTestModal(null);
+            }}
+            maxWidthClass="max-w-6xl"
+            flushBody
+          >
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                if (!testModal.item.name.trim()) return;
+                setSavingBusy(true);
+                try {
+                  let newlySavedIds: string[] = [];
+                  if (parsedTestBulk.items.length > 0) {
+                    const now = Date.now();
+                    const subjectName = getSubjectLabel(testModal.bulkSubjectKey);
+                    const docsToSave: QuestionItem[] = parsedTestBulk.items.map((item, idx) => ({
+                      id: `q_${now}_${idx}`,
+                      subjectKey: testModal.bulkSubjectKey,
+                      subjectName,
+                      language: testModal.bulkLanguage,
+                      question: item.question,
+                      options: item.options,
+                      correctIndex:
+                        testModal.correctOverrides[idx] !== undefined
+                          ? testModal.correctOverrides[idx]
+                          : item.correctIndex,
+                      explanation: item.explanation,
+                      published: testModal.item.published !== false,
+                    }));
+                    newlySavedIds = await saveQuestionsBatchDoc(docsToSave);
+                  }
+
+                  const existingIds = testModal.item.questionIds || [];
+                  const mergedIds = Array.from(new Set([...existingIds, ...newlySavedIds]));
+                  const mergedSubjects = Array.from(
+                    new Set(
+                      newlySavedIds.length > 0
+                        ? [...testModal.item.subjectKeys, testModal.bulkSubjectKey]
+                        : testModal.item.subjectKeys.length
+                          ? testModal.item.subjectKeys
+                          : [testModal.bulkSubjectKey]
+                    )
+                  );
+
+                  const finalQCount =
+                    !testModal.timingEdited && mergedIds.length > 0
+                      ? mergedIds.length
+                      : testModal.item.questionCount ?? (mergedIds.length || modalQCount);
+                  const finalMinutes =
+                    !testModal.timingEdited && mergedIds.length > 0
+                      ? testModal.item.type === 'Daily Quiz'
+                        ? Math.max(5, Math.min(360, Math.ceil(finalQCount * 0.6)))
+                        : Math.max(10, Math.min(360, Math.ceil(finalQCount * 0.8)))
+                      : modalMinutes;
+
+                  await saveTestDoc(
+                    {
+                      ...testModal.item,
+                      questionCount: finalQCount,
+                      minutes: finalMinutes,
+                      subjectKeys: mergedSubjects.length ? mergedSubjects : [testModal.bulkSubjectKey || 'gk'],
+                      questionIds: mergedIds,
+                    },
+                    testModal.mode === 'add' ? 'create' : 'update'
+                  );
+                  setNewBoxTarget(null);
+                  setNewSubTarget(null);
+                  setTestModal(null);
+                  showToast(
+                    newlySavedIds.length > 0
+                      ? `Published "${testModal.item.name.trim()}" with ${newlySavedIds.length} MCQ(s)!`
+                      : 'Test saved to Firebase!'
+                  );
+                } finally {
+                  setSavingBusy(false);
+                }
+              }}
+              className="flex min-h-0 flex-1 flex-col overflow-hidden"
+            >
+              <div className="grid min-h-0 flex-1 grid-cols-1 overflow-hidden lg:grid-cols-12">
+                {/* Left Setup Inspector Rail */}
+                <div className="divide-y divide-slate-200/80 overflow-y-auto border-b border-slate-200 bg-slate-50/75 p-4 sm:p-5 lg:col-span-4 lg:border-r lg:border-b-0 dark:divide-[var(--dark-line)] dark:border-[var(--dark-line)] dark:bg-[var(--dark-bg)]">
+                  {/* Block 1: 3-Field Core Setup */}
+                  <div className="space-y-3 pb-4">
+                    <div>
+                      <label className="mb-1 block text-xs font-bold text-slate-800 dark:text-slate-100">
+                        1. Quiz / Test Name
+                      </label>
+                      <input
+                        type="text"
+                        required
+                        value={testModal.item.name}
+                        onChange={(e) =>
+                          setTestModal({
+                            ...testModal,
+                            item: { ...testModal.item, name: e.target.value },
+                          })
+                        }
+                        placeholder="e.g. WBCS History Practice Set 1"
+                        className="h-9 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm font-medium text-slate-900 dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)] dark:text-white"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="mb-1 block text-xs font-bold text-slate-800 dark:text-slate-100">
+                        2. Where to Publish
+                      </label>
+                      <select
+                        value={testModal.item.type}
+                        onChange={(e) => {
+                          const nextType = e.target.value as TestDefinition['type'];
+                          setTestModal({
+                            ...testModal,
+                            item: {
+                              ...testModal.item,
+                              type: nextType,
+                              ...(testModal.mode === 'add' && !testModal.timingEdited
+                                ? nextType === 'Daily Quiz'
+                                  ? {
+                                      questionCount: 10,
+                                      minutes: 5,
+                                      negativeMarking: 0,
+                                      shuffle: true,
+                                    }
+                                  : nextType === 'Mock Test'
+                                    ? {
+                                        questionCount: 50,
+                                        minutes: 40,
+                                        negativeMarking: 0.25,
+                                        shuffle: false,
+                                      }
+                                    : {
+                                        questionCount: 20,
+                                        minutes: 15,
+                                        negativeMarking: 0.25,
+                                      }
+                                : {}),
+                            },
+                          });
+                        }}
+                        className="h-9 w-full rounded-lg border border-slate-300 bg-white px-2.5 text-sm font-medium text-slate-900 dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)] dark:text-white"
+                      >
+                        <option value="Daily Quiz">Daily Quiz</option>
+                        <option value="Mock Test">Mock Test</option>
+                        <option value="Sectional Test">Sectional Test</option>
+                        <option value="Previous-Year Paper">Previous-Year Paper</option>
+                      </select>
+                    </div>
+
+                    <div>
+                      <label className="mb-1 block text-xs font-bold text-slate-800 dark:text-slate-100">
+                        3. Exam Box (Police, SSC, WBCS…)
+                      </label>
+                      <div className="flex items-center gap-1.5">
+                        <select
+                          aria-label="Assign Exam Box"
+                          value=""
+                          onChange={(e) => {
+                            const eid = e.target.value;
+                            if (!eid) return;
+                            const prev = testModal.item.examIds || [];
+                            if (!prev.includes(eid)) {
+                              setTestModal({
+                                ...testModal,
+                                item: { ...testModal.item, examIds: [...prev, eid] },
+                              });
+                            }
+                          }}
+                          className="h-9 min-w-0 flex-1 rounded-lg border border-slate-300 bg-white px-2.5 text-xs font-medium text-slate-900 dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)] dark:text-white"
+                        >
+                          <option value="">Select Exam Box…</option>
+                          {examCategories.map((ex) => (
+                            <option key={ex.id} value={ex.id}>
+                              {ex.name} ({ex.group})
+                            </option>
+                          ))}
+                        </select>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setNewBoxName('');
+                            setNewBoxDesc('');
+                            setNewBoxGroup('State & WB');
+                            setNewBoxTarget((prev) => (prev === 'test' ? null : 'test'));
+                          }}
+                          className="inline-flex h-9 shrink-0 items-center gap-1 rounded-lg border border-[var(--navy)] bg-white px-2.5 text-xs font-bold text-[var(--navy)] hover:bg-[var(--light-soft)] dark:border-[var(--yellow)] dark:bg-[var(--dark-surface)] dark:text-[var(--yellow)]"
+                        >
+                          <Plus className="h-3.5 w-3.5" />
+                          <span>New Box</span>
+                        </button>
+                      </div>
+
+                      {(testModal.item.examIds || []).length > 0 && (
+                        <div className="mt-2 flex flex-wrap gap-1.5">
+                          {(testModal.item.examIds || []).map((eid) => {
+                            const label = examCategories.find((x) => x.id === eid)?.name || eid;
+                            return (
+                              <button
+                                key={eid}
+                                type="button"
+                                onClick={() =>
+                                  setTestModal({
+                                    ...testModal,
+                                    item: {
+                                      ...testModal.item,
+                                      examIds: (testModal.item.examIds || []).filter(
+                                        (id) => id !== eid
+                                      ),
+                                    },
+                                  })
+                                }
+                                title={`Remove ${label}`}
+                                className="inline-flex items-center gap-1 rounded-md border border-[var(--navy)]/25 bg-[var(--navy)]/10 px-2 py-0.5 text-xs font-semibold text-[var(--navy)] hover:bg-rose-50 hover:text-rose-700 dark:border-[var(--yellow)]/30 dark:bg-[var(--yellow)]/15 dark:text-[var(--yellow)]"
+                              >
+                                <span>{label}</span>
+                                <X className="h-3 w-3" />
+                              </button>
+                            );
+                          })}
+                        </div>
+                      )}
+
+                      {newBoxTarget === 'test' && (
+                        <div className="mt-2 space-y-2 border-t border-slate-200 pt-2.5 dark:border-[var(--dark-line)]">
+                          <input
+                            type="text"
+                            value={newBoxName}
+                            onChange={(e) => setNewBoxName(e.target.value)}
+                            placeholder="New Exam Box Name (e.g. Kolkata Police)"
+                            className="h-8 w-full rounded-lg border border-slate-300 bg-white px-2.5 text-xs dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)] dark:text-white"
+                          />
+                          <div className="flex items-center gap-1.5">
+                            <select
+                              value={newBoxGroup}
+                              onChange={(e) =>
+                                setNewBoxGroup(
+                                  e.target.value as 'All India' | 'State & WB' | 'Computer'
+                                )
+                              }
+                              className="h-8 flex-1 rounded-lg border border-slate-300 bg-white px-2 text-xs dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)] dark:text-white"
+                            >
+                              <option value="State & WB">State &amp; WB</option>
+                              <option value="All India">All India</option>
+                              <option value="Computer">Computer</option>
+                            </select>
+                            <button
+                              type="button"
+                              disabled={newBoxBusy || newBoxName.trim().length < 2}
+                              onClick={async () => {
+                                setNewBoxBusy(true);
+                                try {
+                                  const created = await createCustomExamBox({
+                                    name: newBoxName,
+                                    group: newBoxGroup,
+                                    description: newBoxDesc,
+                                  });
+                                  const prev = testModal.item.examIds || [];
+                                  if (!prev.includes(created.id)) {
+                                    setTestModal({
+                                      ...testModal,
+                                      item: { ...testModal.item, examIds: [...prev, created.id] },
+                                    });
+                                  }
+                                  setNewBoxTarget(null);
+                                  setNewBoxName('');
+                                  showToast(`Created exam box "${created.name}" & selected it!`);
+                                } finally {
+                                  setNewBoxBusy(false);
+                                }
+                              }}
+                              className="h-8 rounded-lg bg-emerald-600 px-2.5 text-xs font-bold text-white hover:bg-emerald-700 disabled:opacity-50"
+                            >
+                              {newBoxBusy ? 'Saving…' : 'Create'}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setNewBoxTarget(null)}
+                              className="h-8 rounded-lg border border-slate-300 px-2 text-xs font-semibold text-slate-600 dark:border-[var(--dark-line)] dark:text-slate-300"
+                            >
+                              Cancel
+                            </button>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Block 2: Subject, Language & Live Status */}
+                  <div className="space-y-3 py-4">
+                    <div>
+                      <div className="mb-1 flex items-center justify-between gap-2">
+                        <label className="text-xs font-semibold text-slate-600 dark:text-[var(--dark-muted)]">
+                          Subject
+                        </label>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setNewSubName('');
+                            setNewSubTarget((prev) => (prev === 'test' ? null : 'test'));
+                          }}
+                          className="inline-flex items-center gap-0.5 text-[11px] font-bold text-[var(--navy)] hover:underline dark:text-[var(--yellow)]"
+                        >
+                          <Plus className="h-3 w-3" />
+                          <span>New Subject</span>
+                        </button>
+                      </div>
+                      <select
+                        aria-label="Bulk Subject"
+                        value={testModal.bulkSubjectKey}
+                        onChange={(e) => {
+                          const nextSub = e.target.value;
+                          setTestModal({
+                            ...testModal,
+                            bulkSubjectKey: nextSub,
+                            item:
+                              testModal.mode === 'add' &&
+                              (testModal.item.questionIds || []).length === 0
+                                ? { ...testModal.item, subjectKeys: [nextSub] }
+                                : testModal.item,
+                          });
+                        }}
+                        className="h-9 w-full rounded-lg border border-slate-300 bg-white px-2.5 text-xs font-medium dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)] dark:text-white"
+                      >
+                        {subjectOptions.map((sub) => (
+                          <option key={sub.key} value={sub.key}>
+                            {sub.name}
+                          </option>
+                        ))}
+                      </select>
+
+                      {newSubTarget === 'test' && (
+                        <div className="mt-2 flex items-center gap-1.5 border-t border-slate-200 pt-2 dark:border-[var(--dark-line)]">
+                          <input
+                            type="text"
+                            value={newSubName}
+                            onChange={(e) => setNewSubName(e.target.value)}
+                            placeholder="e.g. Biology, Bengali Grammar"
+                            className="h-8 min-w-0 flex-1 rounded-lg border border-slate-300 bg-white px-2.5 text-xs dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)] dark:text-white"
+                          />
+                          <button
+                            type="button"
+                            disabled={newSubBusy || newSubName.trim().length < 2}
+                            onClick={async () => {
+                              setNewSubBusy(true);
+                              try {
+                                const created = await createCustomSubject({ name: newSubName });
+                                setTestModal({
+                                  ...testModal,
+                                  bulkSubjectKey: created.key,
+                                  item: {
+                                    ...testModal.item,
+                                    subjectKeys: Array.from(
+                                      new Set([...(testModal.item.subjectKeys || []), created.key])
+                                    ),
+                                  },
+                                });
+                                setNewSubTarget(null);
+                                setNewSubName('');
+                                showToast(`Added subject "${created.name}" & selected it!`);
+                              } finally {
+                                setNewSubBusy(false);
+                              }
+                            }}
+                            className="h-8 shrink-0 rounded-lg bg-emerald-600 px-2.5 text-xs font-bold text-white hover:bg-emerald-700 disabled:opacity-50"
+                          >
+                            {newSubBusy ? 'Adding…' : 'Add'}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setNewSubTarget(null)}
+                            className="h-8 shrink-0 rounded-lg border border-slate-300 px-2 text-xs font-semibold text-slate-600 dark:border-[var(--dark-line)] dark:text-slate-300"
+                          >
+                            Cancel
+                          </button>
+                        </div>
+                      )}
+                    </div>
+
+                    <div>
+                      <label className="mb-1 block text-xs font-semibold text-slate-600 dark:text-[var(--dark-muted)]">
+                        Language
+                      </label>
+                      <select
+                        aria-label="Bulk MCQ Language"
+                        value={testModal.bulkLanguage}
+                        onChange={(e) =>
+                          setTestModal({
+                            ...testModal,
+                            bulkLanguage: e.target.value as QuestionLanguage,
+                          })
+                        }
+                        className="h-9 w-full rounded-lg border border-slate-300 bg-white px-2.5 text-xs font-medium dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)] dark:text-white"
+                      >
+                        <option value="English">English</option>
+                        <option value="Bengali">Bengali</option>
+                        <option value="Hindi">Hindi</option>
+                      </select>
+                    </div>
+
+                    <label className="flex cursor-pointer items-center justify-between rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)]">
+                      <span>{t.common.published}</span>
+                      <input
+                        type="checkbox"
+                        checked={testModal.item.published !== false}
+                        onChange={(e) =>
+                          setTestModal({
+                            ...testModal,
+                            item: { ...testModal.item, published: e.target.checked },
+                          })
+                        }
+                        className="h-4 w-4 accent-[var(--navy)]"
+                      />
+                    </label>
+                  </div>
+
+                  {/* Block 3: Collapsible Advanced Settings */}
+                  <div className="pt-4">
+                    <button
+                      type="button"
+                      onClick={() => setTestModal({ ...testModal, showAdvanced: !advOpen })}
+                      aria-expanded={advOpen}
+                      className="flex w-full items-center justify-between gap-2 text-left"
+                    >
+                      <span className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-800 dark:text-slate-100">
+                        <Sliders className="h-3.5 w-3.5 text-[var(--navy)] dark:text-[var(--yellow)]" />
+                        <span>Advanced Settings</span>
+                      </span>
+                      <span className="inline-flex items-center gap-1.5 font-mono-num text-[11px] font-semibold text-slate-500 dark:text-[var(--dark-muted)]">
+                        <span>
+                          {modalQCount}Q · {modalMinutes}m · -{testModal.item.negativeMarking}
+                        </span>
+                        <ChevronDown
+                          className={`h-4 w-4 transition-transform ${advOpen ? 'rotate-180' : ''}`}
+                        />
+                      </span>
+                    </button>
+
+                    {advOpen && (
+                      <div className="mt-3 space-y-3">
+                        <div className="grid grid-cols-3 gap-2">
+                          <div>
+                            <label className="mb-1 block text-[11px] font-semibold text-slate-600 dark:text-[var(--dark-muted)]">
+                              Questions
+                            </label>
+                            <input
+                              type="number"
+                              min={1}
+                              max={500}
+                              value={modalQCount}
+                              onChange={(e) =>
+                                setTestModal({
+                                  ...testModal,
+                                  timingEdited: true,
+                                  item: {
+                                    ...testModal.item,
+                                    questionCount: Math.max(
+                                      1,
+                                      Math.min(500, Number(e.target.value) || 10)
+                                    ),
+                                  },
+                                })
+                              }
+                              className="h-8 w-full rounded-lg border border-slate-300 bg-white px-2 font-mono-num text-xs dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)] dark:text-white"
+                            />
+                          </div>
+                          <div>
+                            <label className="mb-1 block text-[11px] font-semibold text-slate-600 dark:text-[var(--dark-muted)]">
+                              Minutes
+                            </label>
+                            <input
+                              type="number"
+                              min={1}
+                              max={360}
+                              value={modalMinutes}
+                              onChange={(e) =>
+                                setTestModal({
+                                  ...testModal,
+                                  timingEdited: true,
+                                  item: {
+                                    ...testModal.item,
+                                    minutes: Math.max(1, Math.min(360, Number(e.target.value) || 5)),
+                                  },
+                                })
+                              }
+                              className="h-8 w-full rounded-lg border border-slate-300 bg-white px-2 font-mono-num text-xs dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)] dark:text-white"
+                            />
+                          </div>
+                          <div>
+                            <label className="mb-1 block text-[11px] font-semibold text-slate-600 dark:text-[var(--dark-muted)]">
+                              Neg. Mark
+                            </label>
+                            <input
+                              type="number"
+                              min={0}
+                              max={5}
+                              step={0.25}
+                              value={testModal.item.negativeMarking}
+                              onChange={(e) =>
+                                setTestModal({
+                                  ...testModal,
+                                  item: {
+                                    ...testModal.item,
+                                    negativeMarking: Number(e.target.value) || 0,
+                                  },
+                                })
+                              }
+                              className="h-8 w-full rounded-lg border border-slate-300 bg-white px-2 font-mono-num text-xs dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)] dark:text-white"
+                            />
+                          </div>
+                        </div>
+
+                        <label className="flex cursor-pointer items-center justify-between rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)]">
+                          <span>Shuffle Questions</span>
+                          <input
+                            type="checkbox"
+                            checked={Boolean(testModal.item.shuffle)}
+                            onChange={(e) =>
+                              setTestModal({
+                                ...testModal,
+                                item: { ...testModal.item, shuffle: e.target.checked },
+                              })
+                            }
+                            className="h-4 w-4 accent-[var(--navy)]"
+                          />
+                        </label>
+
+                        <label className="flex cursor-pointer items-center justify-between rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-[var(--navy)] dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)] dark:text-[var(--yellow)]">
+                          <span>Mega Live Mock (Home Countdown)</span>
+                          <input
+                            type="checkbox"
+                            checked={Boolean(testModal.item.isMegaMock)}
+                            onChange={(e) =>
+                              setTestModal({
+                                ...testModal,
+                                item: { ...testModal.item, isMegaMock: e.target.checked },
+                              })
+                            }
+                            className="h-4 w-4 accent-[var(--navy)]"
+                          />
+                        </label>
+
+                        <div>
+                          <div className="mb-1 flex items-center justify-between">
+                            <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-600 dark:text-[var(--dark-muted)]">
+                              <CalendarClock className="h-3.5 w-3.5" />
+                              <span>Schedule Unlock (Optional)</span>
+                            </span>
+                            {testModal.item.scheduledAt && (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setTestModal({
+                                    ...testModal,
+                                    item: { ...testModal.item, scheduledAt: undefined },
+                                  })
+                                }
+                                className="text-[11px] font-semibold text-rose-600 hover:underline"
+                              >
+                                Clear
+                              </button>
+                            )}
+                          </div>
+                          <input
+                            type="datetime-local"
+                            value={toDatetimeLocalValue(testModal.item.scheduledAt)}
+                            onChange={(e) =>
+                              setTestModal({
+                                ...testModal,
+                                item: {
+                                  ...testModal.item,
+                                  scheduledAt: fromDatetimeLocalValue(e.target.value),
+                                },
+                              })
+                            }
+                            className="h-8 w-full rounded-lg border border-slate-300 bg-white px-2 font-mono-num text-xs dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)] dark:text-white"
+                          />
+                        </div>
+
+                        {modalSecondsPerQ < 30 && (
+                          <div className="flex items-start gap-2 rounded-lg border border-amber-300 bg-amber-50 p-2.5 text-[11px] font-medium text-amber-900 dark:border-amber-700/60 dark:bg-amber-950/40 dark:text-amber-200">
+                            <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-600" />
+                            <span>
+                              Low time: {Math.round(modalSecondsPerQ)}s/Q. Recommend{' '}
+                              {minRecommendedMinutes}+ min.
+                            </span>
+                          </div>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                {/* Right Main MCQ Workbench */}
+                <div className="flex min-h-0 flex-col overflow-hidden bg-white lg:col-span-8 dark:bg-[var(--dark-surface)]">
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 px-4 py-2.5 dark:border-[var(--dark-line)]">
+                    <div className="inline-flex items-center gap-1 rounded-lg bg-slate-100 p-1 dark:bg-[var(--dark-soft)]">
+                      <button
+                        type="button"
+                        onClick={() => setTestModal({ ...testModal, tab: 'bulk' })}
+                        className={`rounded-md px-3 py-1 text-xs font-bold whitespace-nowrap transition-colors ${
+                          testModal.tab === 'bulk'
+                            ? 'bg-white text-[var(--navy)] shadow-xs dark:bg-[var(--dark-surface)] dark:text-[var(--yellow)]'
+                            : 'text-slate-600 hover:text-slate-900 dark:text-slate-300'
+                        }`}
+                      >
+                        Paste Bulk MCQs ({parsedTestBulk.items.length})
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setTestModal({ ...testModal, tab: 'bank' })}
+                        className={`rounded-md px-3 py-1 text-xs font-bold whitespace-nowrap transition-colors ${
+                          testModal.tab === 'bank'
+                            ? 'bg-white text-[var(--navy)] shadow-xs dark:bg-[var(--dark-surface)] dark:text-[var(--yellow)]'
+                            : 'text-slate-600 hover:text-slate-900 dark:text-slate-300'
+                        }`}
+                      >
+                        Question Bank ({(testModal.item.questionIds || []).length})
+                      </button>
+                    </div>
+
+                    {testModal.tab === 'bulk' && (
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setTestModal({
+                              ...testModal,
+                              tab: 'bulk',
+                              bulkText: SAMPLE_BULK_MCQ_TEXT,
+                              correctOverrides: {},
+                            })
+                          }
+                          className="rounded-md border border-emerald-600/35 bg-emerald-50 px-2.5 py-1 text-xs font-bold text-emerald-800 hover:bg-emerald-100 dark:bg-emerald-950/40 dark:text-emerald-300"
+                        >
+                          Load Sample
+                        </button>
+                        {testModal.bulkText && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setTestModal({
+                                ...testModal,
+                                bulkText: '',
+                                correctOverrides: {},
+                              })
+                            }
+                            className="rounded-md border border-slate-200 px-2.5 py-1 text-xs font-semibold text-slate-600 hover:bg-slate-100 dark:border-[var(--dark-line)] dark:text-slate-300"
+                          >
+                            Clear
+                          </button>
+                        )}
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="min-h-0 flex-1 overflow-hidden">
+                    {testModal.tab === 'bulk' ? (
+                      <BulkMcqStudioEditor
+                        rawText={testModal.bulkText}
+                        onChangeRawText={(bulkText) =>
+                          setTestModal({ ...testModal, bulkText, correctOverrides: {} })
+                        }
+                        parsed={parsedTestBulk}
+                        correctOverrides={testModal.correctOverrides}
+                        onSelectCorrect={(qIdx, optIdx) =>
+                          setTestModal({
+                            ...testModal,
+                            correctOverrides: { ...testModal.correctOverrides, [qIdx]: optIdx },
+                          })
+                        }
+                      />
+                    ) : (
+                      <div className="flex h-full flex-col gap-3 p-4">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div className="flex flex-wrap items-center gap-3 text-xs">
+                            <span className="font-semibold text-slate-600 dark:text-[var(--dark-muted)]">
+                              Auto-include subjects:
+                            </span>
+                            {subjectOptions.map((sub) => {
+                              const checked = testModal.item.subjectKeys.includes(sub.key);
+                              return (
+                                <label key={sub.key} className="flex items-center gap-1.5 font-medium">
+                                  <input
+                                    type="checkbox"
+                                    checked={checked}
+                                    onChange={(e) => {
+                                      const next = e.target.checked
+                                        ? [...testModal.item.subjectKeys, sub.key]
+                                        : testModal.item.subjectKeys.filter((x) => x !== sub.key);
+                                      setTestModal({
+                                        ...testModal,
+                                        item: {
+                                          ...testModal.item,
+                                          subjectKeys: next.length ? next : [sub.key],
+                                        },
+                                      });
+                                    }}
+                                    className="h-3.5 w-3.5 accent-[var(--navy)]"
+                                  />
+                                  <span>{sub.name}</span>
+                                </label>
+                              );
+                            })}
+                          </div>
+                          <input
+                            type="search"
+                            value={testModal.bankSearch}
+                            onChange={(e) =>
+                              setTestModal({ ...testModal, bankSearch: e.target.value })
+                            }
+                            placeholder="Filter questions…"
+                            className="h-8 w-full rounded-lg border border-slate-300 bg-white px-3 text-xs sm:w-60 dark:border-[var(--dark-line)] dark:bg-[var(--dark-soft)] dark:text-white"
+                          />
+                        </div>
+
+                        <div className="min-h-[260px] flex-1 divide-y divide-slate-100 overflow-y-auto rounded-lg border border-slate-200 dark:divide-[var(--dark-line)] dark:border-[var(--dark-line)]">
+                          {state.questions
+                            .filter(
+                              (q) =>
+                                !testModal.bankSearch.trim() ||
+                                q.question
+                                  .toLowerCase()
+                                  .includes(testModal.bankSearch.trim().toLowerCase())
+                            )
+                            .map((q) => {
+                              const selected = (testModal.item.questionIds || []).includes(q.id);
+                              return (
+                                <label
+                                  key={q.id}
+                                  className="flex cursor-pointer items-start gap-2.5 px-3 py-2 text-xs hover:bg-slate-50 dark:hover:bg-[var(--dark-soft)]"
+                                >
+                                  <input
+                                    type="checkbox"
+                                    checked={selected}
+                                    onChange={(e) => {
+                                      const prevIds = testModal.item.questionIds || [];
+                                      const nextIds = e.target.checked
+                                        ? [...prevIds, q.id]
+                                        : prevIds.filter((id) => id !== q.id);
+                                      setTestModal({
+                                        ...testModal,
+                                        item: { ...testModal.item, questionIds: nextIds },
+                                      });
+                                    }}
+                                    className="mt-0.5 h-3.5 w-3.5 accent-[var(--navy)]"
+                                  />
+                                  <span className="text-slate-700 dark:text-slate-200">
+                                    <strong className="text-[var(--navy)] dark:text-[var(--yellow)]">
+                                      [{q.subjectName || getSubjectLabel(q.subjectKey)}]
+                                    </strong>{' '}
+                                    {q.question}
+                                  </span>
+                                </label>
+                              );
+                            })}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </div>
+
+              {/* Pinned Bottom Action Bar */}
+              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 bg-slate-50/70 px-5 py-3 dark:border-[var(--dark-line)] dark:bg-[var(--dark-bg)]">
+                <div className="font-mono-num text-xs text-slate-600 dark:text-[var(--dark-muted)]">
+                  Linked questions after save:{' '}
+                  <strong className="text-slate-900 dark:text-white">{linkedPlusParsedCount}</strong>
+                  {linkedPlusParsedCount === 0 && ' · Auto-picks by subject'}
+                </div>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setNewBoxTarget(null);
+                      setNewSubTarget(null);
+                      setTestModal(null);
+                    }}
+                    className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)] dark:text-slate-200"
+                  >
+                    {t.common.cancel}
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={savingBusy}
+                    className="rounded-lg bg-[var(--navy)] px-5 py-2 text-xs font-bold text-white hover:opacity-95 disabled:opacity-60 dark:bg-[var(--yellow)] dark:text-[var(--accent-ink)]"
+                  >
+                    {savingBusy
+                      ? 'Saving…'
+                      : parsedTestBulk.items.length > 0
+                        ? `Publish ${testModal.item.type} (${parsedTestBulk.items.length} MCQs)`
+                        : t.common.save}
+                  </button>
+                </div>
+              </div>
+            </form>
+          </ModalShell>
         );
       })()}
 
@@ -8674,68 +9360,54 @@ const BulkMcqStudioEditor: React.FC<{
   onSelectCorrect: (qIdx: number, optIdx: number) => void;
 }> = ({ rawText, onChangeRawText, parsed, correctOverrides, onSelectCorrect }) => {
   return (
-    <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-      {/* Left: Write or Paste MCQs */}
-      <div className="space-y-3 lg:col-span-6">
-        <div className="flex items-center justify-between gap-2">
-          <span className="text-sm font-bold text-slate-900 dark:text-white">
+    <div className="grid h-full min-h-[380px] grid-cols-1 divide-y divide-slate-200 xl:grid-cols-2 xl:divide-x xl:divide-y-0 dark:divide-[var(--dark-line)]">
+      {/* Left Pane: Distraction-Free MCQ Input */}
+      <div className="flex min-h-[260px] flex-col p-4">
+        <div className="mb-2 flex items-center justify-between gap-2">
+          <span className="text-xs font-bold tracking-tight text-slate-800 dark:text-slate-100">
             Write or Paste MCQs
           </span>
-          <span className="rounded-md bg-emerald-50 px-2 py-0.5 font-mono-num text-[11px] font-semibold text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300">
-            Mark [Correct] or * easily
+          <span className="font-mono-num text-[11px] text-slate-500 dark:text-[var(--dark-muted)]">
+            Mark [Correct] or *
           </span>
         </div>
 
         <textarea
-          rows={12}
           value={rawText}
           onChange={(e) => onChangeRawText(e.target.value)}
-          placeholder={`Format Model:\n\n1. Battle of Khanwa was fought between?\nA) Babur and Rana Sanga [Correct]\nB) Humayun and Sher Khan\nC) Akbar and Rana Pratap\nD) Lodi and Rana Sanga\nExplanation: This landmark battle was played on 1527.\n\n2. Next question...\nA) Option 1\nB) Option 2 *\nC) Option 3\nD) Option 4`}
-          className="w-full rounded-xl border-2 border-emerald-500/70 bg-white p-3.5 font-mono-num text-xs leading-relaxed text-slate-900 focus:border-emerald-600 focus:outline-none dark:border-emerald-500/50 dark:bg-[var(--dark-bg)] dark:text-slate-100"
+          placeholder={`1. Battle of Khanwa was fought between?\nA) Babur and Rana Sanga [Correct]\nB) Humayun and Sher Khan\nC) Akbar and Rana Pratap\nD) Lodi and Rana Sanga\nExplanation: This landmark battle was fought in 1527.\n\n2. Next question...\nA) Option 1\nB) Option 2 *\nC) Option 3\nD) Option 4`}
+          className="min-h-[220px] w-full flex-1 resize-none rounded-lg border border-slate-200 bg-slate-50/70 p-3 font-mono-num text-xs leading-relaxed text-slate-900 transition-colors focus:border-[var(--navy)] focus:bg-white focus:outline-none dark:border-[var(--dark-line)] dark:bg-[var(--dark-bg)] dark:text-slate-100 dark:focus:border-[var(--yellow)]"
         />
 
-        <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs text-slate-600 dark:border-[var(--dark-line)] dark:bg-[var(--dark-soft)] dark:text-[var(--dark-muted)]">
-          <div className="mb-1 font-bold text-slate-800 dark:text-white">Format Instructions:</div>
-          <ol className="list-decimal space-y-1 pl-4">
-            <li>
-              Paste multiple questions together (<code className="font-semibold">1.</code>,{' '}
-              <code className="font-semibold">2.</code>, or separated by blank lines) — they split
-              automatically.
-            </li>
-            <li>
-              Put <code className="font-semibold text-emerald-700 dark:text-emerald-300">[Correct]</code>{' '}
-              or <code className="font-semibold text-emerald-700 dark:text-emerald-300">*</code> on the
-              right option (or add <code className="font-semibold">Answer: A</code>).
-            </li>
-            <li>
-              Add <code className="font-semibold text-emerald-700 dark:text-emerald-300">Explanation: text</code>{' '}
-              below options for detailed solution notes.
-            </li>
-          </ol>
-        </div>
+        <p className="mt-2 text-[11px] text-slate-500 dark:text-[var(--dark-muted)]">
+          Separate questions by numbering (<code className="font-mono-num font-semibold">1.</code>,{' '}
+          <code className="font-mono-num font-semibold">2.</code>) or blank lines · Use{' '}
+          <code className="font-mono-num font-semibold">[Correct]</code>,{' '}
+          <code className="font-mono-num font-semibold">*</code>, or{' '}
+          <code className="font-mono-num font-semibold">Answer: A</code> · Add{' '}
+          <code className="font-mono-num font-semibold">Explanation:</code> below options.
+        </p>
       </div>
 
-      {/* Right: Live Auto-Separated Preview */}
-      <div className="flex flex-col space-y-2.5 lg:col-span-6">
-        <div className="flex items-center justify-between">
-          <span className="text-sm font-bold text-slate-900 dark:text-white">
+      {/* Right Pane: Clean Auto-Separated Live Preview */}
+      <div className="flex min-h-[260px] flex-col overflow-hidden p-4">
+        <div className="mb-2 flex items-center justify-between gap-2">
+          <span className="text-xs font-bold tracking-tight text-slate-800 dark:text-slate-100">
             Live Auto-Separated Preview
           </span>
-          <span className="rounded-full bg-[var(--soft-tint)] px-2.5 py-0.5 font-mono-num text-xs font-bold text-[var(--navy)] dark:bg-[var(--dark-soft)] dark:text-[var(--yellow)]">
-            {parsed.items.length} Ready
+          <span className="font-mono-num text-xs font-semibold text-emerald-700 dark:text-emerald-300">
+            {parsed.items.length} ready
           </span>
         </div>
 
-        <div className="max-h-[380px] flex-1 space-y-2.5 overflow-y-auto rounded-xl border border-slate-200 bg-slate-50/70 p-3 dark:border-[var(--dark-line)] dark:bg-[var(--dark-bg)]">
+        <div className="min-h-0 flex-1 divide-y divide-slate-200/80 overflow-y-auto rounded-lg border border-slate-200 bg-slate-50/40 dark:divide-[var(--dark-line)] dark:border-[var(--dark-line)] dark:bg-[var(--dark-bg)]">
           {parsed.items.length === 0 && parsed.warnings.length === 0 ? (
-            <div className="flex h-60 flex-col items-center justify-center text-center text-xs text-slate-500 dark:text-[var(--dark-muted)]">
-              <Sparkles className="mb-2 h-6 w-6 text-slate-400" />
+            <div className="flex h-full min-h-[240px] flex-col items-center justify-center p-6 text-center text-xs text-slate-500 dark:text-[var(--dark-muted)]">
               <p className="font-semibold text-slate-700 dark:text-slate-200">
                 Paste 5, 20, or 100 MCQs on the left
               </p>
               <p className="mt-1 max-w-xs">
-                Every question, option A–D, correct answer, and explanation separates here
-                automatically.
+                Questions, options A–D, correct answers, and explanations appear here automatically.
               </p>
             </div>
           ) : (
@@ -8743,11 +9415,11 @@ const BulkMcqStudioEditor: React.FC<{
               {parsed.warnings.map((w, idx) => (
                 <div
                   key={`warn-${idx}`}
-                  className="flex items-start gap-2 rounded-lg border border-amber-300 bg-amber-50 p-2.5 text-xs text-amber-900 dark:border-amber-700/50 dark:bg-amber-950/30 dark:text-amber-200"
+                  className="flex items-start gap-2 bg-amber-50/80 p-3 text-xs text-amber-900 dark:bg-amber-950/30 dark:text-amber-200"
                 >
-                  <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
+                  <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-600" />
                   <div>
-                    <strong>Q{w.index}:</strong> {w.message}
+                    <strong className="font-mono-num">Q{w.index}:</strong> {w.message}
                   </div>
                 </div>
               ))}
@@ -8758,12 +9430,9 @@ const BulkMcqStudioEditor: React.FC<{
                     ? correctOverrides[qIdx]
                     : item.correctIndex;
                 return (
-                  <div
-                    key={item.tempId}
-                    className="rounded-xl border border-slate-200 bg-white p-3 text-xs dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)]"
-                  >
-                    <div className="font-bold text-slate-900 dark:text-white">
-                      <span className="mr-1.5 font-mono-num text-[var(--navy)] dark:text-[var(--yellow)]">
+                  <div key={item.tempId} className="p-3 text-xs">
+                    <div className="font-semibold text-slate-900 dark:text-white">
+                      <span className="mr-1.5 font-mono-num font-bold text-[var(--navy)] dark:text-[var(--yellow)]">
                         Q{qIdx + 1}.
                       </span>
                       {item.question}
@@ -8777,10 +9446,10 @@ const BulkMcqStudioEditor: React.FC<{
                             type="button"
                             onClick={() => onSelectCorrect(qIdx, oIdx)}
                             title="Click to mark as correct answer"
-                            className={`flex items-center justify-between gap-1.5 rounded-lg border px-2.5 py-1.5 text-left transition-colors ${
+                            className={`flex items-center justify-between gap-1.5 rounded-md border px-2.5 py-1.5 text-left transition-colors ${
                               isRight
                                 ? 'border-emerald-600 bg-emerald-50 font-semibold text-emerald-900 dark:border-emerald-500 dark:bg-emerald-950/40 dark:text-emerald-200'
-                                : 'border-slate-200 bg-slate-50 text-slate-700 hover:border-slate-300 dark:border-[var(--dark-line)] dark:bg-[var(--dark-soft)] dark:text-slate-200'
+                                : 'border-slate-200 bg-white text-slate-700 hover:border-slate-300 dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)] dark:text-slate-200'
                             }`}
                           >
                             <span className="min-w-0 truncate">
@@ -8792,9 +9461,10 @@ const BulkMcqStudioEditor: React.FC<{
                       })}
                     </div>
                     {item.explanation && (
-                      <div className="mt-2 rounded-lg bg-[var(--soft-tint)] px-2.5 py-1.5 text-[11px] text-slate-700 dark:bg-[var(--dark-soft)] dark:text-slate-300">
-                        <strong>Explanation:</strong> {item.explanation}
-                      </div>
+                      <p className="mt-2 text-[11px] text-slate-600 dark:text-slate-300">
+                        <strong className="text-slate-700 dark:text-slate-200">Explanation:</strong>{' '}
+                        {item.explanation}
+                      </p>
                     )}
                   </div>
                 );
@@ -8809,22 +9479,43 @@ const BulkMcqStudioEditor: React.FC<{
 
 const ModalShell: React.FC<{
   title: string;
+  subtitle?: string;
   onClose: () => void;
   children: React.ReactNode;
   maxWidthClass?: string;
-}> = ({ title, onClose, children, maxWidthClass = 'max-w-lg' }) => (
-  <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4">
+  flushBody?: boolean;
+}> = ({ title, subtitle, onClose, children, maxWidthClass = 'max-w-lg', flushBody = false }) => (
+  <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4">
     <div className="fixed inset-0 bg-slate-950/60" onClick={onClose} aria-hidden="true" />
     <div
-      className={`relative z-10 max-h-[92vh] w-full ${maxWidthClass} overflow-y-auto rounded-2xl border border-slate-200 bg-white p-4 shadow-2xl sm:p-6 dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)]`}
+      className={`relative z-10 flex w-full flex-col rounded-2xl border border-slate-200 bg-white shadow-2xl dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)] ${maxWidthClass} ${
+        flushBody
+          ? 'h-[92vh] max-h-[92vh] overflow-hidden'
+          : 'max-h-[92vh] overflow-y-auto p-4 sm:p-6'
+      }`}
     >
-      <div className="mb-4 flex items-center justify-between gap-2">
-        <h3 className="font-display text-lg font-bold text-slate-900 dark:text-white">{title}</h3>
+      <div
+        className={`flex items-center justify-between gap-3 ${
+          flushBody
+            ? 'shrink-0 border-b border-slate-200 px-5 py-3.5 dark:border-[var(--dark-line)]'
+            : 'mb-4'
+        }`}
+      >
+        <div className="min-w-0">
+          <h3 className="truncate font-display text-base font-bold text-slate-900 sm:text-lg dark:text-white">
+            {title}
+          </h3>
+          {subtitle && (
+            <p className="mt-0.5 truncate font-mono-num text-xs text-slate-500 dark:text-[var(--dark-muted)]">
+              {subtitle}
+            </p>
+          )}
+        </div>
         <button
           type="button"
           onClick={onClose}
           aria-label="Close"
-          className="rounded-lg p-1 text-slate-500 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-[var(--dark-soft)]"
+          className="shrink-0 rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-[var(--dark-soft)]"
         >
           <X className="h-5 w-5" />
         </button>

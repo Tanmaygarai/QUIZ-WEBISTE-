@@ -38,7 +38,7 @@ import { db, isFirebaseConfigured } from '../firebase';
 import type { QuestionItem, QuestionLanguage } from '../data/demoData';
 
 type BattleMode = '1v1' | 'group';
-type BattleSubject = 'all' | 'gk' | 'cs';
+type BattleSubject = string;
 type BattleLang = 'All' | QuestionLanguage;
 type BattleStatus = 'waiting' | 'active' | 'finished';
 
@@ -120,7 +120,7 @@ function isPermissionError(err: unknown): boolean {
 export const BattlePage: React.FC = () => {
   const { roomCode: rawRouteCode } = useParams<{ roomCode?: string }>();
   const navigate = useNavigate();
-  const { state, authReady, firebaseUser, showToast, addTestAttempt } = useApp();
+  const { state, authReady, firebaseUser, showToast, addTestAttempt, subjectOptions } = useApp();
 
   const activeRoomCode = useMemo(() => {
     const cleaned = (rawRouteCode || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
@@ -937,12 +937,15 @@ export const BattlePage: React.FC = () => {
                   </label>
                   <select
                     value={subjectKey}
-                    onChange={(e) => setSubjectKey(e.target.value as BattleSubject)}
+                    onChange={(e) => setSubjectKey(e.target.value)}
                     className="h-11 w-full rounded-xl border border-[var(--light-line)] bg-[var(--light-bg)] px-3 text-sm font-medium text-[var(--light-text)] dark:border-[var(--dark-line)] dark:bg-[var(--dark-bg)] dark:text-white"
                   >
-                    <option value="all">All Subjects (GK + Computer)</option>
-                    <option value="gk">General Knowledge</option>
-                    <option value="cs">Computer Knowledge</option>
+                    <option value="all">All Subjects</option>
+                    {subjectOptions.map((sub) => (
+                      <option key={sub.key} value={sub.key}>
+                        {sub.name}
+                      </option>
+                    ))}
                   </select>
                 </div>
 

@@ -43,7 +43,6 @@ import {
   isTestLockedBySchedule,
 } from '../components/MegaMockBanner';
 import {
-  EXAM_CATEGORIES,
   EXAM_CUTOFF_PRESETS,
   LOGO_URL,
   type QuestionItem,
@@ -52,11 +51,6 @@ import {
 } from '../data/demoData';
 
 type ViewMode = 'list' | 'notebook' | 'instructions' | 'exam' | 'omr_blank' | 'result' | 'review';
-
-const SUBJECT_NAMES: Record<'gk' | 'cs', string> = {
-  gk: 'General Knowledge',
-  cs: 'Computer Knowledge',
-};
 
 const shuffleQuestions = (items: QuestionItem[]): QuestionItem[] => {
   const copy = [...items];
@@ -109,6 +103,9 @@ export const TestsPage: React.FC = () => {
     toggleBookmarkQuestion,
     removeMistakeQuestion,
     clearMistakeBank,
+    examCategories,
+    subjectOptions,
+    getSubjectLabel,
   } = useApp();
   const [searchParams] = useSearchParams();
 
@@ -125,7 +122,7 @@ export const TestsPage: React.FC = () => {
   const [typeFilter, setTypeFilter] = useState<string>(typeParam);
   const [yearFilter, setYearFilter] = useState<string>('All');
   const [examFilter, setExamFilter] = useState<string>(examParam);
-  const [subjectFilter, setSubjectFilter] = useState<'All' | 'gk' | 'cs'>('All');
+  const [subjectFilter, setSubjectFilter] = useState<string>('All');
   const [langFilter, setLangFilter] = useState<'All' | QuestionLanguage>('All');
   const qParam = searchParams.get('q') || '';
   const [searchQuery, setSearchQuery] = useState(qParam);
@@ -137,7 +134,7 @@ export const TestsPage: React.FC = () => {
     tabParam === 'bookmarks' ? 'bookmarks' : 'mistakes'
   );
   const [notebookSearch, setNotebookSearch] = useState('');
-  const [notebookSubject, setNotebookSubject] = useState<'All' | 'gk' | 'cs'>('All');
+  const [notebookSubject, setNotebookSubject] = useState<string>('All');
   const [examMode, setExamMode] = useState<'CBT' | 'OMR'>('CBT');
   const [activeTest, setActiveTest] = useState<TestDefinition | null>(null);
   const [examQuestions, setExamQuestions] = useState<QuestionItem[]>([]);
@@ -145,8 +142,7 @@ export const TestsPage: React.FC = () => {
   const [cutoffCategory, setCutoffCategory] = useState<'UR' | 'OBC' | 'SC' | 'ST'>('UR');
 
   // Custom Practice Test state
-  const [customGk, setCustomGk] = useState(true);
-  const [customCs, setCustomCs] = useState(true);
+  const [customSubjects, setCustomSubjects] = useState<string[]>(['gk', 'cs']);
   const [customLang, setCustomLang] = useState<'All' | QuestionLanguage>('All');
   const [customCount, setCustomCount] = useState(10);
   const [customMins, setCustomMins] = useState(10);
@@ -262,16 +258,13 @@ export const TestsPage: React.FC = () => {
   }, [availableTests]);
 
   const customAvailableCount = useMemo(() => {
-    const secs: Array<'gk' | 'cs'> = [];
-    if (customGk) secs.push('gk');
-    if (customCs) secs.push('cs');
-    if (!secs.length) return 0;
+    if (!customSubjects.length) return 0;
     return publishedQuestions.filter(
       (q) =>
-        secs.includes(q.subjectKey) &&
+        customSubjects.includes(q.subjectKey) &&
         (customLang === 'All' || (q.language || 'English') === customLang)
     ).length;
-  }, [customGk, customCs, customLang, publishedQuestions]);
+  }, [customSubjects, customLang, publishedQuestions]);
 
   const getStoredQuestionCount = (test: TestDefinition) =>
     test.questionCount ??
@@ -421,7 +414,7 @@ export const TestsPage: React.FC = () => {
       return;
     }
     const mins = Math.max(5, Math.min(120, opts.questions.length));
-    const subjects = Array.from(new Set(opts.questions.map((q) => q.subjectKey))) as Array<'gk' | 'cs'>;
+    const subjects = Array.from(new Set(opts.questions.map((q) => q.subjectKey)));
     const synthTest: TestDefinition = {
       id: opts.id,
       type: 'Custom Practice',
@@ -930,7 +923,7 @@ export const TestsPage: React.FC = () => {
                   : 'border border-[var(--light-line)] bg-white text-[var(--light-muted)] hover:bg-[var(--light-soft)] hover:text-[var(--navy)] dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)] dark:text-[var(--hero-muted)] dark:hover:bg-[var(--dark-soft)]'
               }`}
             >
-              {SUBJECT_NAMES[sk]}
+              {getSubjectLabel(sk)}
             </button>
           ))}
         </div>
@@ -1372,7 +1365,7 @@ export const TestsPage: React.FC = () => {
     const accuracy = correct + incorrect > 0 ? Math.round((correct / (correct + incorrect)) * 100) : 0;
 
     const sectionChartData = Object.entries(bySection).map(([key, val]) => ({
-      section: SUBJECT_NAMES[key as 'gk' | 'cs'] || key.toUpperCase(),
+      section: getSubjectLabel(key),
       accuracy: val.total > 0 ? Math.round((val.correct / val.total) * 100) : 0,
       correct: val.correct,
       total: val.total,
@@ -1494,7 +1487,7 @@ export const TestsPage: React.FC = () => {
                   {Object.entries(bySection).map(([key, val]) => (
                     <tr key={key}>
                       <td className="py-3 pr-2 font-semibold text-[var(--light-text)] sm:pr-4 dark:text-white">
-                        {SUBJECT_NAMES[key as 'gk' | 'cs']}
+                        {getSubjectLabel(key)}
                       </td>
                       <td className="py-3 pr-2 whitespace-nowrap font-mono-num text-[#16A36A] sm:pr-4">
                         {val.correct} / {val.total}
@@ -2135,9 +2128,7 @@ export const TestsPage: React.FC = () => {
   });
 
   const handleCreateCustom = () => {
-    const secs: Array<'gk' | 'cs'> = [];
-    if (customGk) secs.push('gk');
-    if (customCs) secs.push('cs');
+    const secs = customSubjects.filter(Boolean);
     if (!secs.length) {
       setCustomErr(t.tests.chooseOneSubject);
       return;
@@ -2327,12 +2318,15 @@ export const TestsPage: React.FC = () => {
               <select
                 aria-label="Filter notebook by subject"
                 value={notebookSubject}
-                onChange={(e) => setNotebookSubject(e.target.value as 'All' | 'gk' | 'cs')}
+                onChange={(e) => setNotebookSubject(e.target.value)}
                 className="h-10 flex-1 rounded-xl border border-[var(--light-line)] bg-[var(--light-bg)] px-3 text-sm font-medium text-[var(--light-text)] dark:border-[var(--dark-line)] dark:bg-[var(--dark-bg)] dark:text-white"
               >
                 <option value="All">All Subjects</option>
-                <option value="gk">General Knowledge</option>
-                <option value="cs">Computer Knowledge</option>
+                {subjectOptions.map((sub) => (
+                  <option key={sub.key} value={sub.key}>
+                    {sub.name}
+                  </option>
+                ))}
               </select>
               {notebookTab === 'mistakes' && mistakeQuestions.length > 0 && (
                 <button
@@ -2561,7 +2555,7 @@ export const TestsPage: React.FC = () => {
             className="h-10 rounded-xl border border-[var(--light-line)] bg-[var(--light-bg)] px-3 text-sm font-medium text-[var(--light-text)] dark:border-[var(--dark-line)] dark:bg-[var(--dark-bg)] dark:text-[var(--dark-text)]"
           >
             <option value="All">All Exam Categories</option>
-            {EXAM_CATEGORIES.map((ex) => (
+            {examCategories.map((ex) => (
               <option key={ex.id} value={ex.id}>
                 {ex.name}
               </option>
@@ -2571,12 +2565,15 @@ export const TestsPage: React.FC = () => {
           <select
             aria-label="Filter by subject"
             value={subjectFilter}
-            onChange={(e) => setSubjectFilter(e.target.value as 'All' | 'gk' | 'cs')}
+            onChange={(e) => setSubjectFilter(e.target.value)}
             className="h-10 rounded-xl border border-[var(--light-line)] bg-[var(--light-bg)] px-3 text-sm font-medium text-[var(--light-text)] dark:border-[var(--dark-line)] dark:bg-[var(--dark-bg)] dark:text-[var(--dark-text)]"
           >
             <option value="All">All Subjects</option>
-            <option value="gk">General Knowledge</option>
-            <option value="cs">Computer Knowledge</option>
+            {subjectOptions.map((sub) => (
+              <option key={sub.key} value={sub.key}>
+                {sub.name}
+              </option>
+            ))}
           </select>
 
           <select
@@ -2612,7 +2609,7 @@ export const TestsPage: React.FC = () => {
             const availCount = getQuestionsForTest(test).length;
             const count = getStoredQuestionCount(test);
             const examNames = (test.examIds || [])
-              .map((eid) => EXAM_CATEGORIES.find((e) => e.id === eid)?.name)
+              .map((eid) => examCategories.find((e) => e.id === eid)?.name)
               .filter(Boolean) as string[];
             const targetMs = getScheduledTargetMs(test.scheduledAt);
             const isLocked = targetMs !== null && nowMs < targetMs;
@@ -2734,25 +2731,34 @@ export const TestsPage: React.FC = () => {
             <span className="text-[11px] font-semibold text-[var(--light-muted)] dark:text-[var(--dark-muted)]">
               Subjects
             </span>
-            <div className="flex flex-wrap items-center gap-4">
-              <label className="flex cursor-pointer items-center gap-2">
-                <input
-                  type="checkbox"
-                  checked={customGk}
-                  onChange={(e) => setCustomGk(e.target.checked)}
-                  className="h-4 w-4 accent-[var(--navy)]"
-                />
-                <span>General Knowledge</span>
-              </label>
-              <label className="flex cursor-pointer items-center gap-2">
-                <input
-                  type="checkbox"
-                  checked={customCs}
-                  onChange={(e) => setCustomCs(e.target.checked)}
-                  className="h-4 w-4 accent-[var(--navy)]"
-                />
-                <span>Computer</span>
-              </label>
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+              {subjectOptions
+                .filter(
+                  (sub) =>
+                    sub.key === 'gk' ||
+                    sub.key === 'cs' ||
+                    publishedQuestions.some((q) => q.subjectKey === sub.key)
+                )
+                .map((sub) => {
+                  const checked = customSubjects.includes(sub.key);
+                  return (
+                    <label key={sub.key} className="flex cursor-pointer items-center gap-1.5">
+                      <input
+                        type="checkbox"
+                        checked={checked}
+                        onChange={(e) =>
+                          setCustomSubjects((prev) =>
+                            e.target.checked
+                              ? Array.from(new Set([...prev, sub.key]))
+                              : prev.filter((k) => k !== sub.key)
+                          )
+                        }
+                        className="h-4 w-4 accent-[var(--navy)]"
+                      />
+                      <span>{sub.name}</span>
+                    </label>
+                  );
+                })}
             </div>
           </div>
 

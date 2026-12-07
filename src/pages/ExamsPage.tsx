@@ -5,7 +5,6 @@ import { useApp } from '../context/AppContext';
 import { DemoLabel, EmptyState } from '../components/CommonUI';
 import { TestCardPracticeRow } from '../components/QuizPracticeStats';
 import {
-  EXAM_CATEGORIES,
   EXAM_ROADMAP,
   SUBJECT_SYLLABI,
   type TestDefinition,
@@ -19,7 +18,7 @@ export const ExamsPage: React.FC = () => {
   const [query, setQuery] = useState(initialQuery);
   const [groupFilter, setGroupFilter] = useState<'All' | 'All India' | 'State & WB' | 'Computer'>('All');
   const [pdfBusyId, setPdfBusyId] = useState<string | null>(null);
-  const { state, t, showToast, toggleSyllabusKey } = useApp();
+  const { state, t, showToast, toggleSyllabusKey, examCategories } = useApp();
 
   useEffect(() => {
     const q = searchParams.get('q');
@@ -89,7 +88,7 @@ export const ExamsPage: React.FC = () => {
   };
 
   const getExamKeys = (examId: string) => {
-    const exam = EXAM_CATEGORIES.find((e) => e.id === examId);
+    const exam = examCategories.find((e) => e.id === examId);
     if (!exam) return [];
     const topicKeys = exam.subjectKeys.flatMap((sk) =>
       (SUBJECT_SYLLABI[sk]?.topics || []).map((topic) => `${examId}|${sk}|${topic}`)
@@ -105,7 +104,7 @@ export const ExamsPage: React.FC = () => {
     return Math.round((done / keys.length) * 100);
   };
 
-  const selectedExam = id ? EXAM_CATEGORIES.find((e) => e.id === id) : null;
+  const selectedExam = id ? examCategories.find((e) => e.id === id) : null;
 
   if (selectedExam) {
     const pct = getProgressPct(selectedExam.id);
@@ -350,7 +349,7 @@ export const ExamsPage: React.FC = () => {
     );
   }
 
-  const filtered = EXAM_CATEGORIES.filter((e) => {
+  const filtered = examCategories.filter((e) => {
     const matchesGroup = groupFilter === 'All' || e.group === groupFilter;
     const matchesQuery =
       !query.trim() ||

@@ -13,7 +13,7 @@ import {
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { LoadingState } from '../components/CommonUI';
-import { EXAM_CATEGORIES, LOGO_URL } from '../data/demoData';
+import { LOGO_URL } from '../data/demoData';
 import {
   formatFirebaseAuthError,
   isInAppBrowser,
@@ -35,6 +35,7 @@ export const AccountPage: React.FC<{ initialTab?: string }> = () => {
     resetPassword,
     signOutUser,
     updateProfile,
+    examCategories,
     showToast,
   } = useApp();
 
@@ -522,7 +523,7 @@ export const AccountPage: React.FC<{ initialTab?: string }> = () => {
                       onChange={(e) => setProfExam(e.target.value)}
                       className="h-10 w-full rounded-xl border border-[var(--light-line)] bg-[var(--light-bg)] px-3 text-sm text-[var(--light-text)] focus:border-[var(--navy)] focus:outline-none dark:border-[var(--dark-line)] dark:bg-[var(--dark-bg)] dark:text-white dark:focus:border-[var(--yellow)]"
                     >
-                      {EXAM_CATEGORIES.map((ex) => (
+                      {examCategories.map((ex) => (
                         <option key={ex.id} value={ex.name}>
                           {ex.name}
                         </option>

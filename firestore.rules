@@ -520,7 +520,7 @@ service cloud.firestore {
         && (data.mode == '1v1' || data.mode == 'group')
         && isValidId(data.hostUid)
         && data.hostName is string && data.hostName.size() >= 1 && data.hostName.size() <= 80
-        && (data.subjectKey == 'all' || data.subjectKey == 'gk' || data.subjectKey == 'cs')
+        && data.subjectKey is string && data.subjectKey.size() >= 1 && data.subjectKey.size() <= 32
         && (data.language == 'All' || data.language == 'English' || data.language == 'Bengali' || data.language == 'Hindi')
         && data.questionIds is list && data.questionIds.size() >= 1 && data.questionIds.size() <= 20 && data.questionIds[0] is string
         && data.questionCount is int && data.questionCount >= 1 && data.questionCount <= 20 && data.questionCount == data.questionIds.size()
