@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import {
   AlertTriangle,
@@ -296,6 +296,7 @@ export const AdminPage: React.FC = () => {
     return 'dash';
   });
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const mainScrollRef = useRef<HTMLDivElement>(null);
   const [sidebarSearch, setSidebarSearch] = useState('');
   const [settingsTab, setSettingsTab] = useState<'pdf' | 'social' | 'catalog'>('pdf');
   const [searchTerm, setSearchTerm] = useState('');
@@ -1131,6 +1132,7 @@ export const AdminPage: React.FC = () => {
     setStatusFilter('all');
     setVideoCategoryFilter('all');
     setPage(1);
+    mainScrollRef.current?.scrollTo({ top: 0 });
   };
 
   const resetFilters = () => {
@@ -1273,7 +1275,7 @@ export const AdminPage: React.FC = () => {
   };
 
   return (
-    <div className="flex min-h-screen bg-[#f8fafc] text-[#0f172a] dark:bg-[var(--dark-bg)] dark:text-[var(--dark-text)]">
+    <div className="flex min-h-screen bg-[#f8fafc] text-[#0f172a] lg:h-dvh lg:overflow-hidden dark:bg-[var(--dark-bg)] dark:text-[var(--dark-text)]">
       {/* Mobile Sidebar Overlay */}
       {sidebarOpen && (
         <div
@@ -1285,11 +1287,11 @@ export const AdminPage: React.FC = () => {
 
       {/* Sidebar */}
       <aside
-        className={`fixed inset-y-0 left-0 z-50 flex w-64 flex-col border-r border-slate-200 bg-[var(--navy)] text-white transition-transform lg:static lg:translate-x-0 dark:border-[var(--dark-line)] ${
+        className={`fixed inset-y-0 left-0 z-50 flex w-64 shrink-0 flex-col border-r border-slate-200 bg-[var(--navy)] text-white transition-transform lg:static lg:h-full lg:overflow-hidden lg:translate-x-0 dark:border-[var(--dark-line)] ${
           sidebarOpen ? 'translate-x-0' : '-translate-x-full'
         }`}
       >
-        <div className="flex h-16 items-center justify-between border-b border-[var(--dark-line)] px-4">
+        <div className="flex h-16 shrink-0 items-center justify-between border-b border-[var(--dark-line)] px-4">
           <Link to="/" className="flex items-center gap-2.5">
             <img
               src={LOGO_URL}
@@ -1312,7 +1314,7 @@ export const AdminPage: React.FC = () => {
           </button>
         </div>
 
-        <div className="border-b border-[var(--dark-line)] px-3 py-2.5">
+        <div className="shrink-0 border-b border-[var(--dark-line)] px-3 py-2.5">
           <div className="relative">
             <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
             <input
@@ -1326,7 +1328,7 @@ export const AdminPage: React.FC = () => {
           </div>
         </div>
 
-        <nav className="flex-1 space-y-4 overflow-y-auto p-3" aria-label="Admin sections">
+        <nav className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain p-3" aria-label="Admin sections">
           {filteredSidebarGroups.length === 0 ? (
             <p className="px-2 py-4 text-center text-xs text-slate-400">
               No matching menu item.
@@ -1372,9 +1374,9 @@ export const AdminPage: React.FC = () => {
       </aside>
 
       {/* Main Content Area */}
-      <div className="flex min-w-0 flex-1 flex-col">
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col lg:h-full lg:overflow-hidden">
         {/* Topbar */}
-        <header className="sticky top-0 z-30 flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-white px-4 py-3 sm:px-6 dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)]">
+        <header className="sticky top-0 z-30 flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-white px-4 py-3 sm:px-6 dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)]">
           <div className="flex min-w-0 items-center gap-3">
             <button
               type="button"
@@ -1464,7 +1466,8 @@ export const AdminPage: React.FC = () => {
         </header>
 
         {/* Body */}
-        <div className="mx-auto w-full max-w-7xl flex-1 p-4 sm:p-6">
+        <div ref={mainScrollRef} className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+          <div className="mx-auto w-full max-w-7xl p-4 sm:p-6">
           {/* Plain-English Section Guide */}
           <div className="mb-5 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-xs text-slate-600 dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)] dark:text-[var(--dark-muted)]">
             <span>{SECTION_GUIDE[section]}</span>
@@ -5947,6 +5950,7 @@ export const AdminPage: React.FC = () => {
               </div>
             );
           })()}
+          </div>
         </div>
       </div>
 
