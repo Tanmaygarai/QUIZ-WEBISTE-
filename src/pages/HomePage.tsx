@@ -26,14 +26,17 @@ import {
   Sparkles,
   Star,
   Swords,
+  Target,
   Trophy,
   Video,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { DemoLabel, EmptyState } from '../components/CommonUI';
 import { MegaMockBanner } from '../components/MegaMockBanner';
+import { MaterialThumbnail } from '../components/MaterialThumbnail';
+import { TestCardPracticeRow } from '../components/QuizPracticeStats';
 import { YouTubeThumbnail } from '../components/YouTubeMedia';
-import { EXAM_CATEGORIES, LEADERBOARD_DATA, type VideoItem } from '../data/demoData';
+import { EXAM_CATEGORIES, type VideoItem } from '../data/demoData';
 import { useWheelScrollRef } from '../utils/useHorizontalWheelScroll';
 
 const VideoPlayerModal = lazy(() =>
@@ -89,8 +92,11 @@ export const HomePage: React.FC = () => {
   const {
     state,
     t,
+    firebaseUser,
     liveVisitorCount,
     totalVisitorCount,
+    leaderboardEntries,
+    leaderboardLoading,
     toggleFavoriteVideo,
     recordVideoWatch,
   } = useApp();
@@ -1172,6 +1178,7 @@ export const HomePage: React.FC = () => {
                         {t.common.minutes}
                       </span>
                     </div>
+                    <TestCardPracticeRow testId={test.id} compact />
                   </div>
 
                   <div className="mt-5">
@@ -1342,6 +1349,7 @@ export const HomePage: React.FC = () => {
               <p className="mt-1 text-sm text-[var(--light-muted)] dark:text-[var(--dark-muted)]">
                 Build daily accuracy across Indian Polity, History, West Bengal GK, Geography &amp; Computer basics.
               </p>
+              <TestCardPracticeRow testId={dailyQuizTest ? dailyQuizTest.id : 'daily_gk'} />
             </div>
           </div>
 
@@ -1409,68 +1417,87 @@ export const HomePage: React.FC = () => {
             {featuredMaterials.map((mat) => (
               <div
                 key={mat.id}
-                className="flex w-[275px] shrink-0 snap-start flex-col justify-between rounded-2xl border border-[var(--light-line)] bg-[var(--light-surface)] p-5 shadow-xs sm:w-[295px] dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)]"
+                className="flex w-[280px] shrink-0 snap-start flex-col justify-between overflow-hidden rounded-2xl border border-[var(--light-line)] bg-[var(--light-surface)] shadow-xs transition-all hover:border-[var(--navy)]/40 hover:shadow-md sm:w-[305px] dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)] dark:hover:border-[var(--yellow)]/50"
               >
                 <div>
-                  <div className="text-xs font-semibold text-[var(--light-muted)] dark:text-[var(--dark-muted)]">
-                    {mat.subject} · {mat.pages ? `${mat.pages} Pages` : 'PDF'}
-                  </div>
-                  <h3 className="mt-1.5 line-clamp-2 font-display text-base font-bold text-[var(--navy)] dark:text-white">
-                    {mat.title}
-                  </h3>
-                  <p className="mt-1.5 line-clamp-2 text-xs text-[var(--light-muted)] dark:text-[var(--dark-muted)]">
-                    {mat.summary}
-                  </p>
-                  <div className="mt-3 flex items-center gap-3 text-[11px] font-semibold text-[var(--light-muted)] dark:text-[var(--dark-muted)]">
-                    <span className="inline-flex items-center gap-1">
-                      <Eye className="h-3.5 w-3.5 text-[var(--navy)] dark:text-[var(--yellow)]" />
-                      <span className="font-mono-num text-[var(--light-text)] dark:text-white">
-                        {(mat.viewCount || 0).toLocaleString()}
+                  <Link to={`/materials?mat=${encodeURIComponent(mat.id)}`} className="block">
+                    <MaterialThumbnail material={mat} />
+                  </Link>
+                  <div className="p-4">
+                    <div className="text-xs font-semibold text-[var(--light-muted)] dark:text-[var(--dark-muted)]">
+                      {mat.subject} · {mat.pages ? `${mat.pages} Pages` : 'PDF'}
+                    </div>
+                    <h3 className="mt-1 line-clamp-2 font-display text-base font-bold text-[var(--navy)] dark:text-white">
+                      {mat.title}
+                    </h3>
+                    <p className="mt-1 line-clamp-2 text-xs text-[var(--light-muted)] dark:text-[var(--dark-muted)]">
+                      {mat.summary}
+                    </p>
+                    <div className="mt-2.5 flex items-center gap-3 text-[11px] font-semibold text-[var(--light-muted)] dark:text-[var(--dark-muted)]">
+                      <span className="inline-flex items-center gap-1">
+                        <Eye className="h-3.5 w-3.5 text-[var(--navy)] dark:text-[var(--yellow)]" />
+                        <span className="font-mono-num text-[var(--light-text)] dark:text-white">
+                          {(mat.viewCount || 0).toLocaleString()}
+                        </span>
+                        <span>views</span>
                       </span>
-                      <span>views</span>
-                    </span>
-                    <span aria-hidden="true">·</span>
-                    <span className="inline-flex items-center gap-1">
-                      <Download className="h-3.5 w-3.5 text-[#16A36A]" />
-                      <span className="font-mono-num text-[var(--light-text)] dark:text-white">
-                        {(mat.downloadCount || 0).toLocaleString()}
+                      <span aria-hidden="true">·</span>
+                      <span className="inline-flex items-center gap-1">
+                        <Download className="h-3.5 w-3.5 text-[#16A36A]" />
+                        <span className="font-mono-num text-[var(--light-text)] dark:text-white">
+                          {(mat.downloadCount || 0).toLocaleString()}
+                        </span>
+                        <span>downloads</span>
                       </span>
-                      <span>downloads</span>
-                    </span>
+                    </div>
                   </div>
                 </div>
-                <Link
-                  to="/materials"
-                  className="mt-4 inline-flex h-9 items-center justify-center gap-1.5 rounded-xl bg-[var(--light-soft)] px-3.5 text-xs font-bold text-[var(--navy)] transition-colors hover:bg-[var(--navy)] hover:text-white dark:bg-[var(--dark-soft)] dark:text-white dark:hover:bg-[var(--yellow)] dark:hover:text-[var(--accent-ink)]"
-                >
-                  <FileText className="h-3.5 w-3.5" />
-                  <span>Open Notes</span>
-                </Link>
+                <div className="px-4 pb-4">
+                  <Link
+                    to={`/materials?mat=${encodeURIComponent(mat.id)}`}
+                    className="inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-xl bg-[var(--light-soft)] px-3.5 text-xs font-bold text-[var(--navy)] transition-colors hover:bg-[var(--navy)] hover:text-white dark:bg-[var(--dark-soft)] dark:text-white dark:hover:bg-[var(--yellow)] dark:hover:text-[var(--accent-ink)]"
+                  >
+                    <FileText className="h-3.5 w-3.5" />
+                    <span>Open Notes</span>
+                  </Link>
+                </div>
               </div>
             ))}
           </div>
         )}
 
-        {/* 6 Learning Hub Cards */}
-        <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {/* 8 Learning Hub Cards */}
+        <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {[
             {
               to: '/flashcards',
-              title: 'Quick Revision Flashcards',
-              desc: `${publishedFlashcardsCount} one-liner cards for Polity, History, WB GK & Computer shortcuts.`,
+              title: 'Audio Revision Flashcards',
+              desc: `${publishedFlashcardsCount} cards with hands-free audio listen mode for Polity, History & GK.`,
               icon: Layers,
+            },
+            {
+              to: '/cheatsheets',
+              title: 'Formula & Shortcut Sheets',
+              desc: 'Instant search & print sheets for Maths formulas, Reasoning, Articles & Shortcuts.',
+              icon: Sparkles,
+            },
+            {
+              to: '/cutoffs',
+              title: 'Cutoff & Safe Score Guide',
+              desc: 'UR/OBC/SC/ST exam cutoff benchmarks with live net score & negative calculator.',
+              icon: Target,
+            },
+            {
+              to: '/tests?type=Previous-Year+Paper',
+              title: 'Year-Wise PYQ Archive',
+              desc: 'Filter 2022–2024 WBCS, SSC, RRB & WBP previous-year papers & challenge friends.',
+              icon: BookOpen,
             },
             {
               to: '/exams/computer',
               title: 'Computer Knowledge',
               desc: 'MS Office, Shortcuts, Networking, DBMS & Cyber Security questions.',
               icon: Cpu,
-            },
-            {
-              to: '/tests?type=Sectional+Test',
-              title: 'General Knowledge Hub',
-              desc: 'Subject-wise MCQs on Indian Polity, History, Geography & Science.',
-              icon: BookOpen,
             },
             {
               to: '/typing',
@@ -1608,36 +1635,79 @@ export const HomePage: React.FC = () => {
               </div>
 
               <div className="mt-4 flex-1 divide-y divide-[var(--light-line)] rounded-2xl border border-[var(--light-line)] bg-[var(--light-surface)] px-5 shadow-xs dark:divide-[var(--dark-line)] dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)]">
-                {LEADERBOARD_DATA.Weekly.slice(0, 4).map((entry, idx) => (
-                  <div key={entry.name} className="flex items-center justify-between py-3.5">
-                    <div className="flex items-center gap-3">
-                      <span
-                        className={`grid h-8 w-8 place-items-center rounded-xl font-mono-num text-sm font-extrabold ${
-                          idx === 0
-                            ? 'bg-[var(--yellow)] text-[var(--accent-ink)]'
-                            : idx === 1
-                              ? 'bg-[var(--navy)] text-white'
-                              : 'bg-[var(--light-soft)] text-[var(--navy)] dark:bg-[var(--dark-soft)] dark:text-[var(--dark-text)]'
-                        }`}
-                      >
-                        {idx + 1}
-                      </span>
-                      <div>
-                        <div className="flex items-center gap-1.5 text-sm font-bold text-[var(--light-text)] dark:text-white">
-                          <span>{entry.name}</span>
-                          {idx === 0 && <Trophy className="h-3.5 w-3.5 text-[var(--yellow-hover)]" />}
-                          {idx === 1 && <Award className="h-3.5 w-3.5 text-[var(--navy)] dark:text-[var(--yellow)]" />}
-                        </div>
-                        <div className="text-xs text-[var(--light-muted)] dark:text-[var(--dark-muted)]">
-                          {t.home.weeklyPoints}
+                {leaderboardLoading && leaderboardEntries.length === 0 ? (
+                  [1, 2, 3, 4].map((n) => (
+                    <div key={n} className="flex items-center justify-between py-3.5">
+                      <div className="flex items-center gap-3">
+                        <div className="h-8 w-8 animate-pulse rounded-xl bg-[var(--light-soft)] dark:bg-[var(--dark-soft)]" />
+                        <div className="space-y-1.5">
+                          <div className="h-4 w-28 animate-pulse rounded bg-[var(--light-soft)] dark:bg-[var(--dark-soft)]" />
+                          <div className="h-3 w-20 animate-pulse rounded bg-[var(--light-soft)] dark:bg-[var(--dark-soft)]" />
                         </div>
                       </div>
+                      <div className="h-4 w-14 animate-pulse rounded bg-[var(--light-soft)] dark:bg-[var(--dark-soft)]" />
                     </div>
-                    <span className="font-mono-num text-sm font-bold text-[var(--navy)] dark:text-[var(--yellow)]">
-                      {entry.points.toLocaleString('en-IN')} pts
-                    </span>
+                  ))
+                ) : leaderboardEntries.length === 0 ? (
+                  <div className="py-8 text-center">
+                    <Trophy className="mx-auto h-8 w-8 text-[var(--yellow-hover)]" />
+                    <p className="mt-2 text-sm font-semibold text-[var(--light-text)] dark:text-white">
+                      No live scores recorded yet
+                    </p>
+                    <p className="mt-1 text-xs text-[var(--light-muted)] dark:text-[var(--dark-muted)]">
+                      Complete a mock test or quiz while signed in to take #1.
+                    </p>
+                    <Link
+                      to="/tests"
+                      className="mt-3 inline-flex items-center gap-1.5 rounded-xl bg-[var(--yellow)] px-3.5 py-2 text-xs font-bold text-[var(--accent-ink)] hover:bg-[var(--yellow-hover)]"
+                    >
+                      <span>{t.home.exploreMocks}</span>
+                      <ArrowRight className="h-3.5 w-3.5" />
+                    </Link>
                   </div>
-                ))}
+                ) : (
+                  leaderboardEntries.slice(0, 4).map((entry, idx) => {
+                    const isMe = Boolean(firebaseUser && entry.uid === firebaseUser.uid);
+                    return (
+                      <div key={entry.uid} className="flex items-center justify-between py-3.5">
+                        <div className="flex items-center gap-3">
+                          <span
+                            className={`grid h-8 w-8 place-items-center rounded-xl font-mono-num text-sm font-extrabold ${
+                              idx === 0
+                                ? 'bg-[var(--yellow)] text-[var(--accent-ink)]'
+                                : idx === 1
+                                  ? 'bg-[var(--navy)] text-white dark:bg-slate-200 dark:text-slate-900'
+                                  : 'bg-[var(--light-soft)] text-[var(--navy)] dark:bg-[var(--dark-soft)] dark:text-[var(--dark-text)]'
+                            }`}
+                          >
+                            {idx + 1}
+                          </span>
+                          <div>
+                            <div className="flex items-center gap-1.5 text-sm font-bold text-[var(--light-text)] dark:text-white">
+                              <span>{entry.displayName}</span>
+                              {isMe && (
+                                <span className="rounded-md bg-[var(--navy)] px-1.5 py-0.5 text-[10px] font-bold uppercase text-[var(--yellow)]">
+                                  You
+                                </span>
+                              )}
+                              {idx === 0 && <Trophy className="h-3.5 w-3.5 text-[var(--yellow-hover)]" />}
+                              {idx === 1 && <Award className="h-3.5 w-3.5 text-[var(--navy)] dark:text-[var(--yellow)]" />}
+                            </div>
+                            <div className="text-xs text-[var(--light-muted)] dark:text-[var(--dark-muted)]">
+                              {entry.targetExam || 'SSC'}
+                              {entry.testsCompleted > 0
+                                ? ` · ${entry.testsCompleted} tests`
+                                : ` · ${t.home.weeklyPoints}`}
+                            </div>
+                          </div>
+                        </div>
+                        <span className="font-mono-num text-sm font-bold text-[var(--navy)] dark:text-[var(--yellow)]">
+                          {entry.points.toLocaleString('en-IN')} {t.common.pts}
+                        </span>
+                      </div>
+                    );
+                  })
+                )}
               </div>
               <p className="mt-2 text-xs text-[var(--light-muted)] dark:text-[var(--dark-muted)]">
                 {t.home.sampleDataOnly}

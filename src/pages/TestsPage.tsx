@@ -15,10 +15,12 @@ import {
   Minimize2,
   RotateCcw,
   Search,
+  Share2,
   Star,
   Swords,
   Target,
   Trash2,
+  Trophy,
   X,
 } from 'lucide-react';
 import {
@@ -33,6 +35,7 @@ import {
 import { useApp } from '../context/AppContext';
 import { DemoLabel, EmptyState } from '../components/CommonUI';
 import { OmrPracticeSheet } from '../components/OmrPracticeSheet';
+import { OverallQuizActivityStrip, TestCardPracticeRow } from '../components/QuizPracticeStats';
 import {
   formatCountdownParts,
   formatScheduledDateLabel,
@@ -64,6 +67,39 @@ const shuffleQuestions = (items: QuestionItem[]): QuestionItem[] => {
   return copy;
 };
 
+interface FriendChallengePayload {
+  n: string;
+  s?: number;
+  t?: number;
+  a?: number;
+  m?: number;
+}
+
+function encodeChallengePayload(payload: FriendChallengePayload): string {
+  const json = JSON.stringify(payload);
+  const b64 = btoa(unescape(encodeURIComponent(json)));
+  return b64.replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
+function decodeChallengePayload(raw: string | null): FriendChallengePayload | null {
+  if (!raw) return null;
+  try {
+    const padded = raw.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((raw.length + 3) % 4);
+    const json = decodeURIComponent(escape(atob(padded)));
+    const parsed = JSON.parse(json) as FriendChallengePayload;
+    if (!parsed || typeof parsed.n !== 'string') return null;
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
+function extractTestYear(test: TestDefinition): number | undefined {
+  if (typeof test.examYear === 'number' && test.examYear > 1990) return test.examYear;
+  const match = test.name.match(/\b(20\d{2})\b/);
+  return match ? Number(match[1]) : undefined;
+}
+
 export const TestsPage: React.FC = () => {
   const {
     state,
@@ -80,12 +116,19 @@ export const TestsPage: React.FC = () => {
   const examParam = searchParams.get('exam') || 'All';
   const startParam = searchParams.get('start');
   const tabParam = searchParams.get('tab');
+  const challengeParam = searchParams.get('challenge');
+  const incomingChallenge = useMemo(
+    () => decodeChallengePayload(challengeParam),
+    [challengeParam]
+  );
 
   const [typeFilter, setTypeFilter] = useState<string>(typeParam);
+  const [yearFilter, setYearFilter] = useState<string>('All');
   const [examFilter, setExamFilter] = useState<string>(examParam);
   const [subjectFilter, setSubjectFilter] = useState<'All' | 'gk' | 'cs'>('All');
   const [langFilter, setLangFilter] = useState<'All' | QuestionLanguage>('All');
-  const [searchQuery, setSearchQuery] = useState('');
+  const qParam = searchParams.get('q') || '';
+  const [searchQuery, setSearchQuery] = useState(qParam);
   const [pdfBusyId, setPdfBusyId] = useState<string | null>(null);
   const [view, setView] = useState<ViewMode>(() =>
     tabParam === 'mistakes' || tabParam === 'bookmarks' ? 'notebook' : 'list'
@@ -104,8 +147,12 @@ export const TestsPage: React.FC = () => {
   // Custom Practice Test state
   const [customGk, setCustomGk] = useState(true);
   const [customCs, setCustomCs] = useState(true);
-  const [customCount, setCustomCount] = useState(5);
-  const [customMins, setCustomMins] = useState(5);
+  const [customLang, setCustomLang] = useState<'All' | QuestionLanguage>('All');
+  const [customCount, setCustomCount] = useState(10);
+  const [customMins, setCustomMins] = useState(10);
+  const [customNeg, setCustomNeg] = useState<number>(0.25);
+  const [customMode, setCustomMode] = useState<'CBT' | 'OMR'>('CBT');
+  const [customShuffle, setCustomShuffle] = useState(true);
   const [customErr, setCustomErr] = useState('');
 
   // Standalone Blank OMR Sheet state
@@ -134,6 +181,13 @@ export const TestsPage: React.FC = () => {
   useEffect(() => {
     setExamFilter(examParam);
   }, [examParam]);
+
+  useEffect(() => {
+    if (qParam) {
+      setSearchQuery(qParam);
+      setView('list');
+    }
+  }, [qParam]);
 
   useEffect(() => {
     if (tabParam === 'mistakes' || tabParam === 'bookmarks') {
@@ -195,6 +249,29 @@ export const TestsPage: React.FC = () => {
     () => state.questions.filter((q) => q.published),
     [state.questions]
   );
+
+  const pyqYears = useMemo(() => {
+    const years = new Set<number>();
+    availableTests.forEach((tst) => {
+      if (tst.type === 'Previous-Year Paper') {
+        const y = extractTestYear(tst);
+        if (y) years.add(y);
+      }
+    });
+    return Array.from(years).sort((a, b) => b - a);
+  }, [availableTests]);
+
+  const customAvailableCount = useMemo(() => {
+    const secs: Array<'gk' | 'cs'> = [];
+    if (customGk) secs.push('gk');
+    if (customCs) secs.push('cs');
+    if (!secs.length) return 0;
+    return publishedQuestions.filter(
+      (q) =>
+        secs.includes(q.subjectKey) &&
+        (customLang === 'All' || (q.language || 'English') === customLang)
+    ).length;
+  }, [customGk, customCs, customLang, publishedQuestions]);
 
   const getStoredQuestionCount = (test: TestDefinition) =>
     test.questionCount ??
@@ -283,6 +360,51 @@ export const TestsPage: React.FC = () => {
     const already = (state.bookmarkedQuestionIds || []).includes(qid);
     toggleBookmarkQuestion(qid);
     showToast(already ? 'Removed from Bookmarked Questions' : 'Saved to Bookmarked Questions ⭐');
+  };
+
+  const handleShareChallenge = async (
+    test: TestDefinition,
+    resultStats?: { score: number; total: number; accuracy: number; timeUsedSec: number }
+  ) => {
+    const senderName = (state.profile.name || 'A Friend').trim() || 'A Friend';
+    const payload: FriendChallengePayload = resultStats
+      ? {
+          n: senderName,
+          s: resultStats.score,
+          t: resultStats.total,
+          a: resultStats.accuracy,
+          m: resultStats.timeUsedSec,
+        }
+      : { n: senderName };
+    const encoded = encodeChallengePayload(payload);
+    const challengeUrl = `${window.location.origin}/tests?start=${encodeURIComponent(test.id)}&challenge=${encoded}`;
+    const shareMsg = resultStats
+      ? `${senderName} scored ${resultStats.score}/${resultStats.total} (${resultStats.accuracy}%) in "${test.name}" on LEARN WITH TG! Can you beat this score?`
+      : `${senderName} challenged you to attempt "${test.name}" on LEARN WITH TG!`;
+
+    if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
+      try {
+        await navigator.share({
+          title: `Friend Challenge · ${test.name}`,
+          text: shareMsg,
+          url: challengeUrl,
+        });
+        return;
+      } catch (err) {
+        if ((err as Error)?.name === 'AbortError') return;
+      }
+    }
+
+    try {
+      await navigator.clipboard.writeText(`${shareMsg}\n${challengeUrl}`);
+      showToast(
+        resultStats
+          ? 'Challenge link with your score copied! Send it to friends.'
+          : 'Friend challenge link copied!'
+      );
+    } catch {
+      showToast('Copy is blocked in this browser.');
+    }
   };
 
   const beginDirectQuestionsExam = (
@@ -463,6 +585,23 @@ export const TestsPage: React.FC = () => {
           </div>
 
           <div className="p-6 sm:p-8">
+            {incomingChallenge && (
+              <div className="mb-5 rounded-xl border border-[var(--yellow)]/60 bg-[#FEF9C3]/70 p-4 dark:border-[var(--yellow)]/40 dark:bg-[var(--dark-soft)]">
+                <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-bold text-[var(--navy)] dark:text-[var(--yellow)]">
+                  <span className="inline-flex items-center gap-1.5">
+                    <Trophy className="h-4 w-4" />
+                    <span>Friend Group Challenge · {incomingChallenge.n} invited you!</span>
+                  </span>
+                  {incomingChallenge.s !== undefined && incomingChallenge.t !== undefined && (
+                    <span className="font-mono-num">
+                      Target: {incomingChallenge.s}/{incomingChallenge.t} ({incomingChallenge.a ?? 0}% ·{' '}
+                      {formatTime(incomingChallenge.m ?? 0)})
+                    </span>
+                  )}
+                </div>
+              </div>
+            )}
+
             {activeLocked && activeParts && (
               <div className="mb-5 rounded-xl border border-[var(--yellow)]/50 bg-[#FEF9C3]/60 p-4 dark:border-[var(--yellow)]/30 dark:bg-[var(--dark-soft)]">
                 <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-bold text-[var(--navy)] dark:text-[var(--yellow)]">
@@ -1274,6 +1413,67 @@ export const TestsPage: React.FC = () => {
           ))}
         </div>
 
+        {incomingChallenge && incomingChallenge.s !== undefined && incomingChallenge.t !== undefined && (
+          <div className="mt-6 rounded-2xl border-2 border-[var(--yellow)] bg-[var(--light-surface)] p-5 shadow-xs sm:p-6 dark:bg-[var(--dark-surface)]">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-2.5">
+                <span className="grid h-10 w-10 place-items-center rounded-xl bg-[var(--navy)] text-[var(--yellow)]">
+                  <Trophy className="h-5 w-5" />
+                </span>
+                <div>
+                  <div className="text-xs font-bold text-[var(--navy)] dark:text-[var(--yellow)]">
+                    Friends Challenge Comparison
+                  </div>
+                  <h2 className="font-display text-lg font-extrabold text-[var(--light-text)] dark:text-white">
+                    You vs {incomingChallenge.n}
+                  </h2>
+                </div>
+              </div>
+
+              <span
+                className={`rounded-xl px-3.5 py-1.5 text-xs font-extrabold ${
+                  score > incomingChallenge.s
+                    ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300'
+                    : score === incomingChallenge.s
+                      ? 'bg-amber-100 text-amber-800 dark:bg-amber-950/50 dark:text-amber-300'
+                      : 'bg-rose-100 text-rose-800 dark:bg-rose-950/50 dark:text-rose-300'
+                }`}
+              >
+                {score > incomingChallenge.s
+                  ? `You Won by +${(score - incomingChallenge.s).toFixed(2)} marks!`
+                  : score === incomingChallenge.s
+                    ? 'Exact Tie! Try a Rematch'
+                    : `${incomingChallenge.n} leads by +${(incomingChallenge.s - score).toFixed(2)} marks`}
+              </span>
+            </div>
+
+            <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div className="rounded-xl border border-[var(--light-line)] bg-[var(--light-bg)] p-4 dark:border-[var(--dark-line)] dark:bg-[var(--dark-bg)]">
+                <div className="text-xs font-bold text-[var(--navy)] dark:text-[var(--yellow)]">
+                  Your Performance
+                </div>
+                <div className="mt-1.5 font-mono-num text-xl font-extrabold text-[var(--light-text)] dark:text-white">
+                  {score} / {examQuestions.length} ({accuracy}%)
+                </div>
+                <div className="mt-0.5 font-mono-num text-xs text-[var(--light-muted)] dark:text-[var(--dark-muted)]">
+                  Time: {formatTime(timeUsed)}
+                </div>
+              </div>
+              <div className="rounded-xl border border-[var(--light-line)] bg-[var(--light-bg)] p-4 dark:border-[var(--dark-line)] dark:bg-[var(--dark-bg)]">
+                <div className="text-xs font-bold text-[var(--light-muted)] dark:text-[var(--dark-muted)]">
+                  {incomingChallenge.n}&apos;s Target
+                </div>
+                <div className="mt-1.5 font-mono-num text-xl font-extrabold text-[var(--light-text)] dark:text-white">
+                  {incomingChallenge.s} / {incomingChallenge.t} ({incomingChallenge.a ?? 0}%)
+                </div>
+                <div className="mt-0.5 font-mono-num text-xs text-[var(--light-muted)] dark:text-[var(--dark-muted)]">
+                  Time: {formatTime(incomingChallenge.m ?? 0)}
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
         <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-12">
           {/* Section Breakdown Table */}
           <div className="rounded-2xl border border-[var(--light-line)] bg-white p-5 shadow-xs lg:col-span-7 sm:p-6 dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)]">
@@ -1510,6 +1710,21 @@ export const TestsPage: React.FC = () => {
                     <span>Revise Wrong Qs ({wrongQsFromRun.length})</span>
                   </button>
                 )}
+                <button
+                  type="button"
+                  onClick={() =>
+                    void handleShareChallenge(activeTest, {
+                      score,
+                      total: examQuestions.length,
+                      accuracy,
+                      timeUsedSec: timeUsed,
+                    })
+                  }
+                  className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-[var(--navy)] bg-white px-4 text-sm font-bold text-[var(--navy)] hover:bg-[var(--light-soft)] dark:border-[var(--yellow)] dark:bg-[var(--dark-surface)] dark:text-[var(--yellow)] dark:hover:bg-[var(--dark-soft)]"
+                >
+                  <Share2 className="h-4 w-4" />
+                  <span>Challenge Friends With My Score</span>
+                </button>
                 <button
                   type="button"
                   onClick={() => beginExam(activeTest)}
@@ -1896,9 +2111,13 @@ export const TestsPage: React.FC = () => {
     );
   }
 
-  // Default List View + Custom Practice Builder
+  // Default List View + Year-wise PYQ Archive + Custom Practice Builder
   const visibleTests = availableTests.filter((test) => {
     const matchesType = typeFilter === 'All' || test.type === typeFilter;
+    const testYear = extractTestYear(test);
+    const matchesYear =
+      yearFilter === 'All' ||
+      (testYear !== undefined && String(testYear) === yearFilter);
     const matchesExam =
       examFilter === 'All' || (test.examIds || []).includes(examFilter);
     const matchesSubject =
@@ -1910,8 +2129,9 @@ export const TestsPage: React.FC = () => {
       !q ||
       test.name.toLowerCase().includes(q) ||
       test.type.toLowerCase().includes(q) ||
+      (test.examShift || '').toLowerCase().includes(q) ||
       (test.note || '').toLowerCase().includes(q);
-    return matchesType && matchesExam && matchesSubject && matchesLang && matchesSearch;
+    return matchesType && matchesYear && matchesExam && matchesSubject && matchesLang && matchesSearch;
   });
 
   const handleCreateCustom = () => {
@@ -1922,24 +2142,35 @@ export const TestsPage: React.FC = () => {
       setCustomErr(t.tests.chooseOneSubject);
       return;
     }
+    if (customAvailableCount === 0) {
+      setCustomErr('No published questions match the selected subject and language.');
+      return;
+    }
     setCustomErr('');
-    const avail = publishedQuestions.filter(
-      (q) => secs.includes(q.subjectKey) && (langFilter === 'All' || (q.language || 'English') === langFilter)
-    ).length;
-    const count = Math.min(customCount, avail);
+    const matchedIds = publishedQuestions
+      .filter(
+        (q) =>
+          secs.includes(q.subjectKey) &&
+          (customLang === 'All' || (q.language || 'English') === customLang)
+      )
+      .map((q) => q.id);
+    const count = Math.min(customCount, matchedIds.length);
     const customTest: TestDefinition = {
       id: 'custom',
       type: 'Custom Practice',
-      name: t.tests.customTitle,
+      name: `${t.tests.customTitle} (${count} Qs · ${customLang === 'All' ? 'Mixed' : customLang})`,
       subjectKeys: secs,
+      questionIds: matchedIds,
       minutes: customMins,
-      negativeMarking: 0,
+      negativeMarking: customNeg,
       questionCount: count,
       questionLimit: count,
-      shuffle: true,
+      shuffle: customShuffle,
     };
+    setExamMode(customMode);
     setActiveTest(customTest);
     setView('instructions');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   if (view === 'notebook') {
@@ -2263,6 +2494,9 @@ export const TestsPage: React.FC = () => {
         </div>
       </div>
 
+      {/* Public Live Practice Activity Strip (Today · 7 Days · Month · Total) */}
+      <OverallQuizActivityStrip />
+
       {/* Filters Bar */}
       <div className="mt-6 space-y-3 rounded-2xl border border-[var(--light-line)] bg-white p-4 shadow-xs dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)]">
         <div className="no-scrollbar flex flex-nowrap gap-2 overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible sm:pb-0">
@@ -2270,7 +2504,10 @@ export const TestsPage: React.FC = () => {
             <button
               key={ft.key}
               type="button"
-              onClick={() => setTypeFilter(ft.key)}
+              onClick={() => {
+                setTypeFilter(ft.key);
+                if (ft.key !== 'Previous-Year Paper') setYearFilter('All');
+              }}
               className={`min-h-[42px] shrink-0 whitespace-nowrap rounded-xl px-4 py-2 text-xs font-bold transition-colors sm:min-h-[38px] sm:text-sm ${
                 typeFilter === ft.key
                   ? 'bg-[var(--navy)] text-white dark:bg-[var(--yellow)] dark:text-[var(--accent-ink)]'
@@ -2281,6 +2518,28 @@ export const TestsPage: React.FC = () => {
             </button>
           ))}
         </div>
+
+        {(typeFilter === 'Previous-Year Paper' || yearFilter !== 'All') && pyqYears.length > 0 && (
+          <div className="flex flex-wrap items-center gap-2 rounded-xl border border-[var(--light-line)] bg-[var(--light-soft)] px-3.5 py-2.5 dark:border-[var(--dark-line)] dark:bg-[var(--dark-bg)]">
+            <span className="text-xs font-bold text-[var(--navy)] dark:text-[var(--yellow)]">
+              PYQ Archive Year:
+            </span>
+            {['All', ...pyqYears.map(String)].map((yr) => (
+              <button
+                key={yr}
+                type="button"
+                onClick={() => setYearFilter(yr)}
+                className={`rounded-lg px-3 py-1 font-mono-num text-xs font-bold transition-colors ${
+                  yearFilter === yr
+                    ? 'bg-[var(--navy)] text-white dark:bg-[var(--yellow)] dark:text-[var(--accent-ink)]'
+                    : 'bg-white text-[var(--light-muted)] hover:text-[var(--navy)] dark:bg-[var(--dark-surface)] dark:text-[var(--dark-muted)]'
+                }`}
+              >
+                {yr === 'All' ? 'All Years' : yr}
+              </button>
+            ))}
+          </div>
+        )}
 
         <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
           <div className="relative flex items-center">
@@ -2339,6 +2598,7 @@ export const TestsPage: React.FC = () => {
           <EmptyState
             onReset={() => {
               setTypeFilter('All');
+              setYearFilter('All');
               setExamFilter('All');
               setSubjectFilter('All');
               setLangFilter('All');
@@ -2364,7 +2624,13 @@ export const TestsPage: React.FC = () => {
               >
                 <div>
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <DemoLabel text={`${test.type}`} />
+                    <DemoLabel
+                      text={
+                        extractTestYear(test)
+                          ? `${test.type} · ${extractTestYear(test)}${test.examShift ? ` · ${test.examShift}` : ''}`
+                          : `${test.type}`
+                      }
+                    />
                     {test.isMegaMock && !isLocked && (
                       <span className="rounded-lg bg-[#16A36A] px-2.5 py-0.5 text-[11px] font-bold text-white">
                         MEGA MOCK · LIVE
@@ -2404,6 +2670,7 @@ export const TestsPage: React.FC = () => {
                       Unlocks: {formatScheduledDateLabel(test.scheduledAt)}
                     </p>
                   )}
+                  <TestCardPracticeRow testId={test.id} />
                 </div>
                 <div className="mt-5 flex flex-wrap items-center gap-2">
                   <button
@@ -2420,10 +2687,21 @@ export const TestsPage: React.FC = () => {
                     type="button"
                     disabled={pdfBusyId === test.id || availCount === 0 || isLocked}
                     onClick={() => void handleDownloadTestPdf(test)}
-                    className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl border border-[var(--light-line)] bg-[var(--light-soft)] px-3.5 text-xs font-bold text-[var(--navy)] hover:bg-[var(--light-line)] disabled:opacity-50 dark:border-[var(--dark-line)] dark:bg-[var(--dark-soft)] dark:text-white dark:hover:bg-[var(--dark-soft-hover)]"
+                    className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl border border-[var(--light-line)] bg-[var(--light-soft)] px-3 text-xs font-bold text-[var(--navy)] hover:bg-[var(--light-line)] disabled:opacity-50 dark:border-[var(--dark-line)] dark:bg-[var(--dark-soft)] dark:text-white dark:hover:bg-[var(--dark-soft-hover)]"
                   >
                     <Download className="h-3.5 w-3.5" />
                     <span>{pdfBusyId === test.id ? 'PDF…' : 'Q&A PDF'}</span>
+                  </button>
+                  <button
+                    type="button"
+                    disabled={isLocked}
+                    onClick={() => void handleShareChallenge(test)}
+                    aria-label={`Challenge friends on ${test.name}`}
+                    title="Share challenge link with friends"
+                    className="inline-flex h-10 items-center justify-center gap-1 rounded-xl border border-[var(--light-line)] bg-white px-3 text-xs font-bold text-[var(--navy)] hover:bg-[var(--light-soft)] disabled:opacity-50 dark:border-[var(--dark-line)] dark:bg-[var(--dark-bg)] dark:text-[var(--yellow)] dark:hover:bg-[var(--dark-soft)]"
+                  >
+                    <Share2 className="h-3.5 w-3.5" />
+                    <span>Challenge</span>
                   </button>
                 </div>
               </div>
@@ -2434,64 +2712,139 @@ export const TestsPage: React.FC = () => {
 
       {/* Custom Practice Test Builder */}
       <div className="mt-8 rounded-2xl border border-[var(--light-line)] bg-white p-6 shadow-xs dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)]">
-        <DemoLabel />
-        <h2 className="mt-1 font-display text-2xl font-extrabold text-[var(--navy)] dark:text-white">
-          {t.tests.customTitle}
-        </h2>
-        <p className="mt-1 text-sm text-[var(--light-muted)] dark:text-[var(--dark-muted)]">{t.tests.customSub}</p>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <div className="text-xs font-bold text-[var(--navy)] dark:text-[var(--yellow)]">
+              Custom Test Generator · Build Your Own Practice Paper
+            </div>
+            <h2 className="mt-1 font-display text-2xl font-extrabold text-[var(--navy)] dark:text-white">
+              {t.tests.customTitle}
+            </h2>
+            <p className="mt-1 text-sm text-[var(--light-muted)] dark:text-[var(--dark-muted)]">
+              Pick subjects, language, question count, timer, negative marking &amp; CBT or OMR mode.
+            </p>
+          </div>
+          <span className="font-mono-num text-xs font-bold text-[#16A36A] dark:text-emerald-400">
+            {customAvailableCount} Matching Questions Ready
+          </span>
+        </div>
 
-        <div className="mt-5 flex flex-wrap items-center gap-5">
-          <div className="flex flex-wrap items-center gap-4 text-sm font-semibold text-[var(--light-text)] dark:text-[var(--dark-text)]">
-            <label className="flex cursor-pointer items-center gap-2">
-              <input
-                type="checkbox"
-                checked={customGk}
-                onChange={(e) => setCustomGk(e.target.checked)}
-                className="h-4 w-4 accent-[var(--navy)]"
-              />
-              <span>General Knowledge</span>
-            </label>
-            <label className="flex cursor-pointer items-center gap-2">
-              <input
-                type="checkbox"
-                checked={customCs}
-                onChange={(e) => setCustomCs(e.target.checked)}
-                className="h-4 w-4 accent-[var(--navy)]"
-              />
-              <span>Computer Knowledge</span>
-            </label>
+        <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-6">
+          <div className="flex flex-col justify-center gap-2 rounded-xl border border-[var(--light-line)] bg-[var(--light-bg)] px-3.5 py-2.5 text-xs font-bold text-[var(--light-text)] lg:col-span-2 dark:border-[var(--dark-line)] dark:bg-[var(--dark-bg)] dark:text-[var(--dark-text)]">
+            <span className="text-[11px] font-semibold text-[var(--light-muted)] dark:text-[var(--dark-muted)]">
+              Subjects
+            </span>
+            <div className="flex flex-wrap items-center gap-4">
+              <label className="flex cursor-pointer items-center gap-2">
+                <input
+                  type="checkbox"
+                  checked={customGk}
+                  onChange={(e) => setCustomGk(e.target.checked)}
+                  className="h-4 w-4 accent-[var(--navy)]"
+                />
+                <span>General Knowledge</span>
+              </label>
+              <label className="flex cursor-pointer items-center gap-2">
+                <input
+                  type="checkbox"
+                  checked={customCs}
+                  onChange={(e) => setCustomCs(e.target.checked)}
+                  className="h-4 w-4 accent-[var(--navy)]"
+                />
+                <span>Computer</span>
+              </label>
+            </div>
           </div>
 
-          <label className="flex items-center gap-2 text-sm font-semibold text-[var(--light-text)] dark:text-[var(--dark-text)]">
-            <span>{t.tests.questionsLabel}</span>
+          <label className="flex flex-col gap-1 text-xs font-bold text-[var(--light-text)] dark:text-[var(--dark-text)]">
+            <span className="text-[var(--light-muted)] dark:text-[var(--dark-muted)]">Language</span>
+            <select
+              value={customLang}
+              onChange={(e) => setCustomLang(e.target.value as 'All' | QuestionLanguage)}
+              className="h-10 rounded-xl border border-[var(--light-line)] bg-[var(--light-bg)] px-3 text-sm text-[var(--light-text)] dark:border-[var(--dark-line)] dark:bg-[var(--dark-bg)] dark:text-white"
+            >
+              <option value="All">All Languages</option>
+              <option value="English">English</option>
+              <option value="Bengali">Bengali</option>
+              <option value="Hindi">Hindi</option>
+            </select>
+          </label>
+
+          <label className="flex flex-col gap-1 text-xs font-bold text-[var(--light-text)] dark:text-[var(--dark-text)]">
+            <span className="text-[var(--light-muted)] dark:text-[var(--dark-muted)]">{t.tests.questionsLabel}</span>
             <select
               value={customCount}
               onChange={(e) => setCustomCount(Number(e.target.value))}
-              className="h-10 rounded-xl border border-[var(--light-line)] bg-[var(--light-bg)] px-3 text-sm text-[var(--light-text)] dark:border-[var(--dark-line)] dark:bg-[var(--dark-bg)] dark:text-white"
+              className="h-10 rounded-xl border border-[var(--light-line)] bg-[var(--light-bg)] px-3 font-mono-num text-sm text-[var(--light-text)] dark:border-[var(--dark-line)] dark:bg-[var(--dark-bg)] dark:text-white"
             >
-              {[3, 5, 10].map((n) => (
-                <option key={n} value={n}>{n}</option>
+              {[5, 10, 15, 25, 50].map((n) => (
+                <option key={n} value={n}>{n} Qs</option>
               ))}
             </select>
           </label>
 
-          <label className="flex items-center gap-2 text-sm font-semibold text-[var(--light-text)] dark:text-[var(--dark-text)]">
-            <span>{t.tests.minutesLabel}</span>
+          <label className="flex flex-col gap-1 text-xs font-bold text-[var(--light-text)] dark:text-[var(--dark-text)]">
+            <span className="text-[var(--light-muted)] dark:text-[var(--dark-muted)]">{t.tests.minutesLabel}</span>
             <select
               value={customMins}
               onChange={(e) => setCustomMins(Number(e.target.value))}
-              className="h-10 rounded-xl border border-[var(--light-line)] bg-[var(--light-bg)] px-3 text-sm text-[var(--light-text)] dark:border-[var(--dark-line)] dark:bg-[var(--dark-bg)] dark:text-white"
+              className="h-10 rounded-xl border border-[var(--light-line)] bg-[var(--light-bg)] px-3 font-mono-num text-sm text-[var(--light-text)] dark:border-[var(--dark-line)] dark:bg-[var(--dark-bg)] dark:text-white"
             >
-              {[3, 5, 10].map((n) => (
-                <option key={n} value={n}>{n}</option>
+              {[5, 10, 15, 30, 60].map((n) => (
+                <option key={n} value={n}>{n} Min</option>
               ))}
             </select>
           </label>
+
+          <label className="flex flex-col gap-1 text-xs font-bold text-[var(--light-text)] dark:text-[var(--dark-text)]">
+            <span className="text-[var(--light-muted)] dark:text-[var(--dark-muted)]">Neg. Marking</span>
+            <select
+              value={customNeg}
+              onChange={(e) => setCustomNeg(Number(e.target.value))}
+              className="h-10 rounded-xl border border-[var(--light-line)] bg-[var(--light-bg)] px-3 font-mono-num text-sm text-[var(--light-text)] dark:border-[var(--dark-line)] dark:bg-[var(--dark-bg)] dark:text-white"
+            >
+              <option value={0}>No Neg. (0)</option>
+              <option value={0.25}>-0.25</option>
+              <option value={0.33}>-0.33</option>
+              <option value={0.5}>-0.50</option>
+            </select>
+          </label>
+        </div>
+
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--light-line)] pt-4 dark:border-[var(--dark-line)]">
+          <div className="flex flex-wrap items-center gap-3">
+            <div className="inline-flex rounded-xl border border-[var(--light-line)] bg-[var(--light-bg)] p-1 dark:border-[var(--dark-line)] dark:bg-[var(--dark-bg)]">
+              {(['CBT', 'OMR'] as const).map((m) => (
+                <button
+                  key={m}
+                  type="button"
+                  onClick={() => setCustomMode(m)}
+                  className={`rounded-lg px-3 py-1.5 text-xs font-bold transition-colors ${
+                    customMode === m
+                      ? 'bg-[var(--navy)] text-white dark:bg-[var(--yellow)] dark:text-[var(--accent-ink)]'
+                      : 'text-[var(--light-muted)] hover:text-[var(--navy)] dark:text-[var(--dark-muted)]'
+                  }`}
+                >
+                  {m === 'CBT' ? 'CBT Online' : 'OMR Sheet'}
+                </button>
+              ))}
+            </div>
+
+            <label className="flex cursor-pointer items-center gap-2 text-xs font-bold text-[var(--light-text)] dark:text-[var(--dark-text)]">
+              <input
+                type="checkbox"
+                checked={customShuffle}
+                onChange={(e) => setCustomShuffle(e.target.checked)}
+                className="h-4 w-4 accent-[var(--navy)]"
+              />
+              <span>Shuffle Questions</span>
+            </label>
+          </div>
 
           <button
             type="button"
             onClick={handleCreateCustom}
-            className="h-10 rounded-xl bg-[var(--navy)] px-5 text-sm font-bold text-white transition-colors hover:bg-[var(--navy-soft)] dark:bg-[var(--yellow)] dark:text-[var(--accent-ink)] dark:hover:bg-[var(--yellow-hover)]"
+            className="h-10 rounded-xl bg-[var(--navy)] px-6 text-sm font-bold text-white transition-colors hover:bg-[var(--navy-soft)] dark:bg-[var(--yellow)] dark:text-[var(--accent-ink)] dark:hover:bg-[var(--yellow-hover)]"
           >
             {t.tests.createCustom}
           </button>

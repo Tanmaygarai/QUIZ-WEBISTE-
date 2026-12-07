@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
+import { Link, NavLink, useLocation } from 'react-router-dom';
 import {
   Bell,
   Bookmark,
@@ -22,8 +22,10 @@ import {
   Newspaper,
   Search,
   Shield,
+  Sparkles,
   Sun,
   Swords,
+  Target,
   Trophy,
   User,
   Video,
@@ -38,6 +40,7 @@ import {
   WelcomeNotificationPopup,
 } from './SocialCommunity';
 import { OfflineIndicator, PWAInstallButton } from './PWAInstall';
+import { GlobalSearchModal } from './GlobalSearchModal';
 import { SeoHead } from './SeoHead';
 import { YouTubePlayBadgeIcon } from './YouTubeMedia';
 import { useWheelScrollRef } from '../utils/useHorizontalWheelScroll';
@@ -60,13 +63,11 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
-  const [quickQuery, setQuickQuery] = useState('');
   const [welcomePopupOpen, setWelcomePopupOpen] = useState(false);
 
   const moreDropdownRef = useRef<HTMLDivElement>(null);
   const examSlideBarWheel = useWheelScrollRef<HTMLDivElement>();
   const location = useLocation();
-  const navigate = useNavigate();
 
   const isAdminRoute = location.pathname.startsWith('/admin');
 
@@ -109,6 +110,33 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
   }, [drawerOpen]);
 
   useEffect(() => {
+    if (isAdminRoute) return;
+    const handleGlobalSearchShortcut = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setSearchOpen((prev) => !prev);
+        return;
+      }
+      if (e.key === '/' && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        const target = e.target as HTMLElement | null;
+        const tag = target?.tagName?.toLowerCase();
+        if (
+          tag === 'input' ||
+          tag === 'textarea' ||
+          tag === 'select' ||
+          target?.isContentEditable
+        ) {
+          return;
+        }
+        e.preventDefault();
+        setSearchOpen(true);
+      }
+    };
+    window.addEventListener('keydown', handleGlobalSearchShortcut);
+    return () => window.removeEventListener('keydown', handleGlobalSearchShortcut);
+  }, [isAdminRoute]);
+
+  useEffect(() => {
     if (isAdminRoute || !state.communityConfig.popupEnabled) return;
     try {
       if (sessionStorage.getItem(SESSION_POPUP_KEY) === '1') return;
@@ -146,7 +174,9 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
     () => [
       { to: '/battle', label: t.nav.battle, desc: '1v1 & Group live MCQ battle room', icon: Swords },
       { to: '/courses', label: t.nav.courses, desc: 'Structured course playlists & checklists', icon: Video },
-      { to: '/flashcards', label: 'Flashcards', desc: 'Quick GK & static revision cards', icon: Layers },
+      { to: '/flashcards', label: 'Flashcards', desc: 'Audio GK & static revision cards', icon: Layers },
+      { to: '/cheatsheets', label: 'Cheat-Sheets', desc: 'Maths formulas, tricks, dates & shortcuts', icon: Sparkles },
+      { to: '/cutoffs', label: 'Cutoff Guide', desc: 'Safe score calculator & category cutoffs', icon: Target },
       { to: '/typing', label: t.nav.typing, desc: 'SSC & Clerkship WPM speed test', icon: Keyboard },
       { to: '/affairs', label: t.nav.affairs, desc: 'Daily current affairs & capsules', icon: Newspaper },
       { to: '/jobs', label: t.nav.jobs, desc: 'Govt job alerts & official portals', icon: Briefcase },
@@ -188,30 +218,6 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [location.pathname, location.search, moreLinks]
   );
-
-  const searchResults = quickQuery.trim()
-    ? [
-        ...EXAM_CATEGORIES.filter(
-          (e) =>
-            e.name.toLowerCase().includes(quickQuery.toLowerCase()) ||
-            e.description.toLowerCase().includes(quickQuery.toLowerCase())
-        ).map((e) => ({ title: e.name, type: t.nav.exams, to: `/exams/${e.id}` })),
-        ...state.videos
-          .filter(
-            (v) =>
-              v.published &&
-              (v.title.toLowerCase().includes(quickQuery.toLowerCase()) ||
-                v.category.toLowerCase().includes(quickQuery.toLowerCase()))
-          )
-          .map((v) => ({ title: v.title, type: t.nav.videos, to: `/videos?v=${encodeURIComponent(v.id)}` })),
-        ...state.materials
-          .filter((m) => m.published !== false && m.title.toLowerCase().includes(quickQuery.toLowerCase()))
-          .map((m) => ({ title: m.title, type: t.nav.materials, to: '/materials' })),
-        ...state.affairs
-          .filter((a) => a.published !== false && a.title.toLowerCase().includes(quickQuery.toLowerCase()))
-          .map((a) => ({ title: a.title, type: t.nav.affairs, to: '/affairs' })),
-      ].slice(0, 6)
-    : [];
 
   if (isAdminRoute) {
     return (
@@ -362,11 +368,20 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
           <div className="flex shrink-0 items-center gap-1 sm:gap-2">
             <button
               type="button"
-              onClick={() => setSearchOpen((v) => !v)}
+              onClick={() => setSearchOpen(true)}
               aria-label={t.common.search}
-              className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-[var(--light-text)] transition-colors hover:bg-[var(--light-soft)] lg:h-9 lg:w-9 lg:border lg:border-[var(--light-line)] lg:bg-white dark:text-[var(--dark-text)] dark:hover:bg-[var(--dark-soft)] dark:lg:border-[var(--dark-line)] dark:lg:bg-[var(--dark-surface)]"
+              title={`${t.globalSearch.triggerLabel} (${t.globalSearch.shortcutHint})`}
+              className="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-xl px-2.5 text-[var(--light-text)] transition-colors hover:bg-[var(--light-soft)] sm:border sm:border-[var(--light-line)] sm:bg-white lg:h-9 xl:w-48 xl:justify-between dark:text-[var(--dark-text)] dark:hover:bg-[var(--dark-soft)] dark:sm:border-[var(--dark-line)] dark:sm:bg-[var(--dark-surface)]"
             >
-              <Search className="h-[18px] w-[18px] lg:h-4 lg:w-4" />
+              <span className="flex min-w-0 items-center gap-2">
+                <Search className="h-[18px] w-[18px] shrink-0 text-[var(--navy)] lg:h-4 lg:w-4 dark:text-[var(--yellow)]" />
+                <span className="hidden truncate text-xs font-medium text-[var(--light-muted)] xl:inline dark:text-[var(--dark-muted)]">
+                  {t.globalSearch.triggerLabel}
+                </span>
+              </span>
+              <kbd className="hidden rounded border border-[var(--light-line)] bg-[var(--light-bg)] px-1.5 py-0.5 font-mono text-[10px] font-semibold text-[var(--light-muted)] xl:inline dark:border-[var(--dark-line)] dark:bg-[var(--dark-bg)] dark:text-[var(--dark-muted)]">
+                {t.globalSearch.shortcutHint}
+              </kbd>
             </button>
 
             <div className="relative hidden items-center lg:flex">
@@ -425,54 +440,9 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
           </div>
         </div>
 
-        {/* Expandable Quick Search Overlay */}
-        {searchOpen && (
-          <div className="border-t border-[var(--light-line)] bg-[var(--light-soft)] px-3 py-3 sm:px-4 dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)]">
-            <div className="mx-auto max-w-2xl">
-              <div className="relative flex items-center gap-2">
-                <Search className="h-4 w-4 shrink-0 text-[var(--light-muted)] dark:text-[var(--dark-muted)]" />
-                <input
-                  type="search"
-                  autoFocus
-                  value={quickQuery}
-                  onChange={(e) => setQuickQuery(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' && quickQuery.trim()) {
-                      navigate(`/exams?q=${encodeURIComponent(quickQuery.trim())}`);
-                      setSearchOpen(false);
-                    }
-                  }}
-                  placeholder={t.nav.searchPlaceholder}
-                  className="h-11 w-full rounded-xl border border-[var(--light-line)] bg-white px-3.5 text-sm text-[var(--light-text)] outline-hidden focus:border-[var(--navy)] dark:border-[var(--dark-line)] dark:bg-[var(--dark-bg)] dark:text-white dark:focus:border-[var(--yellow)]"
-                />
-                <button
-                  type="button"
-                  onClick={() => setSearchOpen(false)}
-                  aria-label={t.nav.close}
-                  className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-[var(--light-muted)] hover:bg-white dark:text-[var(--dark-muted)] dark:hover:bg-[var(--dark-soft)]"
-                >
-                  <X className="h-4 w-4" />
-                </button>
-              </div>
-              {searchResults.length > 0 && (
-                <div className="mt-2 divide-y divide-[var(--light-line)] rounded-xl border border-[var(--light-line)] bg-white dark:divide-[var(--dark-line)] dark:border-[var(--dark-line)] dark:bg-[var(--dark-bg)]">
-                  {searchResults.map((res, idx) => (
-                    <Link
-                      key={idx}
-                      to={res.to}
-                      onClick={() => setSearchOpen(false)}
-                      className="flex min-h-[44px] items-center justify-between px-3.5 py-2.5 text-sm hover:bg-[var(--light-bg)] dark:hover:bg-[var(--dark-soft)]"
-                    >
-                      <span className="font-semibold text-[var(--light-text)] dark:text-[var(--dark-text)]">{res.title}</span>
-                      <span className="text-xs font-medium text-[var(--light-muted)] dark:text-[var(--dark-muted)]">{res.type}</span>
-                    </Link>
-                  ))}
-                </div>
-              )}
-            </div>
-          </div>
-        )}
       </header>
+
+      <GlobalSearchModal open={searchOpen} onClose={() => setSearchOpen(false)} />
 
       {/* Target Exam Slide Bar */}
       {!isAdminRoute && (
@@ -567,7 +537,9 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
                 </h4>
                 <ul className="space-y-2.5 text-sm">
                   <li><Link to="/battle" className="hover:text-[var(--yellow)]">{t.nav.battle}</Link></li>
-                  <li><Link to="/flashcards" className="hover:text-[var(--yellow)]">Flashcards</Link></li>
+                  <li><Link to="/flashcards" className="hover:text-[var(--yellow)]">Flashcards &amp; Audio</Link></li>
+                  <li><Link to="/cheatsheets" className="hover:text-[var(--yellow)]">Cheat-Sheets</Link></li>
+                  <li><Link to="/cutoffs" className="hover:text-[var(--yellow)]">Cutoff &amp; Safe Score</Link></li>
                   <li><Link to="/typing" className="hover:text-[var(--yellow)]">{t.nav.typing}</Link></li>
                   <li><Link to="/planner" className="hover:text-[var(--yellow)]">{t.nav.planner}</Link></li>
                   <li><Link to="/affairs" className="hover:text-[var(--yellow)]">{t.nav.affairs}</Link></li>

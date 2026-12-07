@@ -21,6 +21,7 @@ import {
 import { useApp } from '../context/AppContext';
 import { EmptyState } from '../components/CommonUI';
 import { VideoPlayerModal, YouTubeThumbnail } from '../components/YouTubeMedia';
+import { MaterialThumbnail } from '../components/MaterialThumbnail';
 import { type StudyMaterialItem, type VideoItem } from '../data/demoData';
 import { resolveMaterialPdfPayload, resolveMaterialPdfSrc } from '../firebase';
 
@@ -343,27 +344,40 @@ export const SavedPage: React.FC = () => {
                   Browse all PDFs
                 </Link>
               </div>
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
                 {filteredMaterials.map((mat) => {
                   const pdfAttached = hasAttachedPdf(mat);
                   const isBusy = loadingPdfId === mat.id;
                   return (
                     <div
                       key={mat.id}
-                      className="flex flex-col justify-between rounded-2xl border border-[var(--light-line)] bg-white p-5 shadow-xs dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)]"
+                      className="flex flex-col justify-between overflow-hidden rounded-2xl border border-[var(--light-line)] bg-white shadow-xs dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)]"
                     >
                       <div>
-                        <div className="text-xs font-semibold text-[var(--light-muted)] dark:text-[var(--dark-muted)]">
-                          {mat.subject} · <span className="font-mono-num">{mat.pages}</span> {t.common.pages}
+                        <MaterialThumbnail
+                          material={mat}
+                          isBusy={isBusy}
+                          onClick={() => {
+                            if (pdfAttached) {
+                              void handlePreviewPdf(mat);
+                            } else {
+                              void handleDownloadPdf(mat);
+                            }
+                          }}
+                        />
+                        <div className="p-4">
+                          <div className="text-xs font-semibold text-[var(--light-muted)] dark:text-[var(--dark-muted)]">
+                            {mat.subject} · <span className="font-mono-num">{mat.pages}</span> {t.common.pages}
+                          </div>
+                          <h3 className="mt-1 line-clamp-2 font-display text-base font-bold text-[var(--navy)] dark:text-white">
+                            {mat.title}
+                          </h3>
+                          <p className="mt-1.5 line-clamp-2 text-xs text-[var(--light-muted)] sm:text-sm dark:text-[var(--hero-muted)]">
+                            {mat.summary}
+                          </p>
                         </div>
-                        <h3 className="mt-1 font-display text-base font-bold text-[var(--navy)] dark:text-white">
-                          {mat.title}
-                        </h3>
-                        <p className="mt-2 line-clamp-2 text-sm text-[var(--light-muted)] dark:text-[var(--hero-muted)]">
-                          {mat.summary}
-                        </p>
                       </div>
-                      <div className="mt-4 flex flex-wrap items-center gap-2">
+                      <div className="flex flex-wrap items-center gap-2 px-4 pb-4">
                         {pdfAttached && (
                           <button
                             type="button"

@@ -71,6 +71,7 @@ import {
   useApp,
 } from '../context/AppContext';
 import { EmptyState, LoadingState } from '../components/CommonUI';
+import { MaterialThumbnail } from '../components/MaterialThumbnail';
 import { WelcomeNotificationPopup } from '../components/SocialCommunity';
 import { YouTubePlayBadgeIcon, YouTubeThumbnail } from '../components/YouTubeMedia';
 import {
@@ -97,10 +98,12 @@ import {
   DEFAULT_SITE_THEME,
   SITE_THEME_PRESETS,
 } from '../data/demoData';
-import { uploadMaterialPdf } from '../firebase';
+import { resolveMaterialPdfPayload, uploadMaterialPdf } from '../firebase';
 import { LANGUAGE_OPTIONS, type LanguageCode } from '../i18n';
 import { formatFirebaseAuthError, isInAppBrowser, isValidEmailFormat } from '../utils/authHelpers';
 import { parseBulkMcqs, SAMPLE_BULK_MCQ_TEXT } from '../utils/mcqParser';
+import { compressThumbnailImageFile, generatePdfFirstPageThumbnail } from '../utils/pdfThumbnail';
+import { computeTestStatsSummary } from '../utils/testStats';
 import { computeThemeTokens, normalizeHex } from '../utils/themeEngine';
 import { isValidHttpsUrl, parseYouTubeUrl } from '../utils/youtube';
 
@@ -273,6 +276,9 @@ export const AdminPage: React.FC = () => {
     saveSiteThemeDoc,
     resetSiteThemeDoc,
     siteThemeRulePending,
+    testStatsMap,
+    testStatsRulePending,
+    syncHistoricalTestStats,
   } = useApp();
 
   const [searchParams] = useSearchParams();
@@ -295,6 +301,7 @@ export const AdminPage: React.FC = () => {
   const [countsLoading, setCountsLoading] = useState(false);
   const [analyticsData, setAnalyticsData] = useState<TestAnalyticsSummary | null>(null);
   const [analyticsLoading, setAnalyticsLoading] = useState(false);
+  const [statsSyncBusy, setStatsSyncBusy] = useState(false);
   const [analyticsSearch, setAnalyticsSearch] = useState('');
   const [analyticsTab, setAnalyticsTab] = useState<'tests' | 'questions'>('tests');
   const [roleUpdatingUid, setRoleUpdatingUid] = useState<string | null>(null);
@@ -432,6 +439,7 @@ export const AdminPage: React.FC = () => {
     return toDatetimeLocalValue(d.toISOString());
   });
   const [materialModal, setMaterialModal] = useState<{ mode: 'add' | 'edit'; item: StudyMaterialItem } | null>(null);
+  const [thumbGenerating, setThumbGenerating] = useState(false);
   const [courseModal, setCourseModal] = useState<{ mode: 'add' | 'edit'; item: CourseItem; lessonsText: string } | null>(null);
   const [videoModal, setVideoModal] = useState<{
     mode: 'add' | 'edit';
@@ -2516,6 +2524,7 @@ export const AdminPage: React.FC = () => {
                           <th className="px-4 py-3">Section &amp; Exams</th>
                           <th className="px-4 py-3">Duration</th>
                           <th className="px-4 py-3">Questions</th>
+                          <th className="px-4 py-3">Practice (Today / 7d / Month)</th>
                           <th className="px-4 py-3">Last updated</th>
                           <th className="px-4 py-3">{t.common.status}</th>
                           <th className="px-4 py-3 text-right">{t.common.actions}</th>
@@ -2529,6 +2538,7 @@ export const AdminPage: React.FC = () => {
                           const assignedExams = (tst.examIds || [])
                             .map((eid) => EXAM_CATEGORIES.find((ex) => ex.id === eid)?.name || eid.toUpperCase());
                           const isPub = tst.published !== false;
+                          const statSummary = computeTestStatsSummary(testStatsMap[tst.id]);
                           return (
                             <tr key={tst.id}>
                               <td className="px-4 py-3 font-semibold text-slate-900 dark:text-white">
@@ -2578,6 +2588,15 @@ export const AdminPage: React.FC = () => {
                               </td>
                               <td className="px-4 py-3 font-mono-num text-slate-600 dark:text-[var(--dark-muted)]">
                                 {qCount} Qs{tst.shuffle ? ' · Random' : ''}
+                              </td>
+                              <td className="px-4 py-3 font-mono-num text-xs text-slate-600 dark:text-[var(--dark-muted)]">
+                                <div className="font-semibold text-[var(--navy)] dark:text-[var(--yellow)]">
+                                  {statSummary.todayLearners} / {statSummary.last7DaysLearners} /{' '}
+                                  {statSummary.last30DaysLearners} learners
+                                </div>
+                                <div className="text-[11px] text-slate-500 dark:text-[var(--dark-muted)]">
+                                  {statSummary.totalAttempts} total runs
+                                </div>
                               </td>
                               <td className="px-4 py-3 font-mono-num text-xs text-slate-500 dark:text-[var(--dark-muted)]">
                                 {tst.updatedAt || '—'}
@@ -2733,6 +2752,19 @@ export const AdminPage: React.FC = () => {
 
             return (
               <div className="space-y-5">
+                {testStatsRulePending && (
+                  <div className="flex items-start gap-2.5 rounded-xl border border-amber-300 bg-amber-50 p-3.5 text-xs font-medium text-amber-900 dark:border-amber-700/60 dark:bg-amber-950/40 dark:text-amber-200">
+                    <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
+                    <div>
+                      <strong>Public Quiz Stats Rule Pending:</strong> Publish the updated{' '}
+                      <code className="rounded bg-amber-100 px-1 py-0.5 font-mono text-[11px] dark:bg-amber-900/50">
+                        testStats
+                      </code>{' '}
+                      rule from <code className="font-mono text-[11px]">firestore.rules</code> in Firebase Console so everyone can see real-time Today, 7-Day, Month, and Total practice counts across all devices.
+                    </div>
+                  </div>
+                )}
+
                 {analyticsData?.testAttemptsRulePending && (
                   <div className="flex items-start gap-2.5 rounded-xl border border-amber-300 bg-amber-50 p-3.5 text-xs font-medium text-amber-900 dark:border-amber-700/60 dark:bg-amber-950/40 dark:text-amber-200">
                     <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
@@ -2779,15 +2811,42 @@ export const AdminPage: React.FC = () => {
                     </div>
                   </div>
 
-                  <button
-                    type="button"
-                    disabled={analyticsLoading}
-                    onClick={() => void loadTestAnalytics()}
-                    className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-4 text-xs font-bold text-[var(--navy)] hover:bg-slate-50 disabled:opacity-60 dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)] dark:text-[var(--yellow)] dark:hover:bg-[var(--dark-soft)]"
-                  >
-                    <RefreshCw className={`h-3.5 w-3.5 ${analyticsLoading ? 'animate-spin' : ''}`} />
-                    <span>{analyticsLoading ? 'Refreshing…' : 'Refresh Analytics'}</span>
-                  </button>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      disabled={statsSyncBusy}
+                      onClick={async () => {
+                        setStatsSyncBusy(true);
+                        try {
+                          const synced = await syncHistoricalTestStats();
+                          await loadTestAnalytics();
+                          showToast(
+                            synced > 0
+                              ? `Synced public practice stats for ${synced} tests!`
+                              : 'No new past attempts found to sync.'
+                          );
+                        } catch {
+                          showToast('Could not sync public stats. Check Firestore rules.');
+                        } finally {
+                          setStatsSyncBusy(false);
+                        }
+                      }}
+                      className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-[var(--navy)] px-4 text-xs font-bold text-white hover:bg-[var(--navy-soft)] disabled:opacity-60 dark:bg-[var(--yellow)] dark:text-[var(--accent-ink)]"
+                    >
+                      <Upload className="h-3.5 w-3.5" />
+                      <span>{statsSyncBusy ? 'Syncing…' : 'Sync Past Attempts to Public Stats'}</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      disabled={analyticsLoading}
+                      onClick={() => void loadTestAnalytics()}
+                      className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-4 text-xs font-bold text-[var(--navy)] hover:bg-slate-50 disabled:opacity-60 dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)] dark:text-[var(--yellow)] dark:hover:bg-[var(--dark-soft)]"
+                    >
+                      <RefreshCw className={`h-3.5 w-3.5 ${analyticsLoading ? 'animate-spin' : ''}`} />
+                      <span>{analyticsLoading ? 'Refreshing…' : 'Refresh Analytics'}</span>
+                    </button>
+                  </div>
                 </div>
 
                 {/* KPI Strip */}
@@ -2900,6 +2959,9 @@ export const AdminPage: React.FC = () => {
                               <tr>
                                 <th className="px-4 py-3">Test / Quiz Name</th>
                                 <th className="px-4 py-3">Type</th>
+                                <th className="px-4 py-3 text-right">Today</th>
+                                <th className="px-4 py-3 text-right">7 Days</th>
+                                <th className="px-4 py-3 text-right">Month (30d)</th>
                                 <th className="px-4 py-3 text-right">Attempts</th>
                                 <th className="px-4 py-3 text-right">OMR Runs</th>
                                 <th className="px-4 py-3 text-right">Avg Score</th>
@@ -2909,50 +2971,62 @@ export const AdminPage: React.FC = () => {
                               </tr>
                             </thead>
                             <tbody className="divide-y divide-slate-200 dark:divide-[var(--dark-line)]">
-                              {perTestRows.map((row) => (
-                                <tr key={row.testId}>
-                                  <td className="px-4 py-3 font-semibold text-slate-900 dark:text-white">
-                                    {row.testName}
-                                  </td>
-                                  <td className="px-4 py-3 text-xs font-medium text-slate-600 dark:text-[var(--dark-muted)]">
-                                    {row.testType}
-                                  </td>
-                                  <td className="px-4 py-3 text-right font-mono-num font-bold text-[var(--navy)] dark:text-[var(--yellow)]">
-                                    {row.attempts}
-                                  </td>
-                                  <td className="px-4 py-3 text-right font-mono-num text-slate-600 dark:text-[var(--dark-muted)]">
-                                    {row.omrAttempts}
-                                  </td>
-                                  <td className="px-4 py-3 text-right font-mono-num text-slate-800 dark:text-slate-100">
-                                    {row.avgScore} / {row.avgTotal}
-                                  </td>
-                                  <td className="px-4 py-3 text-right font-mono-num font-semibold">
-                                    <span
-                                      className={
-                                        row.avgAccuracy >= 65
-                                          ? 'text-emerald-700 dark:text-emerald-400'
-                                          : row.avgAccuracy >= 40
-                                          ? 'text-amber-700 dark:text-amber-300'
-                                          : 'text-rose-700 dark:text-rose-400'
-                                      }
-                                    >
-                                      {row.avgAccuracy}%
-                                    </span>
-                                  </td>
-                                  <td className="px-4 py-3 text-right font-mono-num text-xs text-slate-600 dark:text-[var(--dark-muted)]">
-                                    {formatDuration(row.avgTimeSec)}
-                                  </td>
-                                  <td className="px-4 py-3 text-right font-mono-num text-xs text-slate-500 dark:text-[var(--dark-muted)]">
-                                    {row.lastAttemptIso
-                                      ? new Date(row.lastAttemptIso).toLocaleDateString('en-IN', {
-                                          day: '2-digit',
-                                          month: 'short',
-                                          year: 'numeric',
-                                        })
-                                      : '—'}
-                                  </td>
-                                </tr>
-                              ))}
+                              {perTestRows.map((row) => {
+                                const rowStats = computeTestStatsSummary(testStatsMap[row.testId]);
+                                return (
+                                  <tr key={row.testId}>
+                                    <td className="px-4 py-3 font-semibold text-slate-900 dark:text-white">
+                                      {row.testName}
+                                    </td>
+                                    <td className="px-4 py-3 text-xs font-medium text-slate-600 dark:text-[var(--dark-muted)]">
+                                      {row.testType}
+                                    </td>
+                                    <td className="px-4 py-3 text-right font-mono-num text-xs text-slate-700 dark:text-slate-200">
+                                      {rowStats.todayLearners} ({rowStats.todayAttempts}x)
+                                    </td>
+                                    <td className="px-4 py-3 text-right font-mono-num text-xs text-slate-700 dark:text-slate-200">
+                                      {rowStats.last7DaysLearners} ({rowStats.last7DaysAttempts}x)
+                                    </td>
+                                    <td className="px-4 py-3 text-right font-mono-num text-xs text-slate-700 dark:text-slate-200">
+                                      {rowStats.last30DaysLearners} ({rowStats.last30DaysAttempts}x)
+                                    </td>
+                                    <td className="px-4 py-3 text-right font-mono-num font-bold text-[var(--navy)] dark:text-[var(--yellow)]">
+                                      {row.attempts}
+                                    </td>
+                                    <td className="px-4 py-3 text-right font-mono-num text-slate-600 dark:text-[var(--dark-muted)]">
+                                      {row.omrAttempts}
+                                    </td>
+                                    <td className="px-4 py-3 text-right font-mono-num text-slate-800 dark:text-slate-100">
+                                      {row.avgScore} / {row.avgTotal}
+                                    </td>
+                                    <td className="px-4 py-3 text-right font-mono-num font-semibold">
+                                      <span
+                                        className={
+                                          row.avgAccuracy >= 65
+                                            ? 'text-emerald-700 dark:text-emerald-400'
+                                            : row.avgAccuracy >= 40
+                                            ? 'text-amber-700 dark:text-amber-300'
+                                            : 'text-rose-700 dark:text-rose-400'
+                                        }
+                                      >
+                                        {row.avgAccuracy}%
+                                      </span>
+                                    </td>
+                                    <td className="px-4 py-3 text-right font-mono-num text-xs text-slate-600 dark:text-[var(--dark-muted)]">
+                                      {formatDuration(row.avgTimeSec)}
+                                    </td>
+                                    <td className="px-4 py-3 text-right font-mono-num text-xs text-slate-500 dark:text-[var(--dark-muted)]">
+                                      {row.lastAttemptIso
+                                        ? new Date(row.lastAttemptIso).toLocaleDateString('en-IN', {
+                                            day: '2-digit',
+                                            month: 'short',
+                                            year: 'numeric',
+                                          })
+                                        : '—'}
+                                    </td>
+                                  </tr>
+                                );
+                              })}
                             </tbody>
                           </table>
                         </div>
@@ -3212,7 +3286,12 @@ export const AdminPage: React.FC = () => {
                         {slice.map((m) => (
                           <tr key={m.id}>
                             <td className="px-4 py-3 font-medium text-slate-900 dark:text-white">
-                              {m.title}
+                              <div className="flex items-center gap-3">
+                                <div className="w-20 shrink-0 overflow-hidden rounded-lg border border-slate-200 dark:border-[var(--dark-line)]">
+                                  <MaterialThumbnail material={m} compact />
+                                </div>
+                                <span className="line-clamp-2">{m.title}</span>
+                              </div>
                             </td>
                             <td className="px-4 py-3 text-slate-600 dark:text-[var(--dark-muted)]">
                               {m.subject}
@@ -7046,6 +7125,12 @@ export const AdminPage: React.FC = () => {
                   setPdfUploading(true);
                   try {
                     const uploaded = await uploadMaterialPdf(materialModal.item.id, file);
+                    const hasExistingThumb = Boolean(
+                      materialModal.item.thumbnailDataUrl || materialModal.item.thumbnailUrl
+                    );
+                    const autoThumb = !hasExistingThumb
+                      ? await generatePdfFirstPageThumbnail({ file })
+                      : null;
                     setMaterialModal((prev) =>
                       prev
                         ? {
@@ -7058,11 +7143,16 @@ export const AdminPage: React.FC = () => {
                               pdfDataUrl: uploaded.pdfDataUrl,
                               pdfChunkCount: uploaded.pdfChunks ? uploaded.pdfChunks.length : undefined,
                               pendingPdfChunks: uploaded.pdfChunks,
+                              thumbnailDataUrl: prev.item.thumbnailDataUrl || autoThumb || undefined,
                             },
                           }
                         : null
                     );
-                    showToast(`PDF "${uploaded.fileName}" attached!`);
+                    showToast(
+                      autoThumb
+                        ? `PDF "${uploaded.fileName}" & cover thumbnail attached!`
+                        : `PDF "${uploaded.fileName}" attached!`
+                    );
                   } catch (err) {
                     setPdfUploadError(
                       err instanceof Error ? err.message : 'PDF upload failed.'
@@ -7120,6 +7210,130 @@ export const AdminPage: React.FC = () => {
                     </button>
                   </div>
                 )}
+            </div>
+
+            {/* YouTube-Style 16:9 Thumbnail Upload / Auto-Preview */}
+            <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3 dark:border-[var(--dark-line)] dark:bg-[var(--dark-soft)]">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <label className="text-xs font-semibold text-slate-800 dark:text-slate-100">
+                  YouTube-Style Card Thumbnail (16:9)
+                </label>
+                <div className="flex items-center gap-2">
+                  {(materialModal.item.pdfUrl ||
+                    materialModal.item.pdfDataUrl ||
+                    (materialModal.item.pdfChunkCount && materialModal.item.pdfChunkCount > 0)) && (
+                    <button
+                      type="button"
+                      disabled={thumbGenerating}
+                      onClick={async () => {
+                        setThumbGenerating(true);
+                        try {
+                          const payload = await resolveMaterialPdfPayload(materialModal.item);
+                          const generated = payload
+                            ? await generatePdfFirstPageThumbnail({
+                                bytes: payload.bytes,
+                                url: payload.bytes ? undefined : payload.src,
+                              })
+                            : null;
+                          if (!generated) {
+                            showToast('Could not extract cover from PDF. Upload a custom image instead.');
+                            return;
+                          }
+                          setMaterialModal((prev) =>
+                            prev
+                              ? {
+                                  ...prev,
+                                  item: {
+                                    ...prev.item,
+                                    thumbnailDataUrl: generated,
+                                    thumbnailUrl: undefined,
+                                  },
+                                }
+                              : null
+                          );
+                          showToast('Generated 16:9 cover from PDF Page 1!');
+                        } finally {
+                          setThumbGenerating(false);
+                        }
+                      }}
+                      className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-bold text-[var(--navy)] hover:bg-slate-100 disabled:opacity-60 dark:border-[var(--dark-line)] dark:bg-[var(--dark-bg)] dark:text-[var(--yellow)]"
+                    >
+                      {thumbGenerating ? 'Extracting…' : 'Use PDF Page 1'}
+                    </button>
+                  )}
+                  {(materialModal.item.thumbnailDataUrl || materialModal.item.thumbnailUrl) && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setMaterialModal({
+                          ...materialModal,
+                          item: {
+                            ...materialModal.item,
+                            thumbnailDataUrl: undefined,
+                            thumbnailUrl: undefined,
+                          },
+                        })
+                      }
+                      className="text-[11px] font-semibold text-red-600 hover:underline dark:text-red-400"
+                    >
+                      Reset Cover
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              <div className="mt-2.5 grid grid-cols-1 gap-3 sm:grid-cols-12 sm:items-center">
+                <div className="overflow-hidden rounded-xl border border-slate-200 sm:col-span-5 dark:border-[var(--dark-line)]">
+                  <MaterialThumbnail material={materialModal.item} />
+                </div>
+                <div className="space-y-2 sm:col-span-7">
+                  <input
+                    type="file"
+                    accept="image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp"
+                    onChange={async (e) => {
+                      const imgFile = e.target.files?.[0];
+                      if (!imgFile) return;
+                      try {
+                        const dataUrl = await compressThumbnailImageFile(imgFile);
+                        setMaterialModal((prev) =>
+                          prev
+                            ? {
+                                ...prev,
+                                item: {
+                                  ...prev.item,
+                                  thumbnailDataUrl: dataUrl,
+                                  thumbnailUrl: undefined,
+                                },
+                              }
+                            : null
+                        );
+                        showToast('Custom thumbnail image attached!');
+                      } catch (err) {
+                        showToast(err instanceof Error ? err.message : 'Invalid image file.');
+                      }
+                    }}
+                    className="block w-full text-xs text-slate-600 file:mr-2.5 file:rounded-lg file:border-0 file:bg-[var(--navy)] file:px-2.5 file:py-1.5 file:text-xs file:font-semibold file:text-white dark:text-[var(--dark-muted)] dark:file:bg-[var(--yellow)] dark:file:text-[var(--accent-ink)]"
+                  />
+                  <input
+                    type="url"
+                    value={materialModal.item.thumbnailUrl || ''}
+                    onChange={(e) =>
+                      setMaterialModal({
+                        ...materialModal,
+                        item: {
+                          ...materialModal.item,
+                          thumbnailUrl: e.target.value || undefined,
+                          thumbnailDataUrl: e.target.value
+                            ? undefined
+                            : materialModal.item.thumbnailDataUrl,
+                        },
+                      })
+                    }
+                    placeholder="Or paste Thumbnail Image URL (https://...)"
+                    className="h-8 w-full rounded-lg border border-slate-200 bg-white px-2.5 text-xs dark:border-[var(--dark-line)] dark:bg-[var(--dark-bg)] dark:text-white"
+                  />
+                </div>
+              </div>
             </div>
 
             <div>

@@ -1,8 +1,9 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, Download, Play } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { DemoLabel, EmptyState } from '../components/CommonUI';
+import { TestCardPracticeRow } from '../components/QuizPracticeStats';
 import {
   EXAM_CATEGORIES,
   EXAM_ROADMAP,
@@ -19,6 +20,11 @@ export const ExamsPage: React.FC = () => {
   const [groupFilter, setGroupFilter] = useState<'All' | 'All India' | 'State & WB' | 'Computer'>('All');
   const [pdfBusyId, setPdfBusyId] = useState<string | null>(null);
   const { state, t, showToast, toggleSyllabusKey } = useApp();
+
+  useEffect(() => {
+    const q = searchParams.get('q');
+    if (q !== null) setQuery(q);
+  }, [searchParams]);
 
   const handleBack = (fallbackPath: string) => {
     const historyIdx = (window.history.state as { idx?: number } | null)?.idx;
@@ -198,6 +204,7 @@ export const ExamsPage: React.FC = () => {
                         <span>·</span>
                         <span>{tst.negativeMarking > 0 ? `-${tst.negativeMarking}` : 'No neg.'}</span>
                       </div>
+                      <TestCardPracticeRow testId={tst.id} compact />
                     </div>
                     <div className="mt-4 flex flex-wrap items-center gap-2">
                       <Link

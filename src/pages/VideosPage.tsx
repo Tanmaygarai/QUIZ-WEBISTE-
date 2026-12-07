@@ -65,6 +65,13 @@ export const VideosPage: React.FC = () => {
     }
   }, [searchParams, publishedVideos, activeVideo, recordVideoWatch]);
 
+  useEffect(() => {
+    const q = searchParams.get('q');
+    if (q !== null) {
+      setQueryText(q);
+    }
+  }, [searchParams]);
+
   // Dynamic categories managed via Admin Studio + Video Categories + Published Video categories
   const categoryOptions = useMemo(() => {
     const seen = new Map<string, string>();

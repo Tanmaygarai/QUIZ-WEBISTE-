@@ -45,6 +45,12 @@ const VideosPage = lazyWithRetry(() =>
 const FlashcardsPage = lazyWithRetry(() =>
   import('./pages/FlashcardsPage').then((m) => ({ default: m.FlashcardsPage }))
 );
+const CheatSheetsPage = lazyWithRetry(() =>
+  import('./pages/CheatSheetsPage').then((m) => ({ default: m.CheatSheetsPage }))
+);
+const CutoffGuidePage = lazyWithRetry(() =>
+  import('./pages/CutoffGuidePage').then((m) => ({ default: m.CutoffGuidePage }))
+);
 const BattlePage = lazyWithRetry(() =>
   import('./pages/BattlePage').then((m) => ({ default: m.BattlePage }))
 );
@@ -114,6 +120,8 @@ export default function App() {
                 <Route path="/battle" element={<BattlePage />} />
                 <Route path="/battle/:roomCode" element={<BattlePage />} />
                 <Route path="/flashcards" element={<FlashcardsPage />} />
+                <Route path="/cheatsheets" element={<CheatSheetsPage />} />
+                <Route path="/cutoffs" element={<CutoffGuidePage />} />
                 <Route path="/typing" element={<TypingPage />} />
                 <Route path="/affairs" element={<CurrentAffairsPage />} />
                 <Route path="/jobs" element={<JobsPage />} />

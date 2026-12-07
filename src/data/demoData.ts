@@ -37,6 +37,8 @@ export interface TestDefinition {
   name: string;
   subjectKeys: Array<'gk' | 'cs'>;
   examIds?: string[];
+  examYear?: number;
+  examShift?: string;
   questionIds?: string[];
   questionCount?: number;
   minutes: number;
@@ -102,6 +104,8 @@ export interface StudyMaterialItem {
   pdfDataUrl?: string;
   pdfChunkCount?: number;
   pendingPdfChunks?: string[];
+  thumbnailUrl?: string;
+  thumbnailDataUrl?: string;
   viewCount?: number;
   downloadCount?: number;
   published: boolean;
@@ -590,13 +594,57 @@ export const INITIAL_TESTS: TestDefinition[] = [
   {
     id: 'py',
     type: 'Previous-Year Paper',
-    name: 'Sample Paper in Previous-Year Format',
+    name: 'WBCS Prelims PYQ Practice Set (2024)',
     subjectKeys: ['gk', 'cs'],
-    examIds: ['ssc', 'wb', 'police'],
+    examIds: ['wb', 'state-psc'],
+    examYear: 2024,
+    examShift: 'Prelims Paper I',
     questionCount: 50,
     minutes: 40,
+    negativeMarking: 0.33,
+    note: 'Previous-year pattern practice covering Polity, History, WB Geography & Science.',
+    published: true,
+  },
+  {
+    id: 'py_ssc_2024',
+    type: 'Previous-Year Paper',
+    name: 'SSC CGL / CHSL Tier-1 PYQ (2024 Shift 1)',
+    subjectKeys: ['gk', 'cs'],
+    examIds: ['ssc'],
+    examYear: 2024,
+    examShift: 'Tier-1 Shift 1',
+    questionCount: 25,
+    minutes: 20,
+    negativeMarking: 0.5,
+    note: 'SSC Tier-1 GS & Computer Awareness memory-based PYQ set.',
+    published: true,
+  },
+  {
+    id: 'py_rrb_2023',
+    type: 'Previous-Year Paper',
+    name: 'RRB NTPC / Group D CBT PYQ (2023)',
+    subjectKeys: ['gk', 'cs'],
+    examIds: ['railway'],
+    examYear: 2023,
+    examShift: 'CBT-1 Shift 2',
+    questionCount: 30,
+    minutes: 25,
+    negativeMarking: 0.33,
+    note: 'Railway CBT Static GK, Science & Basic Computer previous-year practice.',
+    published: true,
+  },
+  {
+    id: 'py_wbp_2022',
+    type: 'Previous-Year Paper',
+    name: 'WBP Constable & SI Prelims PYQ (2022)',
+    subjectKeys: ['gk', 'cs'],
+    examIds: ['police', 'wb'],
+    examYear: 2022,
+    examShift: 'Prelims Official Pattern',
+    questionCount: 25,
+    minutes: 20,
     negativeMarking: 0.25,
-    note: 'Sample paper in previous-year format (Demo only).',
+    note: 'West Bengal Police Constable & SI previous-year format practice paper.',
     published: true,
   },
   {
@@ -1031,6 +1079,14 @@ export const EXAM_CUTOFF_PRESETS: ExamCutoffPreset[] = [
     yearLabel: 'Prev. Year Trend (56%)',
     cutoffsPct: { UR: 56, OBC: 52, SC: 47, ST: 40 },
     note: 'Reference based on West Bengal Police Prelims & Final written benchmarks.',
+  },
+  {
+    id: 'wbpsc_clerk',
+    label: 'WBPSC Clerkship / Misc',
+    examIds: ['wb', 'state-psc'],
+    yearLabel: 'Prev. Year Trend (65%)',
+    cutoffsPct: { UR: 65, OBC: 61, SC: 54, ST: 45 },
+    note: 'Reference based on WBPSC Clerkship & Miscellaneous Part-I qualifying score trends.',
   },
   {
     id: 'ssc',

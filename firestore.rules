@@ -58,6 +58,18 @@ service cloud.firestore {
       return url is string && url.size() >= 10 && url.size() <= maxLen && url.matches('^https://.*');
     }
 
+    function isOptHttpUrl(data, field, maxLen) {
+      return !(field in data) || data[field] == '' || (
+        data[field] is string && data[field].size() >= 8 && data[field].size() <= maxLen && data[field].matches('^https?://.*')
+      );
+    }
+
+    function isOptHttpOrRelativeUrl(data, field, maxLen) {
+      return !(field in data) || data[field] == '' || (
+        data[field] is string && data[field].size() <= maxLen && data[field].matches('^(https?://|/).*')
+      );
+    }
+
     function matchesSignedInWho(who) {
       return isSignedIn() && (
         ('email' in request.auth.token && request.auth.token.email is string && request.auth.token.email.size() > 0 && who == request.auth.token.email) ||
@@ -98,13 +110,27 @@ service cloud.firestore {
 
     function isValidUserPublic(data) {
       return data.keys().hasAll(['uid', 'displayName', 'targetExam', 'preferredLang', 'status', 'points', 'createdAt', 'updatedAt'])
-        && data.keys().hasOnly(['uid', 'displayName', 'targetExam', 'preferredLang', 'status', 'points', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly([
+          'uid', 'displayName', 'targetExam', 'preferredLang', 'status', 'points',
+          'dailyPoints', 'dailyKey', 'weeklyPoints', 'weeklyKey',
+          'monthlyPoints', 'monthlyKey', 'testsCompleted', 'avgAccuracy', 'streakCount',
+          'createdAt', 'updatedAt'
+        ])
         && isValidId(data.uid)
-        && data.displayName is string && data.displayName.size() >= 3 && data.displayName.size() <= 80
+        && data.displayName is string && data.displayName.size() >= 2 && data.displayName.size() <= 80
         && data.targetExam is string && data.targetExam.size() >= 1 && data.targetExam.size() <= 80
         && data.preferredLang is string && data.preferredLang.size() >= 1 && data.preferredLang.size() <= 40
         && (data.status == 'Active' || data.status == 'Suspended')
         && (data.points is int || data.points is float) && data.points >= 0 && data.points <= 10000000
+        && (!('dailyPoints' in data) || ((data.dailyPoints is int || data.dailyPoints is float) && data.dailyPoints >= 0 && data.dailyPoints <= 1000000))
+        && isOptString(data, 'dailyKey', 16)
+        && (!('weeklyPoints' in data) || ((data.weeklyPoints is int || data.weeklyPoints is float) && data.weeklyPoints >= 0 && data.weeklyPoints <= 5000000))
+        && isOptString(data, 'weeklyKey', 16)
+        && (!('monthlyPoints' in data) || ((data.monthlyPoints is int || data.monthlyPoints is float) && data.monthlyPoints >= 0 && data.monthlyPoints <= 10000000))
+        && isOptString(data, 'monthlyKey', 16)
+        && (!('testsCompleted' in data) || ((data.testsCompleted is int || data.testsCompleted is float) && data.testsCompleted >= 0 && data.testsCompleted <= 100000))
+        && (!('avgAccuracy' in data) || ((data.avgAccuracy is int || data.avgAccuracy is float) && data.avgAccuracy >= 0 && data.avgAccuracy <= 100))
+        && (!('streakCount' in data) || ((data.streakCount is int || data.streakCount is float) && data.streakCount >= 0 && data.streakCount <= 36500))
         && data.createdAt is timestamp
         && data.updatedAt is timestamp;
     }
@@ -139,8 +165,16 @@ service cloud.firestore {
         && data.testHistory is list && data.testHistory.size() <= 100
         && (data.testHistory.size() == 0 || data.testHistory[0] is map)
         && data.planner is map
+        && data.planner.keys().hasOnly(['exam', 'date', 'tasks', 'subjectProgress', 'studyMeta'])
+        && (!('exam' in data.planner) || (data.planner.exam is string && data.planner.exam.size() <= 100))
+        && (!('date' in data.planner) || (data.planner.date is string && data.planner.date.size() <= 40))
+        && (!('tasks' in data.planner) || (data.planner.tasks is list && data.planner.tasks.size() <= 100))
+        && (!('subjectProgress' in data.planner) || (data.planner.subjectProgress is map && data.planner.subjectProgress.size() <= 30))
+        && (!('studyMeta' in data.planner) || (data.planner.studyMeta is map && data.planner.studyMeta.size() <= 10))
         && data.readNotifIds is list && data.readNotifIds.size() <= 200
+        && (data.readNotifIds.size() == 0 || data.readNotifIds[0] is int)
         && data.clearedNotifIds is list && data.clearedNotifIds.size() <= 200
+        && (data.clearedNotifIds.size() == 0 || data.clearedNotifIds[0] is int)
         && (!('favoriteVideos' in data) || (data.favoriteVideos is list && data.favoriteVideos.size() <= 200 && (data.favoriteVideos.size() == 0 || data.favoriteVideos[0] is string)))
         && (!('recentVideos' in data) || (data.recentVideos is list && data.recentVideos.size() <= 100 && (data.recentVideos.size() == 0 || data.recentVideos[0] is string)))
         && data.updatedAt is timestamp;
@@ -153,7 +187,7 @@ service cloud.firestore {
         && data.subjectKey is string && data.subjectKey.size() >= 1 && data.subjectKey.size() <= 32
         && data.subjectName is string && data.subjectName.size() >= 1 && data.subjectName.size() <= 80
         && data.question is string && data.question.size() >= 3 && data.question.size() <= 1000
-        && data.options is list && data.options.size() >= 2 && data.options.size() <= 6 && data.options[0] is string
+        && data.options is list && data.options.size() >= 2 && data.options.size() <= 6 && data.options[0] is string && data.options[0].size() <= 400
         && data.correctIndex is int && data.correctIndex >= 0 && data.correctIndex < data.options.size()
         && data.explanation is string && data.explanation.size() <= 1200
         && (!('language' in data) || (data.language == 'English' || data.language == 'Bengali' || data.language == 'Hindi'))
@@ -168,8 +202,8 @@ service cloud.firestore {
         && (data.type == 'Daily Quiz' || data.type == 'Mock Test' || data.type == 'Sectional Test' || data.type == 'Previous-Year Paper' || data.type == 'Custom Practice')
         && data.name is string && data.name.size() >= 2 && data.name.size() <= 160
         && data.subjectKeys is list && data.subjectKeys.size() >= 1 && data.subjectKeys.size() <= 10 && data.subjectKeys[0] is string
-        && (!('examIds' in data) || (data.examIds is list && data.examIds.size() <= 20))
-        && (!('questionIds' in data) || (data.questionIds is list && data.questionIds.size() <= 200))
+        && (!('examIds' in data) || (data.examIds is list && data.examIds.size() <= 20 && (data.examIds.size() == 0 || data.examIds[0] is string)))
+        && (!('questionIds' in data) || (data.questionIds is list && data.questionIds.size() <= 200 && (data.questionIds.size() == 0 || data.questionIds[0] is string)))
         && (!('questionCount' in data) || ((data.questionCount is int || data.questionCount is float) && data.questionCount >= 1 && data.questionCount <= 500))
         && (data.minutes is int || data.minutes is float) && data.minutes >= 1 && data.minutes <= 360
         && (data.negativeMarking is int || data.negativeMarking is float) && data.negativeMarking >= 0 && data.negativeMarking <= 5
@@ -198,6 +232,7 @@ service cloud.firestore {
         && data.keys().hasOnly([
           'id', 'title', 'subject', 'pages', 'summary',
           'fileName', 'fileSizeBytes', 'pdfUrl', 'pdfDataUrl', 'pdfChunkCount',
+          'thumbnailUrl', 'thumbnailDataUrl',
           'viewCount', 'downloadCount', 'published', 'updatedAt'
         ])
         && isValidId(data.id)
@@ -207,9 +242,11 @@ service cloud.firestore {
         && data.summary is string && data.summary.size() <= 1200
         && isOptString(data, 'fileName', 200)
         && isOptNumber(data, 'fileSizeBytes')
-        && isOptString(data, 'pdfUrl', 2048)
+        && isOptHttpOrRelativeUrl(data, 'pdfUrl', 2048)
         && isOptString(data, 'pdfDataUrl', 920000)
         && (!('pdfChunkCount' in data) || (data.pdfChunkCount is int && data.pdfChunkCount >= 0 && data.pdfChunkCount <= 20))
+        && isOptHttpOrRelativeUrl(data, 'thumbnailUrl', 2048)
+        && isOptString(data, 'thumbnailDataUrl', 250000)
         && (!('viewCount' in data) || (data.viewCount is int && data.viewCount >= 0 && data.viewCount <= 1000000000))
         && (!('downloadCount' in data) || (data.downloadCount is int && data.downloadCount >= 0 && data.downloadCount <= 1000000000))
         && data.published is bool
@@ -221,6 +258,18 @@ service cloud.firestore {
         && data.keys().hasOnly(['index', 'data', 'updatedAt'])
         && data.index is int && data.index >= 0 && data.index <= 20
         && data.data is string && data.data.size() >= 1 && data.data.size() <= 600000
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidMaterialEngagement(data) {
+      return data.keys().hasAll(['uid', 'materialId', 'viewed', 'downloaded', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'materialId', 'viewed', 'downloaded', 'createdAt', 'updatedAt'])
+        && isValidId(data.uid)
+        && isValidId(data.materialId)
+        && data.viewed is bool
+        && data.downloaded is bool
+        && (data.viewed == true || data.downloaded == true)
+        && data.createdAt is timestamp
         && data.updatedAt is timestamp;
     }
 
@@ -288,7 +337,7 @@ service cloud.firestore {
         && data.startDate is string && data.startDate.size() <= 32
         && data.deadline is string && data.deadline.size() <= 32
         && data.eligibility is string && data.eligibility.size() <= 500
-        && isOptString(data, 'officialLink', 1024)
+        && isOptHttpUrl(data, 'officialLink', 1024)
         && data.published is bool
         && data.updatedAt is timestamp;
     }
@@ -414,12 +463,12 @@ service cloud.firestore {
           'popupHighlight', 'published', 'updatedAt'
         ])
         && isValidId(data.id)
-        && data.youtubeUrl is string && data.youtubeUrl.size() <= 512
-        && data.telegramUrl is string && data.telegramUrl.size() <= 512
-        && data.instagramUrl is string && data.instagramUrl.size() <= 512
-        && data.whatsappUrl is string && data.whatsappUrl.size() <= 512
-        && data.facebookUrl is string && data.facebookUrl.size() <= 512
-        && data.twitterUrl is string && data.twitterUrl.size() <= 512
+        && isOptHttpUrl(data, 'youtubeUrl', 512)
+        && isOptHttpUrl(data, 'telegramUrl', 512)
+        && isOptHttpUrl(data, 'instagramUrl', 512)
+        && isOptHttpUrl(data, 'whatsappUrl', 512)
+        && isOptHttpUrl(data, 'facebookUrl', 512)
+        && isOptHttpUrl(data, 'twitterUrl', 512)
         && data.popupEnabled is bool
         && data.popupTitle is string && data.popupTitle.size() >= 1 && data.popupTitle.size() <= 160
         && data.popupSubtitle is string && data.popupSubtitle.size() <= 300
@@ -432,8 +481,9 @@ service cloud.firestore {
       return data.keys().hasAll(['id', 'path', 'signedIn', 'active', 'lastSeen'])
         && data.keys().hasOnly(['id', 'path', 'signedIn', 'active', 'lastSeen'])
         && isValidId(data.id)
-        && data.id.size() >= 8 && data.id.size() <= 64
+        && data.id.matches('^vis_[a-zA-Z0-9_\\-]{6,60}$')
         && data.path is string && data.path.size() >= 1 && data.path.size() <= 120
+        && data.path.matches('^/.*')
         && data.signedIn is bool
         && data.active is bool
         && data.lastSeen is timestamp;
@@ -501,6 +551,7 @@ service cloud.firestore {
         && data.score is int && data.score >= 0 && data.score <= 5000
         && data.correctCount is int && data.correctCount >= 0 && data.correctCount <= 20
         && data.answeredCount is int && data.answeredCount >= 0 && data.answeredCount <= 20
+        && data.correctCount <= data.answeredCount
         && data.answers is map && data.answers.size() <= 20
         && data.finished is bool
         && data.joinedAt is timestamp
@@ -527,11 +578,12 @@ service cloud.firestore {
         && data.correct is int && data.correct >= 0 && data.correct <= 500
         && data.incorrect is int && data.incorrect >= 0 && data.incorrect <= 500
         && data.unanswered is int && data.unanswered >= 0 && data.unanswered <= 500
+        && (data.correct + data.incorrect + data.unanswered) == data.total
         && data.accuracy is int && data.accuracy >= 0 && data.accuracy <= 100
         && data.timeUsedSec is int && data.timeUsedSec >= 1 && data.timeUsedSec <= 86400
-        && data.wrongQuestionIds is list && data.wrongQuestionIds.size() <= 200
+        && data.wrongQuestionIds is list && data.wrongQuestionIds.size() <= 200 && data.wrongQuestionIds.size() <= data.incorrect
         && (data.wrongQuestionIds.size() == 0 || data.wrongQuestionIds[0] is string)
-        && data.attemptedQuestionIds is list && data.attemptedQuestionIds.size() <= 200
+        && data.attemptedQuestionIds is list && data.attemptedQuestionIds.size() <= 200 && data.attemptedQuestionIds.size() <= data.total
         && (data.attemptedQuestionIds.size() == 0 || data.attemptedQuestionIds[0] is string)
         && (!('uid' in data) || isValidId(data.uid))
         && data.createdAt is timestamp;
@@ -563,6 +615,60 @@ service cloud.firestore {
         && data.updatedAt is timestamp;
     }
 
+    function isValidTestPracticeStats(data) {
+      return data.keys().hasAll([
+          'testId', 'published', 'totalAttempts', 'uniqueLearners',
+          'dailyAttempts', 'dailyLearners', 'monthlyLearners', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'testId', 'published', 'totalAttempts', 'uniqueLearners',
+          'dailyAttempts', 'dailyLearners', 'monthlyLearners', 'updatedAt'
+        ])
+        && isValidId(data.testId)
+        && data.published is bool
+        && data.totalAttempts is int && data.totalAttempts >= 0 && data.totalAttempts <= 1000000000
+        && data.uniqueLearners is int && data.uniqueLearners >= 0 && data.uniqueLearners <= data.totalAttempts
+        && data.dailyAttempts is map && data.dailyAttempts.size() <= 45
+        && (data.dailyAttempts.size() == 0 || (
+          data.dailyAttempts.keys()[0].matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+          && data.dailyAttempts.values()[0] is int
+          && data.dailyAttempts.values()[0] >= 0
+        ))
+        && data.dailyLearners is map && data.dailyLearners.size() <= 45
+        && (data.dailyLearners.size() == 0 || (
+          data.dailyLearners.keys()[0].matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+          && data.dailyLearners.values()[0] is int
+          && data.dailyLearners.values()[0] >= 0
+        ))
+        && data.monthlyLearners is map && data.monthlyLearners.size() <= 12
+        && (data.monthlyLearners.size() == 0 || (
+          data.monthlyLearners.keys()[0].matches('^[0-9]{4}-[0-9]{2}$')
+          && data.monthlyLearners.values()[0] is int
+          && data.monthlyLearners.values()[0] >= 0
+        ))
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidTestStatParticipant(data) {
+      return data.keys().hasAll([
+          'uid', 'testId', 'lastDateKey', 'lastMonthKey',
+          'attemptCount', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'testId', 'lastDateKey', 'lastMonthKey',
+          'attemptCount', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.uid)
+        && isValidId(data.testId)
+        && data.lastDateKey is string && data.lastDateKey.size() >= 10 && data.lastDateKey.size() <= 12
+        && data.lastDateKey.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && data.lastMonthKey is string && data.lastMonthKey.size() >= 7 && data.lastMonthKey.size() <= 8
+        && data.lastMonthKey.matches('^[0-9]{4}-[0-9]{2}$')
+        && data.attemptCount is int && data.attemptCount >= 1 && data.attemptCount <= 1000000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
     // Connection check document (get only)
     match /test/connection {
       allow get: if resource == null || resource.data.published == true || isAdmin() || isSignedIn();
@@ -587,7 +693,10 @@ service cloud.firestore {
         && (
           (isSuperAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'targetExam', 'preferredLang', 'role', 'status', 'points', 'updatedAt'])) ||
           (isAdmin() && incoming().role == existing().role && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'targetExam', 'preferredLang', 'status', 'points', 'updatedAt'])) ||
-          (isOwner(userId) && incoming().role == existing().role && incoming().status == existing().status && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'email', 'targetExam', 'preferredLang', 'points', 'updatedAt']))
+          (isOwner(userId) && incoming().role == existing().role && incoming().status == existing().status
+            && incoming().points >= existing().points && incoming().points <= existing().points + 25000
+            && (incoming().email == existing().email || ('email' in request.auth.token && incoming().email == request.auth.token.email))
+            && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'email', 'targetExam', 'preferredLang', 'points', 'updatedAt']))
         );
       allow delete: if isValidId(userId) && isSuperAdmin();
     }
@@ -604,14 +713,22 @@ service cloud.firestore {
       allow delete: if isValidId(uid) && isSuperAdmin();
     }
 
-    // User Public (non-PII)
+    // User Public (non-PII; Active accounts publicly readable for live Leaderboard)
     match /usersPublic/{userId} {
-      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
-      allow list: if isAdmin();
+      allow get: if isValidId(userId) && (existing().status == 'Active' || isOwner(userId) || isAdmin());
+      allow list: if existing().status == 'Active' || isAdmin();
       allow create: if isValidId(userId) && (isOwner(userId) || isAdmin())
         && isValidUserPublic(incoming())
         && incoming().uid == userId
-        && (isAdmin() || incoming().status == 'Active')
+        && (isAdmin() || (
+          incoming().status == 'Active'
+          && (
+            (!exists(/databases/$(database)/documents/users/$(userId)) && incoming().points <= 500) ||
+            (exists(/databases/$(database)/documents/users/$(userId))
+              && incoming().points >= get(/databases/$(database)/documents/users/$(userId)).data.points
+              && incoming().points <= get(/databases/$(database)/documents/users/$(userId)).data.points + 25000)
+          )
+        ))
         && incoming().createdAt == request.time
         && incoming().updatedAt == request.time;
       allow update: if isValidId(userId) && isValidUserPublic(incoming())
@@ -619,8 +736,23 @@ service cloud.firestore {
         && incoming().createdAt == existing().createdAt
         && incoming().updatedAt == request.time
         && (
-          (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'targetExam', 'preferredLang', 'status', 'points', 'updatedAt'])) ||
-          (isOwner(userId) && incoming().status == existing().status && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'targetExam', 'preferredLang', 'points', 'updatedAt']))
+          (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly([
+            'displayName', 'targetExam', 'preferredLang', 'status', 'points',
+            'dailyPoints', 'dailyKey', 'weeklyPoints', 'weeklyKey',
+            'monthlyPoints', 'monthlyKey', 'testsCompleted', 'avgAccuracy', 'streakCount',
+            'updatedAt'
+          ])) ||
+          (isOwner(userId) && existing().status == 'Active' && incoming().status == existing().status
+            && incoming().points >= existing().points && incoming().points <= existing().points + 25000
+            && (!('testsCompleted' in existing()) || !('testsCompleted' in incoming()) || (
+              incoming().testsCompleted >= existing().testsCompleted && incoming().testsCompleted <= existing().testsCompleted + 100
+            ))
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'displayName', 'targetExam', 'preferredLang', 'points',
+              'dailyPoints', 'dailyKey', 'weeklyPoints', 'weeklyKey',
+              'monthlyPoints', 'monthlyKey', 'testsCompleted', 'avgAccuracy', 'streakCount',
+              'updatedAt'
+            ]))
         );
       allow delete: if isValidId(userId) && isAdmin();
     }
@@ -632,10 +764,12 @@ service cloud.firestore {
       allow create: if isValidId(userId) && (isOwner(userId) || isAdmin())
         && isValidUserPrivate(incoming())
         && incoming().uid == userId
+        && (isAdmin() || ('email' in request.auth.token && incoming().email == request.auth.token.email))
         && incoming().updatedAt == request.time;
       allow update: if isValidId(userId) && (isOwner(userId) || isAdmin())
         && isValidUserPrivate(incoming())
         && incoming().uid == existing().uid
+        && (isAdmin() || incoming().email == existing().email || ('email' in request.auth.token && incoming().email == request.auth.token.email))
         && incoming().updatedAt == request.time
         && incoming().diff(existing()).affectedKeys().hasOnly(['email', 'updatedAt']);
       allow delete: if isValidId(userId) && isAdmin();
@@ -692,16 +826,26 @@ service cloud.firestore {
           (isAdmin() && incoming().updatedAt == request.time
             && incoming().diff(existing()).affectedKeys().hasOnly([
               'title', 'subject', 'pages', 'summary', 'fileName', 'fileSizeBytes',
-              'pdfUrl', 'pdfDataUrl', 'pdfChunkCount', 'viewCount', 'downloadCount',
-              'published', 'updatedAt'
+              'pdfUrl', 'pdfDataUrl', 'pdfChunkCount', 'thumbnailUrl', 'thumbnailDataUrl',
+              'viewCount', 'downloadCount', 'published', 'updatedAt'
             ])) ||
           (existing().published == true && incoming().updatedAt == existing().updatedAt && (
             (incoming().diff(existing()).affectedKeys().hasOnly(['viewCount'])
               && incoming().viewCount is int
-              && incoming().viewCount == (('viewCount' in existing() && existing().viewCount is int) ? existing().viewCount + 1 : 1)) ||
+              && incoming().viewCount == (('viewCount' in existing() && existing().viewCount is int) ? existing().viewCount + 1 : 1)
+              && (!isSignedIn() || (
+                (!exists(/databases/$(database)/documents/materials/$(materialId)/engagements/$(request.auth.uid))
+                  || get(/databases/$(database)/documents/materials/$(materialId)/engagements/$(request.auth.uid)).data.viewed == false)
+                && getAfter(/databases/$(database)/documents/materials/$(materialId)/engagements/$(request.auth.uid)).data.viewed == true
+              ))) ||
             (incoming().diff(existing()).affectedKeys().hasOnly(['downloadCount'])
               && incoming().downloadCount is int
-              && incoming().downloadCount == (('downloadCount' in existing() && existing().downloadCount is int) ? existing().downloadCount + 1 : 1))
+              && incoming().downloadCount == (('downloadCount' in existing() && existing().downloadCount is int) ? existing().downloadCount + 1 : 1)
+              && (!isSignedIn() || (
+                (!exists(/databases/$(database)/documents/materials/$(materialId)/engagements/$(request.auth.uid))
+                  || get(/databases/$(database)/documents/materials/$(materialId)/engagements/$(request.auth.uid)).data.downloaded == false)
+                && getAfter(/databases/$(database)/documents/materials/$(materialId)/engagements/$(request.auth.uid)).data.downloaded == true
+              )))
           ))
         );
       allow delete: if isValidId(materialId) && isAdmin();
@@ -723,6 +867,45 @@ service cloud.firestore {
           && isValidMaterialChunk(incoming())
           && incoming().updatedAt == request.time;
         allow delete: if isValidId(materialId) && isValidId(chunkId) && isAdmin();
+      }
+
+      match /engagements/{engagementId} {
+        allow get: if isValidId(materialId) && isValidId(engagementId) && (
+          isAdmin() ||
+          (isSignedIn() && engagementId == request.auth.uid) ||
+          (!isSignedIn() && engagementId.matches('^guest_[a-zA-Z0-9_\\-]{8,64}$'))
+        );
+        allow list: if isValidId(materialId) && isAdmin();
+        allow create: if isValidId(materialId) && isValidId(engagementId)
+          && isValidMaterialEngagement(incoming())
+          && incoming().uid == engagementId
+          && incoming().materialId == materialId
+          && (
+            (isSignedIn() && engagementId == request.auth.uid) ||
+            (!isSignedIn() && engagementId.matches('^guest_[a-zA-Z0-9_\\-]{8,64}$'))
+          )
+          && (incoming().viewed != incoming().downloaded)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && exists(/databases/$(database)/documents/materials/$(materialId))
+          && get(/databases/$(database)/documents/materials/$(materialId)).data.published == true;
+        allow update: if isValidId(materialId) && isValidId(engagementId)
+          && isValidMaterialEngagement(incoming())
+          && incoming().uid == existing().uid
+          && incoming().materialId == existing().materialId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            (isSignedIn() && engagementId == request.auth.uid) ||
+            (!isSignedIn() && engagementId.matches('^guest_[a-zA-Z0-9_\\-]{8,64}$'))
+          )
+          && (
+            (existing().viewed == false && incoming().viewed == true && incoming().downloaded == existing().downloaded
+              && incoming().diff(existing()).affectedKeys().hasOnly(['viewed', 'updatedAt'])) ||
+            (existing().downloaded == false && incoming().downloaded == true && incoming().viewed == existing().viewed
+              && incoming().diff(existing()).affectedKeys().hasOnly(['downloaded', 'updatedAt']))
+          );
+        allow delete: if isValidId(materialId) && isValidId(engagementId) && isAdmin();
       }
     }
 
@@ -865,10 +1048,12 @@ service cloud.firestore {
       allow create: if isValidId(visitorId)
         && isValidLiveVisitor(incoming())
         && incoming().id == visitorId
+        && incoming().signedIn == isSignedIn()
         && incoming().lastSeen == request.time;
       allow update: if isValidId(visitorId)
         && isValidLiveVisitor(incoming())
         && incoming().id == existing().id
+        && incoming().signedIn == isSignedIn()
         && incoming().lastSeen == request.time
         && incoming().diff(existing()).affectedKeys().hasOnly(['path', 'signedIn', 'active', 'lastSeen']);
       allow delete: if isValidId(visitorId) && isAdmin();
@@ -1022,6 +1207,119 @@ service cloud.firestore {
         && incoming().createdAt == request.time;
       allow update: if false;
       allow delete: if isValidId(attemptId) && isAdmin();
+    }
+
+    // Public Quiz & Mock Test Practice Counters (Today, 7-Day Rolling, Month, Total)
+    match /testStats/{statId} {
+      allow get: if isValidId(statId) && (existing().published == true || isAdmin());
+      allow list: if existing().published == true || isAdmin();
+      allow create: if isValidId(statId)
+        && isValidTestPracticeStats(incoming())
+        && incoming().testId == statId
+        && incoming().published == true
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() || (
+            incoming().totalAttempts == 1
+            && incoming().uniqueLearners == 1
+            && incoming().dailyAttempts.size() == 1
+            && incoming().dailyLearners.size() == 1
+            && incoming().monthlyLearners.size() == 1
+            && incoming().dailyAttempts.values()[0] == 1
+            && incoming().dailyLearners.keys()[0] == incoming().dailyAttempts.keys()[0]
+            && incoming().dailyLearners.values()[0] == 1
+            && incoming().monthlyLearners.values()[0] == 1
+            && (!isSignedIn() || (
+              getAfter(/databases/$(database)/documents/testStats/$(statId)/participants/$(request.auth.uid)).data.attemptCount == 1
+              && getAfter(/databases/$(database)/documents/testStats/$(statId)/participants/$(request.auth.uid)).data.uid == request.auth.uid
+              && getAfter(/databases/$(database)/documents/testStats/$(statId)/participants/$(request.auth.uid)).data.testId == statId
+              && getAfter(/databases/$(database)/documents/testStats/$(statId)/participants/$(request.auth.uid)).data.lastDateKey == incoming().dailyAttempts.keys()[0]
+              && getAfter(/databases/$(database)/documents/testStats/$(statId)/participants/$(request.auth.uid)).data.lastMonthKey == incoming().monthlyLearners.keys()[0]
+            ))
+          )
+        );
+      allow update: if isValidId(statId)
+        && isValidTestPracticeStats(incoming())
+        && incoming().testId == existing().testId
+        && incoming().updatedAt == request.time
+        && (
+          (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly([
+            'totalAttempts', 'uniqueLearners', 'dailyAttempts',
+            'dailyLearners', 'monthlyLearners', 'published', 'updatedAt'
+          ])) || (
+            existing().published == true
+            && incoming().published == true
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'totalAttempts', 'uniqueLearners', 'dailyAttempts',
+              'dailyLearners', 'monthlyLearners', 'updatedAt'
+            ])
+            && incoming().totalAttempts == existing().totalAttempts + 1
+            && (incoming().dailyAttempts.diff(existing().dailyAttempts).addedKeys().size()
+              + incoming().dailyAttempts.diff(existing().dailyAttempts).changedKeys().size()) == 1
+            && (incoming().dailyLearners.diff(existing().dailyLearners).addedKeys().size()
+              + incoming().dailyLearners.diff(existing().dailyLearners).changedKeys().size()) <= 1
+            && (incoming().monthlyLearners.diff(existing().monthlyLearners).addedKeys().size()
+              + incoming().monthlyLearners.diff(existing().monthlyLearners).changedKeys().size()) <= 1
+            && (
+              (isSignedIn() && (
+                (
+                  !exists(/databases/$(database)/documents/testStats/$(statId)/participants/$(request.auth.uid))
+                  && incoming().uniqueLearners == existing().uniqueLearners + 1
+                  && (incoming().dailyLearners.diff(existing().dailyLearners).addedKeys().size()
+                    + incoming().dailyLearners.diff(existing().dailyLearners).changedKeys().size()) == 1
+                  && (incoming().monthlyLearners.diff(existing().monthlyLearners).addedKeys().size()
+                    + incoming().monthlyLearners.diff(existing().monthlyLearners).changedKeys().size()) == 1
+                ) || (
+                  exists(/databases/$(database)/documents/testStats/$(statId)/participants/$(request.auth.uid))
+                  && incoming().uniqueLearners == existing().uniqueLearners
+                )
+              )
+              && getAfter(/databases/$(database)/documents/testStats/$(statId)/participants/$(request.auth.uid)).data.attemptCount >= 1
+              && getAfter(/databases/$(database)/documents/testStats/$(statId)/participants/$(request.auth.uid)).data.uid == request.auth.uid
+              && getAfter(/databases/$(database)/documents/testStats/$(statId)/participants/$(request.auth.uid)).data.testId == statId)
+              || (!isSignedIn() && incoming().uniqueLearners >= existing().uniqueLearners && incoming().uniqueLearners <= existing().uniqueLearners + 1)
+            )
+          )
+        );
+      allow delete: if isValidId(statId) && isAdmin();
+
+      match /participants/{participantId} {
+        allow get: if isValidId(statId) && isValidId(participantId) && (
+          isAdmin() ||
+          (isSignedIn() && participantId == request.auth.uid) ||
+          (!isSignedIn() && participantId.matches('^guest_[a-zA-Z0-9_\\-]{8,64}$'))
+        );
+        allow list: if isValidId(statId) && isAdmin();
+        allow create: if isValidId(statId) && isValidId(participantId)
+          && isValidTestStatParticipant(incoming())
+          && incoming().uid == participantId
+          && incoming().testId == statId
+          && (
+            (isSignedIn() && participantId == request.auth.uid) ||
+            (!isSignedIn() && participantId.matches('^guest_[a-zA-Z0-9_\\-]{8,64}$'))
+          )
+          && incoming().attemptCount == 1
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && getAfter(/databases/$(database)/documents/testStats/$(statId)).data.totalAttempts >= 1;
+        allow update: if isValidId(statId) && isValidId(participantId)
+          && isValidTestStatParticipant(incoming())
+          && incoming().uid == existing().uid
+          && incoming().testId == existing().testId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            (isSignedIn() && participantId == request.auth.uid) ||
+            (!isSignedIn() && participantId.matches('^guest_[a-zA-Z0-9_\\-]{8,64}$'))
+          )
+          && incoming().attemptCount == existing().attemptCount + 1
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'lastDateKey', 'lastMonthKey', 'attemptCount', 'updatedAt'
+          ])
+          && exists(/databases/$(database)/documents/testStats/$(statId))
+          && getAfter(/databases/$(database)/documents/testStats/$(statId)).data.totalAttempts == get(/databases/$(database)/documents/testStats/$(statId)).data.totalAttempts + 1;
+        allow delete: if isValidId(statId) && isValidId(participantId) && isAdmin();
+      }
     }
 
     // Site-wide Color Theme (Published readable publicly, Admin CRUD)

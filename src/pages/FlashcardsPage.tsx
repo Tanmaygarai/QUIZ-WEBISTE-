@@ -1,19 +1,30 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
 import {
   BookOpen,
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
   Eye,
+  Headphones,
   Layers,
+  Pause,
+  Play,
   RotateCcw,
   Search,
   Shuffle,
+  Square,
+  Volume2,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { EmptyState } from '../components/CommonUI';
 import type { FlashcardItem } from '../data/demoData';
+
+function detectFlashcardSpeechLang(text: string): string {
+  if (/[\u0980-\u09FF]/.test(text)) return 'bn-IN';
+  if (/[\u0900-\u097F]/.test(text)) return 'hi-IN';
+  return 'en-IN';
+}
 
 export const FlashcardsPage: React.FC = () => {
   const {
@@ -37,14 +48,27 @@ export const FlashcardsPage: React.FC = () => {
     return ['All', ...Array.from(set)];
   }, [publishedCards]);
 
+  const [searchParams] = useSearchParams();
   const [selectedCategory, setSelectedCategory] = useState<string>('All');
-  const [searchQuery, setSearchQuery] = useState('');
+  const [searchQuery, setSearchQuery] = useState(() => searchParams.get('q') || '');
+
+  useEffect(() => {
+    const q = searchParams.get('q');
+    if (q !== null) setSearchQuery(q);
+  }, [searchParams]);
   const [onlyNeedReview, setOnlyNeedReview] = useState(false);
   const [shuffledIds, setShuffledIds] = useState<string[] | null>(null);
   const [currentIdx, setCurrentIdx] = useState(0);
   const [isFlipped, setIsFlipped] = useState(false);
   const [showHint, setShowHint] = useState(false);
   const [viewMode, setViewMode] = useState<'deck' | 'list'>('deck');
+
+  // Audio Listening Mode state
+  const [audioAutoPlay, setAudioAutoPlay] = useState(false);
+  const [audioSpeakingPhase, setAudioSpeakingPhase] = useState<'idle' | 'question' | 'answer'>('idle');
+  const [audioRate, setAudioRate] = useState<number>(1);
+  const audioTimerRef = useRef<number | null>(null);
+  const audioSessionRef = useRef(0);
 
   const filteredCards = useMemo(() => {
     const list = publishedCards.filter((card) => {
@@ -120,7 +144,106 @@ export const FlashcardsPage: React.FC = () => {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [viewMode, currentCard, safeIdx, goToIndex]);
 
+  const stopAudio = useCallback(() => {
+    audioSessionRef.current += 1;
+    if (audioTimerRef.current !== null) {
+      window.clearTimeout(audioTimerRef.current);
+      audioTimerRef.current = null;
+    }
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      window.speechSynthesis.cancel();
+    }
+    setAudioAutoPlay(false);
+    setAudioSpeakingPhase('idle');
+  }, []);
+
+  const speakFlashcard = useCallback(
+    (card: FlashcardItem, autoAdvance: boolean, idxForAdvance: number) => {
+      if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
+        showToast('Audio listening is not supported in this browser.');
+        setAudioAutoPlay(false);
+        setAudioSpeakingPhase('idle');
+        return;
+      }
+
+      audioSessionRef.current += 1;
+      const sessionId = audioSessionRef.current;
+
+      if (audioTimerRef.current !== null) {
+        window.clearTimeout(audioTimerRef.current);
+        audioTimerRef.current = null;
+      }
+      window.speechSynthesis.cancel();
+      recordStudyActivity();
+
+      const qUtterance = new SpeechSynthesisUtterance(card.front);
+      qUtterance.lang = detectFlashcardSpeechLang(card.front);
+      qUtterance.rate = audioRate;
+
+      setAudioSpeakingPhase('question');
+      setIsFlipped(false);
+
+      qUtterance.onend = () => {
+        if (audioSessionRef.current !== sessionId) return;
+        audioTimerRef.current = window.setTimeout(() => {
+          if (audioSessionRef.current !== sessionId) return;
+          setIsFlipped(true);
+          setAudioSpeakingPhase('answer');
+
+          const answerText = card.hint ? `${card.back}. Exam Tip: ${card.hint}` : card.back;
+          const aUtterance = new SpeechSynthesisUtterance(answerText);
+          aUtterance.lang = detectFlashcardSpeechLang(answerText);
+          aUtterance.rate = audioRate;
+
+          aUtterance.onend = () => {
+            if (audioSessionRef.current !== sessionId) return;
+            if (!autoAdvance || filteredCards.length <= 1) {
+              setAudioSpeakingPhase('idle');
+              if (!autoAdvance) setAudioAutoPlay(false);
+              return;
+            }
+            audioTimerRef.current = window.setTimeout(() => {
+              if (audioSessionRef.current !== sessionId) return;
+              const nextIndex = (idxForAdvance + 1) % filteredCards.length;
+              setCurrentIdx(nextIndex);
+              setIsFlipped(false);
+              setShowHint(false);
+              const nextCard = filteredCards[nextIndex];
+              if (nextCard) {
+                speakFlashcard(nextCard, true, nextIndex);
+              }
+            }, 1100);
+          };
+
+          aUtterance.onerror = () => {
+            if (audioSessionRef.current !== sessionId) return;
+            setAudioSpeakingPhase('idle');
+            setAudioAutoPlay(false);
+          };
+
+          window.speechSynthesis.speak(aUtterance);
+        }, 650);
+      };
+
+      qUtterance.onerror = () => {
+        if (audioSessionRef.current !== sessionId) return;
+        setAudioSpeakingPhase('idle');
+        setAudioAutoPlay(false);
+      };
+
+      window.speechSynthesis.speak(qUtterance);
+    },
+    [audioRate, filteredCards, recordStudyActivity, showToast]
+  );
+
+  useEffect(() => {
+    return () => {
+      stopAudio();
+    };
+  }, [stopAudio]);
+
   const handleShuffle = () => {
+    stopAudio();
     const ids = filteredCards.map((c) => c.id);
     for (let i = ids.length - 1; i > 0; i -= 1) {
       const j = Math.floor(Math.random() * (i + 1));
@@ -213,6 +336,95 @@ export const FlashcardsPage: React.FC = () => {
           />
         </div>
       </div>
+
+      {/* Hands-Free Audio Listening Bar */}
+      {filteredCards.length > 0 && (
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--light-line)] bg-[var(--light-surface)] px-4 py-3 shadow-xs dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)]">
+          <div className="flex items-center gap-2.5">
+            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-[var(--navy)] text-[var(--yellow)]">
+              <Headphones className="h-4 w-4" />
+            </span>
+            <div>
+              <div className="text-xs font-bold text-[var(--navy)] dark:text-white">
+                Audio Revision Mode (শুনতে শুনতে রিভিশন)
+              </div>
+              <div className="text-[11px] text-[var(--light-muted)] dark:text-[var(--dark-muted)]">
+                {audioSpeakingPhase === 'question'
+                  ? 'Reading question aloud…'
+                  : audioSpeakingPhase === 'answer'
+                    ? 'Reading answer aloud…'
+                    : 'Listen hands-free while commuting — auto-reads question then answer.'}
+              </div>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            {viewMode === 'deck' && currentCard && (
+              <button
+                type="button"
+                onClick={() => {
+                  if (audioSpeakingPhase !== 'idle' && !audioAutoPlay) {
+                    stopAudio();
+                  } else {
+                    setAudioAutoPlay(false);
+                    speakFlashcard(currentCard, false, safeIdx);
+                  }
+                }}
+                className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-[var(--light-line)] bg-[var(--light-bg)] px-3 text-xs font-bold text-[var(--navy)] hover:bg-[var(--light-soft)] dark:border-[var(--dark-line)] dark:bg-[var(--dark-bg)] dark:text-[var(--yellow)] dark:hover:bg-[var(--dark-soft)]"
+              >
+                <Volume2 className="h-3.5 w-3.5" />
+                <span>Listen Card</span>
+              </button>
+            )}
+
+            <button
+              type="button"
+              onClick={() => {
+                if (audioAutoPlay) {
+                  stopAudio();
+                } else if (filteredCards.length > 0) {
+                  if (viewMode !== 'deck') setViewMode('deck');
+                  const targetCard = currentCard || filteredCards[0];
+                  const targetIdx = currentCard ? safeIdx : 0;
+                  setAudioAutoPlay(true);
+                  speakFlashcard(targetCard, true, targetIdx);
+                }
+              }}
+              className={`inline-flex h-9 items-center gap-1.5 rounded-xl px-3.5 text-xs font-bold transition-colors ${
+                audioAutoPlay
+                  ? 'bg-[#E5484D] text-white hover:bg-rose-700'
+                  : 'bg-[var(--navy)] text-white hover:bg-[var(--navy-soft)] dark:bg-[var(--yellow)] dark:text-[var(--accent-ink)]'
+              }`}
+            >
+              {audioAutoPlay ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5 fill-current" />}
+              <span>{audioAutoPlay ? 'Stop Auto-Listen' : 'Auto-Listen All'}</span>
+            </button>
+
+            {audioSpeakingPhase !== 'idle' && !audioAutoPlay && (
+              <button
+                type="button"
+                onClick={stopAudio}
+                aria-label="Stop audio playback"
+                className="inline-flex h-9 items-center gap-1 rounded-xl border border-[var(--light-line)] bg-white px-2.5 text-xs font-bold text-[#E5484D] hover:bg-rose-50 dark:border-[var(--dark-line)] dark:bg-[var(--dark-bg)]"
+              >
+                <Square className="h-3.5 w-3.5 fill-current" />
+                <span>Stop</span>
+              </button>
+            )}
+
+            <select
+              aria-label="Audio playback speed"
+              value={audioRate}
+              onChange={(e) => setAudioRate(Number(e.target.value))}
+              className="h-9 rounded-xl border border-[var(--light-line)] bg-[var(--light-bg)] px-2.5 font-mono-num text-xs font-bold text-[var(--light-text)] dark:border-[var(--dark-line)] dark:bg-[var(--dark-bg)] dark:text-white"
+            >
+              <option value={0.85}>0.85x</option>
+              <option value={1}>1.0x</option>
+              <option value={1.25}>1.25x</option>
+            </select>
+          </div>
+        </div>
+      )}
 
       {/* Filters & Search */}
       <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
@@ -425,18 +637,32 @@ export const FlashcardsPage: React.FC = () => {
                     <span className="font-bold text-[var(--navy)] dark:text-[var(--yellow)]">
                       #{idx + 1} · {card.category}
                     </span>
-                    <button
-                      type="button"
-                      onClick={() => toggleMasteredFlashcard(card.id)}
-                      className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 font-semibold ${
-                        done
-                          ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300'
-                          : 'bg-[var(--light-soft)] text-[var(--light-muted)] dark:bg-[var(--dark-bg)] dark:text-[var(--dark-muted)]'
-                      }`}
-                    >
-                      <CheckCircle2 className="h-3 w-3" />
-                      <span>{done ? 'Mastered' : 'Mark Done'}</span>
-                    </button>
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setAudioAutoPlay(false);
+                          speakFlashcard(card, false, idx);
+                        }}
+                        aria-label={`Listen to card ${idx + 1}`}
+                        className="inline-flex items-center gap-1 rounded-lg bg-[var(--light-soft)] px-2.5 py-1 font-semibold text-[var(--navy)] hover:bg-[var(--yellow)] hover:text-[var(--accent-ink)] dark:bg-[var(--dark-bg)] dark:text-[var(--yellow)]"
+                      >
+                        <Volume2 className="h-3 w-3" />
+                        <span>Listen</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => toggleMasteredFlashcard(card.id)}
+                        className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 font-semibold ${
+                          done
+                            ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300'
+                            : 'bg-[var(--light-soft)] text-[var(--light-muted)] dark:bg-[var(--dark-bg)] dark:text-[var(--dark-muted)]'
+                        }`}
+                      >
+                        <CheckCircle2 className="h-3 w-3" />
+                        <span>{done ? 'Mastered' : 'Mark Done'}</span>
+                      </button>
+                    </div>
                   </div>
                   <h3 className="mt-2 font-display text-base font-bold text-[var(--navy)] dark:text-white">
                     {card.front}

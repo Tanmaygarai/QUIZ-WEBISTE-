@@ -1,7 +1,9 @@
-import React, { Suspense, lazy, useMemo, useState } from 'react';
-import { Bookmark, Download, Eye, FileText, Loader2 } from 'lucide-react';
+import React, { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import { Bookmark, Download, Eye, Loader2 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
-import { DemoLabel, EmptyState } from '../components/CommonUI';
+import { EmptyState } from '../components/CommonUI';
+import { MaterialThumbnail } from '../components/MaterialThumbnail';
 import { type StudyMaterialItem } from '../data/demoData';
 import { resolveMaterialPdfPayload, resolveMaterialPdfSrc } from '../firebase';
 
@@ -9,18 +11,21 @@ const PdfViewerModal = lazy(() =>
   import('../components/PdfViewerModal').then((m) => ({ default: m.PdfViewerModal }))
 );
 
-const PAGE_SIZE = 8;
+const PAGE_SIZE = 9;
 
 const hasAttachedPdf = (mat: StudyMaterialItem): boolean =>
   Boolean(mat.pdfUrl || mat.pdfDataUrl || (mat.pdfChunkCount && mat.pdfChunkCount > 0));
 
 export const MaterialsPage: React.FC = () => {
   const { state, t, toggleSaveMaterial, trackMaterialEngagement, showToast } = useApp();
-  const [query, setQuery] = useState('');
+  const [searchParams, setSearchParams] = useSearchParams();
+  const initialQuery = searchParams.get('q') || '';
+  const [query, setQuery] = useState(initialQuery);
   const [subjectFilter, setSubjectFilter] = useState('All');
   const [savedOnly, setSavedOnly] = useState(false);
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
   const [loadingPdfId, setLoadingPdfId] = useState<string | null>(null);
+  const openedParamRef = useRef<string | null>(null);
   const [previewPdf, setPreviewPdf] = useState<{
     mat: StudyMaterialItem;
     title: string;
@@ -111,6 +116,29 @@ export const MaterialsPage: React.FC = () => {
     }
   };
 
+  useEffect(() => {
+    const targetId = searchParams.get('mat');
+    if (!targetId || openedParamRef.current === targetId) return;
+    const match = publishedMaterials.find((m) => m.id === targetId);
+    if (!match) return;
+    openedParamRef.current = targetId;
+    if (hasAttachedPdf(match)) {
+      void handlePreview(match);
+    }
+    const next = new URLSearchParams(searchParams);
+    next.delete('mat');
+    setSearchParams(next, { replace: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [searchParams, publishedMaterials]);
+
+  useEffect(() => {
+    const q = searchParams.get('q');
+    if (q !== null) {
+      setQuery(q);
+      setVisibleCount(PAGE_SIZE);
+    }
+  }, [searchParams]);
+
   return (
     <div className="mx-auto max-w-[1280px] px-4 py-8 sm:px-6 lg:px-8">
       <div className="rounded-2xl border border-[var(--navy-soft)] bg-[var(--navy)] p-6 text-white shadow-sm sm:p-8">
@@ -183,59 +211,78 @@ export const MaterialsPage: React.FC = () => {
           <EmptyState onReset={() => { setQuery(''); setSubjectFilter('All'); setSavedOnly(false); setVisibleCount(PAGE_SIZE); }} />
         ) : (
           <>
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+            <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
               {shownMaterials.map((mat) => {
                 const isSaved = state.savedMaterials.includes(mat.id);
                 const pdfAttached = hasAttachedPdf(mat);
                 const isBusy = loadingPdfId === mat.id;
                 return (
-                  <div
+                  <article
                     key={mat.id}
-                    className="flex flex-col justify-between rounded-2xl border border-[var(--light-line)] bg-white p-5 shadow-xs transition-all hover:border-[var(--navy)]/40 hover:shadow-md dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)] dark:hover:border-[var(--yellow)]/50"
+                    className="flex flex-col justify-between overflow-hidden rounded-2xl border border-[var(--light-line)] bg-white shadow-xs transition-all hover:border-[var(--navy)]/40 hover:shadow-md dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)] dark:hover:border-[var(--yellow)]/50"
                   >
                     <div>
-                      {pdfAttached ? (
-                        <span className="inline-flex items-center gap-1 text-xs font-bold text-[#16A36A]">
-                          <FileText className="h-3.5 w-3.5" />
-                          <span>{mat.fileName ? `PDF · ${mat.fileName}` : 'PDF Attached'}</span>
-                        </span>
-                      ) : (
-                        <DemoLabel text={`${t.common.demo} PDF`} />
-                      )}
-                      <h2 className="mt-1.5 font-display text-lg font-bold text-[var(--navy)] dark:text-white">
-                        {mat.title}
-                      </h2>
-                      <p className="mt-1 text-xs font-semibold text-[var(--light-muted)] dark:text-[var(--dark-muted)]">
-                        {mat.subject} · <span className="font-mono-num">{mat.pages}</span> {t.common.pages}
-                      </p>
-                      <div className="mt-2 flex flex-wrap items-center gap-3 text-xs font-semibold text-[var(--light-muted)] dark:text-[var(--dark-muted)]">
-                        <span className="inline-flex items-center gap-1" title="Total views">
-                          <Eye className="h-3.5 w-3.5 text-[var(--navy)] dark:text-[var(--yellow)]" />
-                          <span className="font-mono-num text-[var(--navy)] dark:text-white">
-                            {(mat.viewCount || 0).toLocaleString()}
+                      <MaterialThumbnail
+                        material={mat}
+                        isBusy={isBusy}
+                        onClick={() => {
+                          if (pdfAttached) {
+                            void handlePreview(mat);
+                          } else {
+                            void handleDownload(mat);
+                          }
+                        }}
+                      />
+
+                      <div className="p-4 sm:p-5">
+                        <div className="flex items-center gap-2 text-xs font-semibold text-[var(--light-muted)] dark:text-[var(--dark-muted)]">
+                          <span className="truncate text-[var(--navy)] dark:text-[var(--yellow)]">
+                            {mat.subject}
                           </span>
-                          <span>views</span>
-                        </span>
-                        <span aria-hidden="true">·</span>
-                        <span className="inline-flex items-center gap-1" title="Total downloads">
-                          <Download className="h-3.5 w-3.5 text-[#16A36A]" />
-                          <span className="font-mono-num text-[var(--navy)] dark:text-white">
-                            {(mat.downloadCount || 0).toLocaleString()}
+                          <span aria-hidden="true">·</span>
+                          <span className="shrink-0 font-mono-num">
+                            {mat.pages} {t.common.pages}
                           </span>
-                          <span>downloads</span>
-                        </span>
+                          <span aria-hidden="true">·</span>
+                          <span className="shrink-0 font-semibold text-[#16A36A]">
+                            {pdfAttached ? 'PDF' : t.common.demo}
+                          </span>
+                        </div>
+
+                        <h2 className="mt-1.5 line-clamp-2 font-display text-base font-bold leading-snug text-[var(--navy)] sm:text-lg dark:text-white">
+                          {mat.title}
+                        </h2>
+
+                        <p className="mt-1.5 line-clamp-2 text-xs leading-relaxed text-[var(--light-muted)] sm:text-sm dark:text-[var(--hero-muted)]">
+                          {mat.summary}
+                        </p>
+
+                        <div className="mt-3 flex flex-wrap items-center gap-3 text-xs font-semibold text-[var(--light-muted)] dark:text-[var(--dark-muted)]">
+                          <span className="inline-flex items-center gap-1" title="Unique views">
+                            <Eye className="h-3.5 w-3.5 text-[var(--navy)] dark:text-[var(--yellow)]" />
+                            <span className="font-mono-num text-[var(--navy)] dark:text-white">
+                              {(mat.viewCount || 0).toLocaleString()}
+                            </span>
+                            <span>views</span>
+                          </span>
+                          <span aria-hidden="true">·</span>
+                          <span className="inline-flex items-center gap-1" title="Unique downloads">
+                            <Download className="h-3.5 w-3.5 text-[#16A36A]" />
+                            <span className="font-mono-num text-[var(--navy)] dark:text-white">
+                              {(mat.downloadCount || 0).toLocaleString()}
+                            </span>
+                            <span>downloads</span>
+                          </span>
+                        </div>
                       </div>
-                      <p className="mt-2.5 text-sm leading-relaxed text-[var(--light-muted)] dark:text-[var(--hero-muted)]">
-                        {mat.summary}
-                      </p>
                     </div>
 
-                    <div className="mt-5 flex flex-wrap items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-2 px-4 pb-4 sm:px-5 sm:pb-5">
                       <button
                         type="button"
                         disabled={isBusy}
                         onClick={() => void handleDownload(mat)}
-                        className="inline-flex h-11 flex-1 items-center justify-center gap-1.5 rounded-xl bg-[var(--yellow)] px-3 text-xs font-bold text-[var(--accent-ink)] transition-transform active:scale-[0.98] hover:bg-[var(--yellow-hover)] disabled:opacity-70 sm:h-9"
+                        className="inline-flex h-10 flex-1 items-center justify-center gap-1.5 rounded-xl bg-[var(--yellow)] px-3 text-xs font-bold text-[var(--accent-ink)] transition-transform active:scale-[0.98] hover:bg-[var(--yellow-hover)] disabled:opacity-70 sm:h-9"
                       >
                         {isBusy ? (
                           <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -250,16 +297,18 @@ export const MaterialsPage: React.FC = () => {
                           disabled={isBusy}
                           onClick={() => void handlePreview(mat)}
                           aria-label={`Preview ${mat.title}`}
-                          className="inline-flex h-11 min-w-[44px] items-center justify-center gap-1 rounded-xl border border-[var(--light-line)] bg-[var(--light-soft)] px-3 text-xs font-bold text-[var(--navy)] hover:bg-[var(--light-line)] disabled:opacity-70 sm:h-9 sm:min-w-0 sm:px-2.5 dark:border-[var(--dark-line)] dark:bg-[var(--dark-soft)] dark:text-white dark:hover:bg-[var(--dark-soft-hover)]"
+                          className="inline-flex h-10 min-w-[44px] items-center justify-center gap-1.5 rounded-xl border border-[var(--light-line)] bg-[var(--light-soft)] px-3 text-xs font-bold text-[var(--navy)] hover:bg-[var(--light-line)] disabled:opacity-70 sm:h-9 sm:min-w-0 dark:border-[var(--dark-line)] dark:bg-[var(--dark-soft)] dark:text-white dark:hover:bg-[var(--dark-soft-hover)]"
                         >
-                          <Eye className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
+                          <Eye className="h-3.5 w-3.5" />
+                          <span>Read</span>
                         </button>
                       )}
                       <button
                         type="button"
                         onClick={() => toggleSaveMaterial(mat.id)}
                         aria-pressed={isSaved}
-                        className={`inline-flex h-11 items-center justify-center gap-1.5 rounded-xl border px-3 text-xs font-bold transition-colors sm:h-9 ${
+                        aria-label={isSaved ? t.hub.savedBtn : t.hub.saveBtn}
+                        className={`inline-flex h-10 items-center justify-center gap-1.5 rounded-xl border px-3 text-xs font-bold transition-colors sm:h-9 ${
                           isSaved
                             ? 'border-[var(--navy)] bg-[var(--navy)] text-[var(--yellow)] dark:border-[var(--yellow)] dark:bg-[var(--dark-soft)]'
                             : 'border-[var(--light-line)] bg-white text-[var(--light-text)] hover:bg-[var(--light-bg)] dark:border-[var(--dark-line)] dark:bg-[var(--dark-bg)] dark:text-[var(--dark-text)] dark:hover:bg-[var(--dark-soft)]'
@@ -269,7 +318,7 @@ export const MaterialsPage: React.FC = () => {
                         <span>{isSaved ? t.hub.savedBtn : t.hub.saveBtn}</span>
                       </button>
                     </div>
-                  </div>
+                  </article>
                 );
               })}
             </div>

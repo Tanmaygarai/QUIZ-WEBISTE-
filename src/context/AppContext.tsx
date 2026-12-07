@@ -74,6 +74,14 @@ import {
 } from '../firebase';
 import { applySiteThemeToDom, normalizeHex } from '../utils/themeEngine';
 import { isValidHttpsUrl, parseYouTubeUrl } from '../utils/youtube';
+import {
+  formatLocalDateKey,
+  formatLocalMonthKey,
+  normalizeTestPracticeStats,
+  pruneDailyStatsMap,
+  pruneMonthlyStatsMap,
+  type TestPracticeStats,
+} from '../utils/testStats';
 
 export type UserRole = 'student' | 'admin' | 'super_admin';
 
@@ -454,6 +462,111 @@ export const getEffectiveStreakCount = (streak: StreakData): number => {
   return 0;
 };
 
+export interface LeaderboardEntry {
+  uid: string;
+  displayName: string;
+  targetExam: string;
+  preferredLang: string;
+  status: 'Active' | 'Suspended';
+  points: number;
+  dailyPoints: number;
+  dailyKey: string;
+  weeklyPoints: number;
+  weeklyKey: string;
+  monthlyPoints: number;
+  monthlyKey: string;
+  testsCompleted: number;
+  avgAccuracy: number;
+  streakCount: number;
+  updatedAtMs: number;
+}
+
+export const getLocalWeekKey = (d = new Date()): string => {
+  const target = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+  const dayNum = target.getDay() || 7;
+  target.setDate(target.getDate() + 4 - dayNum);
+  const yearStart = new Date(target.getFullYear(), 0, 1);
+  const weekNo = Math.ceil(((target.getTime() - yearStart.getTime()) / 86_400_000 + 1) / 7);
+  return `${target.getFullYear()}-W${String(weekNo).padStart(2, '0')}`;
+};
+
+export const getLocalMonthKey = (d = new Date()): string => {
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  return `${y}-${m}`;
+};
+
+export const calcTestAttemptPoints = (attempt: TestAttempt): number => {
+  const scorePart = Math.round(Math.max(0, Number(attempt.score || 0)) * 10);
+  const correctPart = Math.max(0, Math.round(Number(attempt.correct || 0))) * 2;
+  const accuracyBonus = Number(attempt.accuracy || 0) >= 80 ? 10 : 0;
+  return Math.max(5, scorePart + correctPart + accuracyBonus);
+};
+
+export const calcTypingAttemptPoints = (attempt: TypingAttempt): number => {
+  const wpmPart = Math.round(Math.max(0, Number(attempt.wpm || 0)) * 0.5);
+  const accuracyBonus = Number(attempt.accuracy || 0) >= 90 ? 10 : 0;
+  return Math.max(5, wpmPart + accuracyBonus);
+};
+
+const sanitizePublicDisplayName = (rawName: string, uid: string): string => {
+  const trimmed = (rawName || '').trim();
+  const noEmail = trimmed.includes('@') ? trimmed.split('@')[0].trim() : trimmed;
+  const cleaned = noEmail.slice(0, 80);
+  if (cleaned.length >= 2) return cleaned;
+  return `Learner_${uid.slice(0, 5)}`;
+};
+
+const computeHistoryPointSummary = (
+  testHistory: TestAttempt[],
+  typingHistory: TypingAttempt[]
+) => {
+  const todayKey = getLocalDateKey();
+  const weekKey = getLocalWeekKey();
+  const monthKey = getLocalMonthKey();
+
+  let totalEarned = 0;
+  let dailyEarned = 0;
+  let weeklyEarned = 0;
+  let monthlyEarned = 0;
+  let accSum = 0;
+
+  testHistory.forEach((att) => {
+    const pts = calcTestAttemptPoints(att);
+    totalEarned += pts;
+    accSum += Math.max(0, Math.min(100, Number(att.accuracy || 0)));
+    const parsed = att.date ? new Date(att.date) : null;
+    if (parsed && !Number.isNaN(parsed.getTime())) {
+      if (getLocalDateKey(parsed) === todayKey) dailyEarned += pts;
+      if (getLocalWeekKey(parsed) === weekKey) weeklyEarned += pts;
+      if (getLocalMonthKey(parsed) === monthKey) monthlyEarned += pts;
+    }
+  });
+
+  typingHistory.forEach((typ) => {
+    const pts = calcTypingAttemptPoints(typ);
+    totalEarned += pts;
+    const parsed = typ.date ? new Date(typ.date) : null;
+    if (parsed && !Number.isNaN(parsed.getTime())) {
+      if (getLocalDateKey(parsed) === todayKey) dailyEarned += pts;
+      if (getLocalWeekKey(parsed) === weekKey) weeklyEarned += pts;
+      if (getLocalMonthKey(parsed) === monthKey) monthlyEarned += pts;
+    }
+  });
+
+  const testsCompleted = testHistory.length;
+  const avgAccuracy = testsCompleted > 0 ? Math.round(accSum / testsCompleted) : 0;
+
+  return {
+    totalEarned,
+    dailyEarned,
+    weeklyEarned,
+    monthlyEarned,
+    testsCompleted,
+    avgAccuracy,
+  };
+};
+
 interface AppContextValue {
   state: PersistedState;
   t: TranslationSchema;
@@ -566,6 +679,14 @@ interface AppContextValue {
   totalVisitorCount: number;
   totalVisitsRulePending: boolean;
   reportVisitorPath: (pathname: string) => void;
+  leaderboardEntries: LeaderboardEntry[];
+  leaderboardLoading: boolean;
+  leaderboardRulePending: boolean;
+  myLeaderboardEntry: LeaderboardEntry | null;
+  syncAllStudentsToLeaderboard: () => Promise<number>;
+  testStatsMap: Record<string, TestPracticeStats>;
+  testStatsRulePending: boolean;
+  syncHistoricalTestStats: () => Promise<number>;
   seedFirestoreCatalog: (silent?: boolean) => Promise<void>;
   resetDemoState: () => void;
 }
@@ -682,9 +803,13 @@ export const groupActivityLogs = (logs: GenericRow[]): GroupedActivityLog[] => {
 
 export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [state, setState] = useState<PersistedState>(getInitialState);
+  const stateRef = useRef<PersistedState>(state);
+  stateRef.current = state;
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [authReady, setAuthReady] = useState(!isFirebaseConfigured);
   const [firebaseUser, setFirebaseUser] = useState<User | null>(null);
+  const firebaseUserRef = useRef<User | null>(null);
+  firebaseUserRef.current = firebaseUser;
   const [userRole, setUserRole] = useState<UserRole>('student');
   const isSuperAdmin = userRole === 'super_admin';
   const isAdmin = userRole === 'admin' || userRole === 'super_admin';
@@ -700,6 +825,30 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [videosError, setVideosError] = useState<string | null>(null);
   const [videosRulePending, setVideosRulePending] = useState(false);
   const [testsSynced, setTestsSynced] = useState(false);
+  const [rawFirestoreTestStats, setRawFirestoreTestStats] = useState<Record<string, TestPracticeStats>>({});
+  const [localFallbackTestStats, setLocalFallbackTestStats] = useState<Record<string, TestPracticeStats>>(() => {
+    try {
+      const raw = localStorage.getItem('tg_local_test_stats_v1');
+      if (!raw) return {};
+      const parsed = JSON.parse(raw) as Record<string, Record<string, unknown>>;
+      if (!parsed || typeof parsed !== 'object') return {};
+      const next: Record<string, TestPracticeStats> = {};
+      for (const [id, val] of Object.entries(parsed)) {
+        const norm = normalizeTestPracticeStats(val, id);
+        if (norm) next[id] = norm;
+      }
+      return next;
+    } catch {
+      return {};
+    }
+  });
+  const [testStatsRulePending, setTestStatsRulePending] = useState(false);
+  const [rawLeaderboardEntries, setRawLeaderboardEntries] = useState<LeaderboardEntry[]>([]);
+  const [leaderboardLoading, setLeaderboardLoading] = useState(isFirebaseConfigured);
+  const [leaderboardRulePending, setLeaderboardRulePending] = useState(false);
+  const [myAccountPoints, setMyAccountPoints] = useState<number | null>(null);
+  const leaderboardSnapshotSettledRef = useRef(false);
+  const leaderboardAutoBackfilledRef = useRef(false);
   const totalVisitIncrementStartedRef = useRef(false);
   const visitorIdRef = useRef<string>('');
   const visitorPathRef = useRef<string>(
@@ -737,13 +886,38 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const migratedInlineMaterialsRef = useRef<Set<string>>(new Set());
 
+  const inFlightMaterialEngagementsRef = useRef<Set<string>>(new Set());
+  const guestMaterialEngIdRef = useRef<string>('');
+  const getGuestMaterialEngagementId = useCallback(() => {
+    if (guestMaterialEngIdRef.current) return guestMaterialEngIdRef.current;
+    let id = '';
+    try {
+      const existing = localStorage.getItem('tg_mat_guest_id_v1');
+      if (existing && /^guest_[a-zA-Z0-9_-]{8,64}$/.test(existing)) {
+        id = existing;
+      } else {
+        id = `guest_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 10)}`;
+        localStorage.setItem('tg_mat_guest_id_v1', id);
+      }
+    } catch {
+      id = `guest_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 10)}`;
+    }
+    guestMaterialEngIdRef.current = id;
+    return id;
+  }, []);
+
   useEffect(() => {
     const timer = window.setTimeout(() => {
       try {
-        // Do not bloat localStorage with giant base64 PDF blobs
+        // Do not bloat localStorage with giant base64 PDF or thumbnail blobs
         const slimMaterials = state.materials.map((m) =>
-          m.pdfDataUrl || m.pendingPdfChunks
-            ? { ...m, pdfDataUrl: undefined, pendingPdfChunks: undefined }
+          m.pdfDataUrl || m.pendingPdfChunks || m.thumbnailDataUrl
+            ? {
+                ...m,
+                pdfDataUrl: undefined,
+                pendingPdfChunks: undefined,
+                thumbnailDataUrl: undefined,
+              }
             : m
         );
         localStorage.setItem(
@@ -1049,6 +1223,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             createdAt: serverTimestamp(),
             updatedAt: serverTimestamp(),
           });
+          setMyAccountPoints(100);
           setState((prev) => ({
             ...prev,
             profile: {
@@ -1062,6 +1237,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           const rawRole = String(data.role || 'student');
           resolvedRole =
             rawRole === 'super_admin' || rawRole === 'admin' ? rawRole : 'student';
+          setMyAccountPoints(Number(data.points ?? 100));
           setState((prev) => ({
             ...prev,
             profile: {
@@ -1078,6 +1254,34 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
       setUserRole(resolvedRole);
       setAuthReady(true);
+
+      let resolvedTests: TestAttempt[] = [];
+      let resolvedTyping: TypingAttempt[] = [];
+      let resolvedStreak: StreakData = {
+        currentStreak: 0,
+        longestStreak: 0,
+        lastActiveDate: '',
+        activeDates: [],
+      };
+      let resolvedProfileName = safeDisplayName;
+      let resolvedExam = 'SSC';
+      let resolvedLang = 'English';
+      let resolvedStatus: 'Active' | 'Suspended' = 'Active';
+      let userDocPoints = 100;
+
+      try {
+        const userSnapAgain = await getDoc(doc(db, 'users', user.uid));
+        if (userSnapAgain.exists()) {
+          const d = userSnapAgain.data();
+          resolvedProfileName = sanitizePublicDisplayName(String(d.displayName || safeDisplayName), user.uid);
+          resolvedExam = String(d.targetExam || 'SSC').slice(0, 80) || 'SSC';
+          resolvedLang = String(d.preferredLang || 'English').slice(0, 40) || 'English';
+          resolvedStatus = d.status === 'Suspended' ? 'Suspended' : 'Active';
+          userDocPoints = Math.max(0, Number(d.points ?? 100));
+        }
+      } catch {
+        // Non-fatal
+      }
 
       // Sync signed-in user progress
       try {
@@ -1100,6 +1304,20 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           const cleanPlanner = { ...remotePlanner };
           delete cleanPlanner.studyMeta;
 
+          resolvedTyping = Array.isArray(p.typingHistory) ? (p.typingHistory as TypingAttempt[]) : [];
+          resolvedTests = Array.isArray(p.testHistory) ? (p.testHistory as TestAttempt[]) : [];
+          resolvedStreak =
+            studyMeta.streak && typeof studyMeta.streak === 'object'
+              ? {
+                  currentStreak: Number(studyMeta.streak.currentStreak || 0),
+                  longestStreak: Number(studyMeta.streak.longestStreak || 0),
+                  lastActiveDate: String(studyMeta.streak.lastActiveDate || ''),
+                  activeDates: Array.isArray(studyMeta.streak.activeDates)
+                    ? studyMeta.streak.activeDates.map(String)
+                    : [],
+                }
+              : resolvedStreak;
+
           setState((prev) => ({
             ...prev,
             savedMaterials: Array.isArray(p.savedMaterials) ? p.savedMaterials : prev.savedMaterials,
@@ -1109,8 +1327,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             syllabusChecked: Array.isArray(p.syllabusChecked)
               ? p.syllabusChecked
               : prev.syllabusChecked,
-            typingHistory: Array.isArray(p.typingHistory) ? p.typingHistory : prev.typingHistory,
-            testHistory: Array.isArray(p.testHistory) ? p.testHistory : prev.testHistory,
+            typingHistory: resolvedTyping.length ? resolvedTyping : prev.typingHistory,
+            testHistory: resolvedTests.length ? resolvedTests : prev.testHistory,
             favoriteVideos: Array.isArray(p.favoriteVideos)
               ? p.favoriteVideos
               : prev.favoriteVideos,
@@ -1134,14 +1352,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
               : prev.savedJobIds,
             streak:
               studyMeta.streak && typeof studyMeta.streak === 'object'
-                ? {
-                    currentStreak: Number(studyMeta.streak.currentStreak || 0),
-                    longestStreak: Number(studyMeta.streak.longestStreak || 0),
-                    lastActiveDate: String(studyMeta.streak.lastActiveDate || ''),
-                    activeDates: Array.isArray(studyMeta.streak.activeDates)
-                      ? studyMeta.streak.activeDates.map(String)
-                      : [],
-                  }
+                ? resolvedStreak
                 : prev.streak,
             planner: p.planner ? { ...prev.planner, ...cleanPlanner } : prev.planner,
             notifications: {
@@ -1157,13 +1368,90 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       } catch {
         // Non-fatal if userProgress doesn't exist yet
       }
+
+      // Bootstrap or upgrade public non-PII Leaderboard entry for this user
+      try {
+        const pubRef = doc(db, 'usersPublic', user.uid);
+        const pubSnap = await getDoc(pubRef);
+        const hist = computeHistoryPointSummary(resolvedTests, resolvedTyping);
+        const streakCount = getEffectiveStreakCount(resolvedStreak);
+        const todayKey = getLocalDateKey();
+        const weekKey = getLocalWeekKey();
+        const monthKey = getLocalMonthKey();
+
+        if (!pubSnap.exists()) {
+          const syncedPoints = Math.min(10000000, Math.max(userDocPoints, 100 + hist.totalEarned));
+          await setDoc(pubRef, {
+            uid: user.uid,
+            displayName: resolvedProfileName,
+            targetExam: resolvedExam,
+            preferredLang: resolvedLang,
+            status: resolvedStatus,
+            points: syncedPoints,
+            dailyPoints: hist.dailyEarned,
+            dailyKey: todayKey,
+            weeklyPoints: hist.weeklyEarned,
+            weeklyKey: weekKey,
+            monthlyPoints: hist.monthlyEarned,
+            monthlyKey: monthKey,
+            testsCompleted: hist.testsCompleted,
+            avgAccuracy: hist.avgAccuracy,
+            streakCount,
+            createdAt: serverTimestamp(),
+            updatedAt: serverTimestamp(),
+          });
+          setMyAccountPoints(syncedPoints);
+          if (syncedPoints > userDocPoints) {
+            await updateDoc(doc(db, 'users', user.uid), {
+              points: syncedPoints,
+              updatedAt: serverTimestamp(),
+            }).catch(() => {});
+          }
+        } else {
+          const pubData = pubSnap.data();
+          const pubTests = Number(pubData.testsCompleted || 0);
+          const pubPoints = Number(pubData.points || 0);
+          setMyAccountPoints(Math.max(pubPoints, userDocPoints));
+          if (resolvedStatus === 'Active' && pubTests === 0 && (hist.testsCompleted > 0 || streakCount > 0)) {
+            const syncedPoints = Math.min(10000000, Math.max(pubPoints, userDocPoints, 100 + hist.totalEarned));
+            await updateDoc(pubRef, {
+              displayName: resolvedProfileName,
+              targetExam: resolvedExam,
+              preferredLang: resolvedLang,
+              points: syncedPoints,
+              dailyPoints: Math.max(pubData.dailyKey === todayKey ? Number(pubData.dailyPoints || 0) : 0, hist.dailyEarned),
+              dailyKey: todayKey,
+              weeklyPoints: Math.max(pubData.weeklyKey === weekKey ? Number(pubData.weeklyPoints || 0) : 0, hist.weeklyEarned),
+              weeklyKey: weekKey,
+              monthlyPoints: Math.max(pubData.monthlyKey === monthKey ? Number(pubData.monthlyPoints || 0) : 0, hist.monthlyEarned),
+              monthlyKey: monthKey,
+              testsCompleted: hist.testsCompleted,
+              avgAccuracy: hist.avgAccuracy,
+              streakCount,
+              updatedAt: serverTimestamp(),
+            });
+            setMyAccountPoints(syncedPoints);
+            if (syncedPoints > userDocPoints) {
+              await updateDoc(doc(db, 'users', user.uid), {
+                points: syncedPoints,
+                updatedAt: serverTimestamp(),
+              }).catch(() => {});
+            }
+          }
+        }
+      } catch {
+        // Non-fatal if usersPublic rules are pending update
+      }
     });
     return () => unsub();
   }, []);
 
-  // Keep user role synced live if updated in Firestore
+  // Keep user role & account points synced live if updated in Firestore
   useEffect(() => {
-    if (!isFirebaseConfigured || !db || !firebaseUser) return;
+    if (!isFirebaseConfigured || !db || !firebaseUser) {
+      setMyAccountPoints(null);
+      return;
+    }
     const unsub = onSnapshot(
       doc(db, 'users', firebaseUser.uid),
       (snap) => {
@@ -1173,6 +1461,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         const nextRole: UserRole =
           rawRole === 'super_admin' || rawRole === 'admin' ? rawRole : 'student';
         setUserRole(nextRole);
+        if (typeof data.points === 'number') {
+          setMyAccountPoints(data.points);
+        }
       },
       () => {
         // Ignore transient permission errors on sign-out
@@ -1777,10 +2068,161 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       );
     }
 
+    // Public non-PII Live Leaderboard subscription
+    const leaderboardQuery = isAdmin
+      ? query(collection(db, 'usersPublic'), limit(100))
+      : query(collection(db, 'usersPublic'), where('status', '==', 'Active'), limit(100));
+
+    unsubs.push(
+      onSnapshot(
+        leaderboardQuery,
+        (snap) => {
+          leaderboardSnapshotSettledRef.current = true;
+          setLeaderboardRulePending(false);
+          setLeaderboardLoading(false);
+          const list: LeaderboardEntry[] = snap.docs
+            .map((d) => {
+              const data = d.data();
+              return {
+                uid: String(data.uid || d.id),
+                displayName: sanitizePublicDisplayName(String(data.displayName || ''), d.id),
+                targetExam: String(data.targetExam || 'SSC'),
+                preferredLang: String(data.preferredLang || 'English'),
+                status: data.status === 'Suspended' ? ('Suspended' as const) : ('Active' as const),
+                points: Number(data.points || 0),
+                dailyPoints: Number(data.dailyPoints || 0),
+                dailyKey: String(data.dailyKey || ''),
+                weeklyPoints: Number(data.weeklyPoints || 0),
+                weeklyKey: String(data.weeklyKey || ''),
+                monthlyPoints: Number(data.monthlyPoints || 0),
+                monthlyKey: String(data.monthlyKey || ''),
+                testsCompleted: Number(data.testsCompleted || 0),
+                avgAccuracy: Number(data.avgAccuracy || 0),
+                streakCount: Number(data.streakCount || 0),
+                updatedAtMs: extractTimestampInfo(data.updatedAt).ms,
+              };
+            })
+            .filter((entry) => entry.status === 'Active');
+          setRawLeaderboardEntries(list);
+        },
+        (err) => {
+          const msg = err instanceof Error ? err.message : String(err);
+          if (msg.includes('Missing or insufficient permissions') || msg.includes('permission-denied')) {
+            setLeaderboardRulePending(true);
+          }
+          setLeaderboardLoading(false);
+        }
+      )
+    );
+
+    // Public Quiz & Mock Test Practice Counters (Today, Rolling 7d, Month, Total)
+    const testStatsQuery = isAdmin
+      ? query(collection(db, 'testStats'), limit(200))
+      : query(collection(db, 'testStats'), where('published', '==', true), limit(200));
+
+    unsubs.push(
+      onSnapshot(
+        testStatsQuery,
+        (snap) => {
+          setTestStatsRulePending(false);
+          const nextMap: Record<string, TestPracticeStats> = {};
+          snap.docs.forEach((d) => {
+            const data = d.data() as Record<string, unknown>;
+            const norm = normalizeTestPracticeStats(
+              {
+                ...data,
+                updatedAtMs: extractTimestampInfo(data.updatedAt).ms,
+              },
+              d.id
+            );
+            if (norm) nextMap[norm.testId] = norm;
+          });
+          setRawFirestoreTestStats(nextMap);
+        },
+        (err) => {
+          const code = (err as { code?: string })?.code || '';
+          const msg = err instanceof Error ? err.message : String(err);
+          if (
+            code === 'permission-denied' ||
+            msg.includes('permission-denied') ||
+            msg.includes('Missing or insufficient permissions')
+          ) {
+            setTestStatsRulePending(true);
+            return;
+          }
+          handleFirestoreError(err, OperationType.LIST, 'testStats');
+        }
+      )
+    );
+
     return () => {
       unsubs.forEach((fn) => fn());
     };
   }, [authReady, isAdmin, isSuperAdmin]);
+
+  // Admin: Backfill existing registered users from `users` into public `usersPublic` leaderboard
+  const syncAllStudentsToLeaderboard = useCallback(async (): Promise<number> => {
+    if (!isAdmin || !isFirebaseConfigured || !db) return 0;
+    const studentsSnap = await getDocs(query(collection(db, 'users'), limit(200)));
+    const pubSnap = await getDocs(query(collection(db, 'usersPublic'), limit(200)));
+    const existingPubIds = new Set(pubSnap.docs.map((d) => d.id));
+    const todayKey = getLocalDateKey();
+    const weekKey = getLocalWeekKey();
+    const monthKey = getLocalMonthKey();
+
+    let syncedCount = 0;
+    const batch = writeBatch(db);
+    studentsSnap.docs.forEach((uDoc) => {
+      const uid = uDoc.id;
+      if (existingPubIds.has(uid)) return;
+      const d = uDoc.data();
+      const status = d.status === 'Suspended' ? 'Suspended' : 'Active';
+      batch.set(doc(db, 'usersPublic', uid), {
+        uid,
+        displayName: sanitizePublicDisplayName(String(d.displayName || ''), uid),
+        targetExam: String(d.targetExam || 'SSC').slice(0, 80) || 'SSC',
+        preferredLang: String(d.preferredLang || 'English').slice(0, 40) || 'English',
+        status,
+        points: Math.max(0, Math.min(10000000, Number(d.points ?? 100))),
+        dailyPoints: 0,
+        dailyKey: todayKey,
+        weeklyPoints: 0,
+        weeklyKey: weekKey,
+        monthlyPoints: 0,
+        monthlyKey: monthKey,
+        testsCompleted: 0,
+        avgAccuracy: 0,
+        streakCount: 0,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+      syncedCount += 1;
+    });
+
+    if (syncedCount > 0) {
+      await batch.commit();
+    }
+    return syncedCount;
+  }, [isAdmin]);
+
+  // Automatically backfill missing users into usersPublic once per admin session
+  useEffect(() => {
+    if (!authReady || !isAdmin || !isFirebaseConfigured || !db) return;
+    if (leaderboardAutoBackfilledRef.current) return;
+    if (!leaderboardSnapshotSettledRef.current) return;
+    const students = state.adminTables.students || [];
+    if (students.length === 0) return;
+
+    const existingIds = new Set(rawLeaderboardEntries.map((e) => e.uid));
+    const hasMissing = students.some((s) => s.status === 'Active' && !existingIds.has(s.id));
+    if (!hasMissing) {
+      leaderboardAutoBackfilledRef.current = true;
+      return;
+    }
+
+    leaderboardAutoBackfilledRef.current = true;
+    void syncAllStudentsToLeaderboard().catch(() => {});
+  }, [authReady, isAdmin, state.adminTables.students, rawLeaderboardEntries, syncAllStudentsToLeaderboard]);
 
   // Safely migrate legacy inline pdfDataUrl materials into `/materials/{id}/chunks` when an admin is active
   useEffect(() => {
@@ -2062,7 +2504,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
     const cleanEmail = email.trim();
     const cred = await createUserWithEmailAndPassword(auth, cleanEmail, password);
-    const safeName = name.trim().slice(0, 80) || `Learner_${cred.user.uid.slice(0, 5)}`;
+    const safeName = sanitizePublicDisplayName(name, cred.user.uid);
     await updateFirebaseAuthProfile(cred.user, { displayName: safeName });
     await setDoc(doc(db, 'users', cred.user.uid), {
       uid: cred.user.uid,
@@ -2076,6 +2518,25 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
     });
+    await setDoc(doc(db, 'usersPublic', cred.user.uid), {
+      uid: cred.user.uid,
+      displayName: safeName,
+      targetExam: 'SSC',
+      preferredLang: 'English',
+      status: 'Active',
+      points: 100,
+      dailyPoints: 0,
+      dailyKey: getLocalDateKey(),
+      weeklyPoints: 0,
+      weeklyKey: getLocalWeekKey(),
+      monthlyPoints: 0,
+      monthlyKey: getLocalMonthKey(),
+      testsCompleted: 0,
+      avgAccuracy: 0,
+      streakCount: 0,
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    }).catch(() => {});
   };
 
   const signInWithEmail = async (email: string, password: string) => {
@@ -2286,7 +2747,116 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     });
   };
 
+  const syncEarnedLeaderboardPoints = useCallback(
+    async (
+      ptsToAdd: number,
+      meta: {
+        testsCompleted: number;
+        avgAccuracy: number;
+        streakCount: number;
+        profile: UserProfile;
+      }
+    ) => {
+      if (!isFirebaseConfigured || !db || !auth?.currentUser) return;
+      const user = auth.currentUser;
+      const uid = user.uid;
+      const todayKey = getLocalDateKey();
+      const weekKey = getLocalWeekKey();
+      const monthKey = getLocalMonthKey();
+      const safeName = sanitizePublicDisplayName(meta.profile.name, uid);
+      const safeExam = (meta.profile.exam || 'SSC').slice(0, 80) || 'SSC';
+      const safeLang = (meta.profile.language || 'English').slice(0, 40) || 'English';
+
+      const pubRef = doc(db, 'usersPublic', uid);
+      const userRef = doc(db, 'users', uid);
+
+      try {
+        const nextTotal = await runTransaction(db, async (tx) => {
+          const [pubSnap, userSnap] = await Promise.all([tx.get(pubRef), tx.get(userRef)]);
+          const currentUserPoints = userSnap.exists() ? Number(userSnap.data().points ?? 100) : 100;
+
+          if (pubSnap.exists()) {
+            const d = pubSnap.data();
+            if (d.status === 'Suspended') return currentUserPoints;
+            const prevTotal = Math.max(Number(d.points ?? 0), currentUserPoints);
+            const total = Math.min(10000000, prevTotal + ptsToAdd);
+            const daily = Math.min(1000000, (d.dailyKey === todayKey ? Number(d.dailyPoints || 0) : 0) + ptsToAdd);
+            const weekly = Math.min(5000000, (d.weeklyKey === weekKey ? Number(d.weeklyPoints || 0) : 0) + ptsToAdd);
+            const monthly = Math.min(10000000, (d.monthlyKey === monthKey ? Number(d.monthlyPoints || 0) : 0) + ptsToAdd);
+
+            tx.update(pubRef, {
+              displayName: safeName,
+              targetExam: safeExam,
+              preferredLang: safeLang,
+              points: total,
+              dailyPoints: daily,
+              dailyKey: todayKey,
+              weeklyPoints: weekly,
+              weeklyKey: weekKey,
+              monthlyPoints: monthly,
+              monthlyKey: monthKey,
+              testsCompleted: Math.max(0, Math.min(100000, meta.testsCompleted)),
+              avgAccuracy: Math.max(0, Math.min(100, meta.avgAccuracy)),
+              streakCount: Math.max(0, Math.min(36500, meta.streakCount)),
+              updatedAt: serverTimestamp(),
+            });
+            if (userSnap.exists()) {
+              tx.update(userRef, { points: total, updatedAt: serverTimestamp() });
+            }
+            return total;
+          }
+
+          const total = Math.min(10000000, currentUserPoints + ptsToAdd);
+          tx.set(pubRef, {
+            uid,
+            displayName: safeName,
+            targetExam: safeExam,
+            preferredLang: safeLang,
+            status: 'Active',
+            points: total,
+            dailyPoints: Math.min(1000000, ptsToAdd),
+            dailyKey: todayKey,
+            weeklyPoints: Math.min(5000000, ptsToAdd),
+            weeklyKey: weekKey,
+            monthlyPoints: Math.min(10000000, ptsToAdd),
+            monthlyKey: monthKey,
+            testsCompleted: Math.max(0, Math.min(100000, meta.testsCompleted)),
+            avgAccuracy: Math.max(0, Math.min(100, meta.avgAccuracy)),
+            streakCount: Math.max(0, Math.min(36500, meta.streakCount)),
+            createdAt: serverTimestamp(),
+            updatedAt: serverTimestamp(),
+          });
+          if (userSnap.exists()) {
+            tx.update(userRef, { points: total, updatedAt: serverTimestamp() });
+          }
+          return total;
+        });
+        setMyAccountPoints(nextTotal);
+      } catch {
+        // Fallback: still keep users/{uid}.points updated even if usersPublic rule update is pending
+        try {
+          const userSnap = await getDoc(userRef);
+          if (userSnap.exists()) {
+            const total = Math.min(10000000, Number(userSnap.data().points ?? 100) + ptsToAdd);
+            await updateDoc(userRef, { points: total, updatedAt: serverTimestamp() });
+            setMyAccountPoints(total);
+          }
+        } catch {
+          // Non-blocking
+        }
+      }
+    },
+    []
+  );
+
   const addTypingAttempt = (attempt: TypingAttempt) => {
+    const earnedPts = calcTypingAttemptPoints(attempt);
+    const cur = stateRef.current;
+    const nextStreak = computeNextStreak(cur.streak);
+    const totalAcc = cur.testHistory.reduce((s, a) => s + (a.accuracy || 0), 0);
+    const avgAcc =
+      cur.testHistory.length > 0 ? Math.round(totalAcc / cur.testHistory.length) : 0;
+
     setState((prev) => {
       const next: PersistedState = {
         ...prev,
@@ -2296,7 +2866,192 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       void persistProgressToFirestore(next);
       return next;
     });
+
+    void syncEarnedLeaderboardPoints(earnedPts, {
+      testsCompleted: cur.testHistory.length,
+      avgAccuracy: avgAcc,
+      streakCount: getEffectiveStreakCount(nextStreak),
+      profile: cur.profile,
+    });
   };
+
+  const recordTestPracticeStats = useCallback(
+    async (rawTestId: string) => {
+      const cleanTestId = cleanId(rawTestId, 'tst');
+      const now = new Date();
+      const todayKey = formatLocalDateKey(now);
+      const monthKey = formatLocalMonthKey(now);
+      const currentUid = firebaseUserRef.current?.uid || '';
+      const participantId = currentUid || getGuestMaterialEngagementId();
+      const seenStorageKey = `tg_test_stat_seen_v1_${participantId}`;
+
+      // Optimistic + offline fallback update (deduplicated per ID & local date)
+      setLocalFallbackTestStats((prev) => {
+        let seenMap: Record<string, { d?: string; m?: string }> = {};
+        try {
+          const rawSeen = localStorage.getItem(seenStorageKey);
+          if (rawSeen) {
+            const parsedSeen = JSON.parse(rawSeen) as unknown;
+            if (parsedSeen && typeof parsedSeen === 'object') {
+              seenMap = parsedSeen as Record<string, { d?: string; m?: string }>;
+            }
+          }
+        } catch {
+          seenMap = {};
+        }
+
+        const prevSeen = seenMap[cleanTestId];
+        const isNewLearner = !prevSeen;
+        const isNewToday = !prevSeen || prevSeen.d !== todayKey;
+        const isNewMonth = !prevSeen || prevSeen.m !== monthKey;
+
+        try {
+          seenMap[cleanTestId] = { d: todayKey, m: monthKey };
+          localStorage.setItem(seenStorageKey, JSON.stringify(seenMap));
+        } catch {
+          // Ignore storage quota errors
+        }
+
+        const existing = prev[cleanTestId] || {
+          testId: cleanTestId,
+          published: true,
+          totalAttempts: 0,
+          uniqueLearners: 0,
+          dailyAttempts: {},
+          dailyLearners: {},
+          monthlyLearners: {},
+        };
+
+        const nextDailyAttempts = pruneDailyStatsMap(existing.dailyAttempts, todayKey, 39);
+        nextDailyAttempts[todayKey] = (nextDailyAttempts[todayKey] || 0) + 1;
+
+        const nextDailyLearners = pruneDailyStatsMap(existing.dailyLearners, todayKey, 39);
+        if (isNewToday) {
+          nextDailyLearners[todayKey] = (nextDailyLearners[todayKey] || 0) + 1;
+        }
+
+        const nextMonthlyLearners = pruneMonthlyStatsMap(existing.monthlyLearners, monthKey, 9);
+        if (isNewMonth) {
+          nextMonthlyLearners[monthKey] = (nextMonthlyLearners[monthKey] || 0) + 1;
+        }
+
+        const updated: Record<string, TestPracticeStats> = {
+          ...prev,
+          [cleanTestId]: {
+            testId: cleanTestId,
+            published: true,
+            totalAttempts: (existing.totalAttempts || 0) + 1,
+            uniqueLearners: (existing.uniqueLearners || 0) + (isNewLearner ? 1 : 0),
+            dailyAttempts: nextDailyAttempts,
+            dailyLearners: nextDailyLearners,
+            monthlyLearners: nextMonthlyLearners,
+            updatedAtMs: Date.now(),
+          },
+        };
+        try {
+          localStorage.setItem('tg_local_test_stats_v1', JSON.stringify(updated));
+        } catch {
+          // Ignore storage quota errors
+        }
+        return updated;
+      });
+
+      if (!isFirebaseConfigured || !db) return;
+
+      const statsRef = doc(db, 'testStats', cleanTestId);
+      const participantRef = doc(db, 'testStats', cleanTestId, 'participants', participantId);
+
+      try {
+        await runTransaction(db, async (tx) => {
+          const [statsSnap, partSnap] = await Promise.all([
+            tx.get(statsRef),
+            tx.get(participantRef),
+          ]);
+
+          const isNewLearner = !partSnap.exists();
+          const partData = partSnap.exists()
+            ? (partSnap.data() as { lastDateKey?: unknown; lastMonthKey?: unknown; attemptCount?: unknown })
+            : null;
+          const prevDateKey = typeof partData?.lastDateKey === 'string' ? partData.lastDateKey : '';
+          const prevMonthKey = typeof partData?.lastMonthKey === 'string' ? partData.lastMonthKey : '';
+          const isNewToday = !partSnap.exists() || prevDateKey !== todayKey;
+          const isNewMonth = !partSnap.exists() || prevMonthKey !== monthKey;
+
+          if (partSnap.exists()) {
+            tx.update(participantRef, {
+              lastDateKey: todayKey,
+              lastMonthKey: monthKey,
+              attemptCount: Math.max(1, Math.floor(Number(partData?.attemptCount) || 1)) + 1,
+              updatedAt: serverTimestamp(),
+            });
+          } else {
+            tx.set(participantRef, {
+              uid: participantId,
+              testId: cleanTestId,
+              lastDateKey: todayKey,
+              lastMonthKey: monthKey,
+              attemptCount: 1,
+              createdAt: serverTimestamp(),
+              updatedAt: serverTimestamp(),
+            });
+          }
+
+          if (!statsSnap.exists()) {
+            tx.set(statsRef, {
+              testId: cleanTestId,
+              published: true,
+              totalAttempts: 1,
+              uniqueLearners: 1,
+              dailyAttempts: { [todayKey]: 1 },
+              dailyLearners: { [todayKey]: 1 },
+              monthlyLearners: { [monthKey]: 1 },
+              updatedAt: serverTimestamp(),
+            });
+          } else {
+            const sData = statsSnap.data() as Record<string, unknown>;
+            const curDailyAtt = pruneDailyStatsMap(sData.dailyAttempts, todayKey, 39);
+            const nextDailyAtt: Record<string, number> = {
+              ...curDailyAtt,
+              [todayKey]: (curDailyAtt[todayKey] || 0) + 1,
+            };
+
+            const curDailyLr = pruneDailyStatsMap(sData.dailyLearners, todayKey, 39);
+            const nextDailyLr: Record<string, number> = isNewToday
+              ? {
+                  ...curDailyLr,
+                  [todayKey]: (curDailyLr[todayKey] || 0) + 1,
+                }
+              : curDailyLr;
+
+            const curMonthlyLr = pruneMonthlyStatsMap(sData.monthlyLearners, monthKey, 9);
+            const nextMonthlyLr: Record<string, number> = isNewMonth
+              ? {
+                  ...curMonthlyLr,
+                  [monthKey]: (curMonthlyLr[monthKey] || 0) + 1,
+                }
+              : curMonthlyLr;
+
+            tx.update(statsRef, {
+              totalAttempts: Math.max(0, Math.floor(Number(sData.totalAttempts) || 0)) + 1,
+              uniqueLearners:
+                Math.max(0, Math.floor(Number(sData.uniqueLearners) || 0)) + (isNewLearner ? 1 : 0),
+              dailyAttempts: nextDailyAtt,
+              dailyLearners: nextDailyLr,
+              monthlyLearners: nextMonthlyLr,
+              updatedAt: serverTimestamp(),
+            });
+          }
+        });
+        setTestStatsRulePending(false);
+      } catch (err) {
+        const code = (err as { code?: string })?.code || '';
+        if (code === 'permission-denied' || code === 'failed-precondition') {
+          setTestStatsRulePending(true);
+        }
+      }
+    },
+    [getGuestMaterialEngagementId]
+  );
 
   const addTestAttempt = (attempt: TestAttempt) => {
     const safeAttemptId = cleanId(attempt.id, 'att');
@@ -2313,6 +3068,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         ? attempt.attemptedQuestionIds.map((q) => String(q).slice(0, 128)).slice(0, 200)
         : [],
     };
+    const earnedPts = calcTestAttemptPoints(normalizedAttempt);
+    const cur = stateRef.current;
+    const nextTests = [normalizedAttempt, ...cur.testHistory];
+    const nextStreak = computeNextStreak(cur.streak);
+    const totalAcc = nextTests.reduce((s, a) => s + (a.accuracy || 0), 0);
+    const avgAcc = nextTests.length > 0 ? Math.round(totalAcc / nextTests.length) : 0;
+
     setState((prev) => {
       const prevMistakes = prev.mistakeQuestionIds || [];
       const wrongSet = new Set(normalizedAttempt.wrongQuestionIds || []);
@@ -2334,6 +3096,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       };
       void persistProgressToFirestore(next);
       return next;
+    });
+
+    void syncEarnedLeaderboardPoints(earnedPts, {
+      testsCompleted: nextTests.length,
+      avgAccuracy: avgAcc,
+      streakCount: getEffectiveStreakCount(nextStreak),
+      profile: cur.profile,
     });
     if (isFirebaseConfigured && db) {
       const total = Math.max(1, Math.min(500, Math.round(Number(normalizedAttempt.total) || 1)));
@@ -2367,6 +3136,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         // Non-blocking fallback when /testAttempts rules are not yet published
       });
     }
+    void recordTestPracticeStats(safeTestId);
   };
 
   const updatePlanner = (
@@ -2453,13 +3223,22 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const user = auth?.currentUser;
     if (user && isFirebaseConfigured && db) {
       const path = `users/${user.uid}`;
+      const safeName = sanitizePublicDisplayName(profile.name, user.uid);
+      const safeExam = (profile.exam || 'SSC').slice(0, 80) || 'SSC';
+      const safeLang = (profile.language || 'English').slice(0, 40) || 'English';
       try {
         await updateDoc(doc(db, 'users', user.uid), {
           displayName: profile.name.slice(0, 80),
-          targetExam: profile.exam.slice(0, 80),
-          preferredLang: profile.language.slice(0, 40),
+          targetExam: safeExam,
+          preferredLang: safeLang,
           updatedAt: serverTimestamp(),
         });
+        await updateDoc(doc(db, 'usersPublic', user.uid), {
+          displayName: safeName,
+          targetExam: safeExam,
+          preferredLang: safeLang,
+          updatedAt: serverTimestamp(),
+        }).catch(() => {});
       } catch (err) {
         handleFirestoreError(err, OperationType.UPDATE, path);
       }
@@ -2943,6 +3722,16 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       if (item.fileName) payload.fileName = item.fileName.slice(0, 200);
       if (typeof item.fileSizeBytes === 'number') payload.fileSizeBytes = item.fileSizeBytes;
       if (item.pdfUrl) payload.pdfUrl = item.pdfUrl.slice(0, 2048);
+      if (item.thumbnailUrl && isValidHttpsUrl(item.thumbnailUrl)) {
+        payload.thumbnailUrl = item.thumbnailUrl.trim().slice(0, 2048);
+      }
+      if (
+        typeof item.thumbnailDataUrl === 'string' &&
+        item.thumbnailDataUrl.startsWith('data:image/') &&
+        item.thumbnailDataUrl.length <= 245_000
+      ) {
+        payload.thumbnailDataUrl = item.thumbnailDataUrl;
+      }
       if (pendingChunks && pendingChunks.length > 0) {
         payload.pdfChunkCount = pendingChunks.length;
       } else if (typeof item.pdfChunkCount === 'number' && item.pdfChunkCount > 0) {
@@ -2968,6 +3757,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       if (!chunksSnap.empty) {
         await Promise.all(chunksSnap.docs.map((d) => deleteDoc(d.ref)));
       }
+      const engSnap = await getDocs(collection(db, 'materials', id, 'engagements'));
+      if (!engSnap.empty) {
+        await Promise.all(engSnap.docs.map((d) => deleteDoc(d.ref)));
+      }
       await deleteDoc(docRef);
       clearCachedMaterialPdf(id);
       setState((prev) => ({
@@ -2982,25 +3775,156 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const trackMaterialEngagement = useCallback(
     async (materialId: string, kind: 'view' | 'download') => {
-      const field = kind === 'view' ? 'viewCount' : 'downloadCount';
-      setState((prev) => ({
-        ...prev,
-        materials: prev.materials.map((m) =>
-          m.id === materialId
-            ? { ...m, [field]: (Number(m[field]) || 0) + 1 }
-            : m
-        ),
-      }));
-      if (!isFirebaseConfigured || !db) return;
+      const countField = kind === 'view' ? 'viewCount' : 'downloadCount';
+      const flagField = kind === 'view' ? 'viewed' : 'downloaded';
+      const flagChar = kind === 'view' ? 'v' : 'd';
+      const cleanMatId = cleanId(materialId, 'mat');
+      const currentUid = firebaseUserRef.current?.uid || '';
+      const engagementId = currentUid || getGuestMaterialEngagementId();
+      const cacheStorageKey = `tg_mat_eng_v1_${engagementId}`;
+      const inflightKey = `${engagementId}:${cleanMatId}:${kind}`;
+
+      if (inFlightMaterialEngagementsRef.current.has(inflightKey)) {
+        return;
+      }
+
+      const readLocalEngCache = (): Record<string, { v?: boolean; d?: boolean }> => {
+        try {
+          const raw = localStorage.getItem(cacheStorageKey);
+          if (!raw) return {};
+          const parsed = JSON.parse(raw) as unknown;
+          return parsed && typeof parsed === 'object'
+            ? (parsed as Record<string, { v?: boolean; d?: boolean }>)
+            : {};
+        } catch {
+          return {};
+        }
+      };
+
+      const markLocalEngCache = () => {
+        try {
+          const current = readLocalEngCache();
+          current[cleanMatId] = {
+            ...(current[cleanMatId] || {}),
+            [flagChar]: true,
+          };
+          localStorage.setItem(cacheStorageKey, JSON.stringify(current));
+        } catch {
+          // Ignore storage quota errors
+        }
+      };
+
+      // Deduplicate immediately on client for this exact user/guest ID
+      const localMap = readLocalEngCache();
+      if (localMap[cleanMatId]?.[flagChar] === true) {
+        return;
+      }
+
+      inFlightMaterialEngagementsRef.current.add(inflightKey);
       try {
-        await updateDoc(doc(db, 'materials', materialId), {
-          [field]: increment(1),
-        });
-      } catch {
-        // Non-blocking fallback when rules update is pending or item is demo-only
+        if (!isFirebaseConfigured || !db) {
+          markLocalEngCache();
+          setState((prev) => ({
+            ...prev,
+            materials: prev.materials.map((m) =>
+              m.id === materialId
+                ? { ...m, [countField]: (Number(m[countField]) || 0) + 1 }
+                : m
+            ),
+          }));
+          return;
+        }
+
+        const materialRef = doc(db, 'materials', cleanMatId);
+        const engagementRef = doc(db, 'materials', cleanMatId, 'engagements', engagementId);
+
+        let didIncrement = false;
+        let hitRuleFallback = false;
+
+        try {
+          didIncrement = await runTransaction(db, async (tx) => {
+            const [matSnap, engSnap] = await Promise.all([
+              tx.get(materialRef),
+              tx.get(engagementRef),
+            ]);
+
+            // Demo-only material not stored in Firestore yet
+            if (!matSnap.exists()) {
+              return true;
+            }
+
+            if (engSnap.exists()) {
+              const engData = engSnap.data() as { viewed?: unknown; downloaded?: unknown };
+              if (engData[flagField] === true) {
+                return false;
+              }
+              tx.update(engagementRef, {
+                [flagField]: true,
+                updatedAt: serverTimestamp(),
+              });
+            } else {
+              tx.set(engagementRef, {
+                uid: engagementId,
+                materialId: cleanMatId,
+                viewed: kind === 'view',
+                downloaded: kind === 'download',
+                createdAt: serverTimestamp(),
+                updatedAt: serverTimestamp(),
+              });
+            }
+
+            tx.update(materialRef, {
+              [countField]: increment(1),
+            });
+            return true;
+          });
+        } catch (err) {
+          const code = (err as { code?: string })?.code || '';
+          if (code === 'permission-denied' || code === 'failed-precondition') {
+            hitRuleFallback = true;
+          } else {
+            return;
+          }
+        }
+
+        if (hitRuleFallback) {
+          markLocalEngCache();
+          setState((prev) => ({
+            ...prev,
+            materials: prev.materials.map((m) =>
+              m.id === materialId
+                ? { ...m, [countField]: (Number(m[countField]) || 0) + 1 }
+                : m
+            ),
+          }));
+          try {
+            await updateDoc(materialRef, {
+              [countField]: increment(1),
+            });
+          } catch {
+            // Non-blocking fallback when rules update is pending
+          }
+          return;
+        }
+
+        // Always remember in local cache so repeat views/downloads by same ID don't re-hit Firestore
+        markLocalEngCache();
+
+        if (didIncrement) {
+          setState((prev) => ({
+            ...prev,
+            materials: prev.materials.map((m) =>
+              m.id === materialId
+                ? { ...m, [countField]: (Number(m[countField]) || 0) + 1 }
+                : m
+            ),
+          }));
+        }
+      } finally {
+        inFlightMaterialEngagementsRef.current.delete(inflightKey);
       }
     },
-    []
+    [getGuestMaterialEngagementId]
   );
 
   const saveCourseDoc = async (item: CourseItem, actionHint?: AdminActionHint) => {
@@ -3574,6 +4498,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         status: nextStatus,
         updatedAt: serverTimestamp(),
       });
+      await updateDoc(doc(db, 'usersPublic', uid), {
+        status: nextStatus,
+        updatedAt: serverTimestamp(),
+      }).catch(() => {});
       await logAdminActivity(`Updated student ${readable} status to ${nextStatus}`);
     } catch (err) {
       handleFirestoreError(err, OperationType.UPDATE, path);
@@ -3961,6 +4889,256 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     };
   }, [state.questions, state.testHistory, state.tests]);
 
+  const syncHistoricalTestStats = useCallback(async (): Promise<number> => {
+    if (!isAdmin || !isFirebaseConfigured || !db) return 0;
+
+    interface BackfillAttempt {
+      id: string;
+      testId: string;
+      participantKey: string;
+      dateMs: number;
+    }
+
+    const attemptMap = new Map<string, BackfillAttempt>();
+
+    const ingestRaw = (
+      raw: Record<string, unknown>,
+      fallbackAttemptId: string,
+      fallbackUid?: string
+    ) => {
+      const id = String(raw.id || fallbackAttemptId || '').trim();
+      if (!id) return;
+      const testId = cleanId(String(raw.testId || 'custom'), 'tst');
+      const createdInfo = extractTimestampInfo(raw.createdAt);
+      let dateMs = createdInfo.ms;
+      if (!dateMs && typeof raw.date === 'string' && raw.date) {
+        const parsed = Date.parse(raw.date);
+        if (Number.isFinite(parsed) && parsed > 0) dateMs = parsed;
+      }
+      const rawUid = typeof raw.uid === 'string' && raw.uid.trim() ? raw.uid.trim() : fallbackUid;
+      const participantKey = rawUid ? cleanId(rawUid, 'usr') : `anon_${cleanId(id, 'att')}`;
+
+      const prev = attemptMap.get(id);
+      if (!prev || (dateMs > 0 && prev.dateMs === 0)) {
+        attemptMap.set(id, { id, testId, participantKey, dateMs });
+      }
+    };
+
+    const [attemptsRes, progressRes, existingStatsRes] = await Promise.allSettled([
+      getDocs(query(collection(db, 'testAttempts'), limit(500))),
+      getDocs(query(collection(db, 'userProgress'), limit(300))),
+      getDocs(query(collection(db, 'testStats'), limit(200))),
+    ]);
+
+    if (attemptsRes.status === 'fulfilled') {
+      attemptsRes.value.docs.forEach((d) => {
+        ingestRaw(d.data() as Record<string, unknown>, d.id);
+      });
+    }
+
+    if (progressRes.status === 'fulfilled') {
+      progressRes.value.docs.forEach((d) => {
+        const hist = (d.data() as { testHistory?: unknown }).testHistory;
+        if (Array.isArray(hist)) {
+          hist.forEach((item, idx) => {
+            if (item && typeof item === 'object') {
+              ingestRaw(item as Record<string, unknown>, `${d.id}_${idx}`, d.id);
+            }
+          });
+        }
+      });
+    }
+
+    const existingMap = new Map<string, TestPracticeStats>();
+    if (existingStatsRes.status === 'fulfilled') {
+      existingStatsRes.value.docs.forEach((d) => {
+        const norm = normalizeTestPracticeStats(d.data() as Record<string, unknown>, d.id);
+        if (norm) existingMap.set(norm.testId, norm);
+      });
+    }
+
+    interface Bucket {
+      totalAttempts: number;
+      learners: Set<string>;
+      dailyAttempts: Record<string, number>;
+      dailyLearnerSets: Record<string, Set<string>>;
+      monthlyLearnerSets: Record<string, Set<string>>;
+    }
+
+    const buckets = new Map<string, Bucket>();
+    attemptMap.forEach((att) => {
+      const b = buckets.get(att.testId) || {
+        totalAttempts: 0,
+        learners: new Set<string>(),
+        dailyAttempts: {},
+        dailyLearnerSets: {},
+        monthlyLearnerSets: {},
+      };
+      b.totalAttempts += 1;
+      b.learners.add(att.participantKey);
+      if (att.dateMs > 0) {
+        const dt = new Date(att.dateMs);
+        const dKey = formatLocalDateKey(dt);
+        const mKey = formatLocalMonthKey(dt);
+        b.dailyAttempts[dKey] = (b.dailyAttempts[dKey] || 0) + 1;
+        if (!b.dailyLearnerSets[dKey]) b.dailyLearnerSets[dKey] = new Set<string>();
+        b.dailyLearnerSets[dKey].add(att.participantKey);
+        if (!b.monthlyLearnerSets[mKey]) b.monthlyLearnerSets[mKey] = new Set<string>();
+        b.monthlyLearnerSets[mKey].add(att.participantKey);
+      }
+      buckets.set(att.testId, b);
+    });
+
+    if (buckets.size === 0) return 0;
+
+    const batch = writeBatch(db);
+    let syncedCount = 0;
+
+    buckets.forEach((b, testId) => {
+      if (syncedCount >= 400) return;
+      const existing = existingMap.get(testId);
+
+      const mergedDailyAtt: Record<string, number> = { ...(existing?.dailyAttempts || {}) };
+      for (const [k, cnt] of Object.entries(b.dailyAttempts)) {
+        mergedDailyAtt[k] = Math.max(mergedDailyAtt[k] || 0, cnt);
+      }
+
+      const mergedDailyLr: Record<string, number> = { ...(existing?.dailyLearners || {}) };
+      for (const [k, setObj] of Object.entries(b.dailyLearnerSets)) {
+        mergedDailyLr[k] = Math.max(mergedDailyLr[k] || 0, setObj.size);
+      }
+
+      const mergedMonthlyLr: Record<string, number> = { ...(existing?.monthlyLearners || {}) };
+      for (const [k, setObj] of Object.entries(b.monthlyLearnerSets)) {
+        mergedMonthlyLr[k] = Math.max(mergedMonthlyLr[k] || 0, setObj.size);
+      }
+
+      const dailyAttempts = pruneDailyStatsMap(mergedDailyAtt, undefined, 40);
+      const dailyLearners = pruneDailyStatsMap(mergedDailyLr, undefined, 40);
+      const monthlyLearners = pruneMonthlyStatsMap(mergedMonthlyLr, undefined, 10);
+
+      const totalAttempts = Math.max(existing?.totalAttempts || 0, b.totalAttempts);
+      const uniqueLearners = Math.min(
+        totalAttempts,
+        Math.max(existing?.uniqueLearners || 0, b.learners.size)
+      );
+
+      batch.set(doc(db, 'testStats', testId), {
+        testId,
+        published: true,
+        totalAttempts,
+        uniqueLearners,
+        dailyAttempts,
+        dailyLearners,
+        monthlyLearners,
+        updatedAt: serverTimestamp(),
+      });
+      syncedCount += 1;
+    });
+
+    if (syncedCount > 0) {
+      await batch.commit();
+      setTestStatsRulePending(false);
+    }
+    return syncedCount;
+  }, [isAdmin]);
+
+  const testStatsMap = useMemo<Record<string, TestPracticeStats>>(() => {
+    if (!isFirebaseConfigured || !db || testStatsRulePending) {
+      const merged: Record<string, TestPracticeStats> = { ...rawFirestoreTestStats };
+      for (const [id, loc] of Object.entries(localFallbackTestStats)) {
+        const cur = merged[id];
+        if (!cur) {
+          merged[id] = loc;
+        } else {
+          const dailyAttempts: Record<string, number> = { ...cur.dailyAttempts };
+          for (const [k, v] of Object.entries(loc.dailyAttempts)) {
+            dailyAttempts[k] = Math.max(dailyAttempts[k] || 0, v);
+          }
+          const dailyLearners: Record<string, number> = { ...cur.dailyLearners };
+          for (const [k, v] of Object.entries(loc.dailyLearners)) {
+            dailyLearners[k] = Math.max(dailyLearners[k] || 0, v);
+          }
+          const monthlyLearners: Record<string, number> = { ...cur.monthlyLearners };
+          for (const [k, v] of Object.entries(loc.monthlyLearners)) {
+            monthlyLearners[k] = Math.max(monthlyLearners[k] || 0, v);
+          }
+          merged[id] = {
+            ...cur,
+            totalAttempts: Math.max(cur.totalAttempts, loc.totalAttempts),
+            uniqueLearners: Math.max(cur.uniqueLearners, loc.uniqueLearners),
+            dailyAttempts: pruneDailyStatsMap(dailyAttempts, undefined, 40),
+            dailyLearners: pruneDailyStatsMap(dailyLearners, undefined, 40),
+            monthlyLearners: pruneMonthlyStatsMap(monthlyLearners, undefined, 10),
+          };
+        }
+      }
+      return merged;
+    }
+
+    const combined: Record<string, TestPracticeStats> = { ...localFallbackTestStats };
+    for (const [id, fsStat] of Object.entries(rawFirestoreTestStats)) {
+      combined[id] = fsStat;
+    }
+    return combined;
+  }, [rawFirestoreTestStats, localFallbackTestStats, testStatsRulePending]);
+
+  const leaderboardEntries = useMemo(() => {
+    if (rawLeaderboardEntries.length > 0) {
+      return [...rawLeaderboardEntries].sort((a, b) => b.points - a.points || b.testsCompleted - a.testsCompleted);
+    }
+    // Admin fallback from live `users` collection if `usersPublic` has not been synced yet
+    if (isAdmin && (state.adminTables.students || []).length > 0) {
+      return (state.adminTables.students || [])
+        .filter((s) => s.status === 'Active')
+        .map((s) => ({
+          uid: s.id,
+          displayName: sanitizePublicDisplayName(String(s.name || ''), s.id),
+          targetExam: String(s.exam || 'SSC'),
+          preferredLang: 'English',
+          status: 'Active' as const,
+          points: Number(s.points || 0),
+          dailyPoints: 0,
+          dailyKey: '',
+          weeklyPoints: 0,
+          weeklyKey: '',
+          monthlyPoints: 0,
+          monthlyKey: '',
+          testsCompleted: 0,
+          avgAccuracy: 0,
+          streakCount: 0,
+          updatedAtMs: 0,
+        }))
+        .sort((a, b) => b.points - a.points);
+    }
+    return [];
+  }, [rawLeaderboardEntries, isAdmin, state.adminTables.students]);
+
+  const myLeaderboardEntry = useMemo<LeaderboardEntry | null>(() => {
+    if (!firebaseUser) return null;
+    const fromLive = leaderboardEntries.find((e) => e.uid === firebaseUser.uid);
+    if (fromLive) return fromLive;
+    const hist = computeHistoryPointSummary(state.testHistory, state.typingHistory);
+    return {
+      uid: firebaseUser.uid,
+      displayName: sanitizePublicDisplayName(state.profile.name, firebaseUser.uid),
+      targetExam: state.profile.exam || 'SSC',
+      preferredLang: state.profile.language || 'English',
+      status: 'Active',
+      points: myAccountPoints !== null ? myAccountPoints : 100 + hist.totalEarned,
+      dailyPoints: hist.dailyEarned,
+      dailyKey: getLocalDateKey(),
+      weeklyPoints: hist.weeklyEarned,
+      weeklyKey: getLocalWeekKey(),
+      monthlyPoints: hist.monthlyEarned,
+      monthlyKey: getLocalMonthKey(),
+      testsCompleted: hist.testsCompleted,
+      avgAccuracy: hist.avgAccuracy,
+      streakCount: getEffectiveStreakCount(state.streak),
+      updatedAtMs: Date.now(),
+    };
+  }, [firebaseUser, leaderboardEntries, state.testHistory, state.typingHistory, state.profile, state.streak, myAccountPoints]);
+
   const resetDemoState = () => {
     localStorage.removeItem(STORAGE_KEY);
     setState(getInitialState());
@@ -4062,6 +5240,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         totalVisitorCount,
         totalVisitsRulePending,
         reportVisitorPath,
+        leaderboardEntries,
+        leaderboardLoading,
+        leaderboardRulePending,
+        myLeaderboardEntry,
+        syncAllStudentsToLeaderboard,
+        testStatsMap,
+        testStatsRulePending,
+        syncHistoricalTestStats,
         seedFirestoreCatalog,
         resetDemoState,
       }}

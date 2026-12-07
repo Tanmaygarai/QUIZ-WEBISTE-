@@ -1,5 +1,5 @@
-import React, { useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import React, { useEffect, useMemo, useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
 import {
   Award,
   Bookmark,
@@ -8,26 +8,41 @@ import {
   Check,
   ChevronDown,
   ExternalLink,
+  Flame,
+  LogIn,
   Newspaper,
   Plus,
+  RefreshCw,
   Search,
   ShieldCheck,
   Trash2,
   Trophy,
 } from 'lucide-react';
-import { useApp } from '../context/AppContext';
+import {
+  getLocalDateKey,
+  getLocalMonthKey,
+  getLocalWeekKey,
+  type LeaderboardEntry,
+  useApp,
+} from '../context/AppContext';
 import { DemoLabel, EmptyState } from '../components/CommonUI';
-import { ACHIEVEMENT_BADGES, EXAM_CATEGORIES, LEADERBOARD_DATA, LOGO_URL } from '../data/demoData';
+import { EXAM_CATEGORIES, LOGO_URL } from '../data/demoData';
 
 /* -------------------------------------------------------------------------- */
 /* 1. CURRENT AFFAIRS PAGE                                                    */
 /* -------------------------------------------------------------------------- */
 export const CurrentAffairsPage: React.FC = () => {
   const { state, t, toggleSaveAffair, showToast } = useApp();
+  const [searchParams] = useSearchParams();
   const [period, setPeriod] = useState<'Daily' | 'Weekly' | 'Monthly'>('Daily');
   const [category, setCategory] = useState<string>('All');
   const [savedOnly, setSavedOnly] = useState(false);
-  const [query, setQuery] = useState('');
+  const [query, setQuery] = useState(() => searchParams.get('q') || '');
+
+  useEffect(() => {
+    const q = searchParams.get('q');
+    if (q !== null) setQuery(q);
+  }, [searchParams]);
 
   const categories = useMemo(() => {
     const unique = Array.from(new Set(state.affairs.map((a) => a.category)));
@@ -42,7 +57,7 @@ export const CurrentAffairsPage: React.FC = () => {
   const filtered = state.affairs.filter((item) => {
     if (!item.published) return false;
     if (savedOnly && !(state.savedAffairIds || []).includes(item.id)) return false;
-    const matchPeriod = savedOnly ? true : item.period === period;
+    const matchPeriod = savedOnly || Boolean(query.trim()) ? true : item.period === period;
     const matchCat = category === 'All' || item.category === category;
     const matchQ =
       !query.trim() ||
@@ -210,6 +225,7 @@ export const CurrentAffairsPage: React.FC = () => {
 /* -------------------------------------------------------------------------- */
 export const JobsPage: React.FC = () => {
   const { state, t, toggleSaveJob, showToast } = useApp();
+  const [searchParams] = useSearchParams();
   const jobTabs: Array<'Vacancies' | 'Admit Cards' | 'Results' | 'Answer Keys' | 'Exam Dates'> = [
     'Vacancies',
     'Admit Cards',
@@ -219,7 +235,15 @@ export const JobsPage: React.FC = () => {
   ];
   const [activeTab, setActiveTab] = useState<(typeof jobTabs)[number]>('Vacancies');
   const [savedOnly, setSavedOnly] = useState(false);
+  const [jobQuery, setJobQuery] = useState(() => searchParams.get('q') || '');
   const [expandedId, setExpandedId] = useState<string | null>('j1');
+
+  useEffect(() => {
+    const q = searchParams.get('q');
+    if (q !== null) {
+      setJobQuery(q);
+    }
+  }, [searchParams]);
 
   const savedJobCount = useMemo(
     () => state.jobs.filter((j) => j.published && (state.savedJobIds || []).includes(j.id)).length,
@@ -228,9 +252,25 @@ export const JobsPage: React.FC = () => {
 
   const items = state.jobs.filter((j) => {
     if (!j.published) return false;
-    if (savedOnly) return (state.savedJobIds || []).includes(j.id);
+    if (savedOnly && !(state.savedJobIds || []).includes(j.id)) return false;
+    const q = jobQuery.trim().toLowerCase();
+    if (q) {
+      return (
+        j.title.toLowerCase().includes(q) ||
+        j.organization.toLowerCase().includes(q) ||
+        j.tab.toLowerCase().includes(q) ||
+        j.eligibility.toLowerCase().includes(q)
+      );
+    }
+    if (savedOnly) return true;
     return j.tab === activeTab;
   });
+
+  useEffect(() => {
+    if (jobQuery.trim() && items.length > 0 && !items.some((j) => j.id === expandedId)) {
+      setExpandedId(items[0].id);
+    }
+  }, [jobQuery, items, expandedId]);
 
   return (
     <div className="mx-auto max-w-[1280px] px-4 py-8 sm:px-6 lg:px-8">
@@ -282,12 +322,25 @@ export const JobsPage: React.FC = () => {
           <span>Saved</span>
           <span className="font-mono-num">({savedJobCount})</span>
         </button>
+
+        <div className="relative ml-auto w-full sm:w-64">
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--light-muted)]" />
+          <input
+            type="search"
+            value={jobQuery}
+            onChange={(e) => setJobQuery(e.target.value)}
+            placeholder={t.common.search}
+            aria-label={t.common.search}
+            className="h-10 w-full rounded-xl border border-[var(--light-line)] bg-white pl-9 pr-3 text-sm text-[var(--light-text)] placeholder:text-[var(--light-muted)] focus:border-[var(--navy)] focus:outline-none dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)] dark:text-white dark:focus:border-[var(--yellow)]"
+          />
+        </div>
       </div>
 
       {items.length === 0 ? (
         <EmptyState
           onReset={() => {
             setSavedOnly(false);
+            setJobQuery('');
             setActiveTab('Vacancies');
           }}
           resetLabel={t.updates.jobTabs[0]}
@@ -412,14 +465,135 @@ export const JobsPage: React.FC = () => {
 };
 
 /* -------------------------------------------------------------------------- */
-/* 3. LEADERBOARD PAGE                                                        */
+/* 3. LEADERBOARD PAGE (100% REAL FIREBASE RANKINGS)                          */
 /* -------------------------------------------------------------------------- */
 export const LeaderboardPage: React.FC = () => {
-  const { state, t } = useApp();
-  const [period, setPeriod] = useState<'Daily' | 'Weekly' | 'Monthly'>('Weekly');
+  const {
+    state,
+    t,
+    firebaseUser,
+    isAdmin,
+    leaderboardEntries,
+    leaderboardLoading,
+    leaderboardRulePending,
+    myLeaderboardEntry,
+    syncAllStudentsToLeaderboard,
+    showToast,
+  } = useApp();
+  const [period, setPeriod] = useState<'Overall' | 'Daily' | 'Weekly' | 'Monthly'>('Overall');
+  const [syncingUsers, setSyncingUsers] = useState(false);
 
-  const rows = LEADERBOARD_DATA[period];
-  const localBonusPoints = state.testHistory.reduce((acc, a) => acc + Math.max(0, Math.round(a.score * 20)), 0);
+  const todayKey = getLocalDateKey();
+  const weekKey = getLocalWeekKey();
+  const monthKey = getLocalMonthKey();
+
+  const getEntryPoints = (entry: LeaderboardEntry, targetPeriod: typeof period): number => {
+    if (targetPeriod === 'Daily') return entry.dailyKey === todayKey ? entry.dailyPoints : 0;
+    if (targetPeriod === 'Weekly') return entry.weeklyKey === weekKey ? entry.weeklyPoints : 0;
+    if (targetPeriod === 'Monthly') return entry.monthlyKey === monthKey ? entry.monthlyPoints : 0;
+    return entry.points;
+  };
+
+  const rankedRows = useMemo(() => {
+    const withScore = leaderboardEntries.map((entry) => ({
+      entry,
+      periodPoints: getEntryPoints(entry, period),
+    }));
+    const filtered =
+      period === 'Overall' ? withScore : withScore.filter((item) => item.periodPoints > 0);
+    return filtered.sort((a, b) => {
+      if (b.periodPoints !== a.periodPoints) return b.periodPoints - a.periodPoints;
+      if (b.entry.testsCompleted !== a.entry.testsCompleted) {
+        return b.entry.testsCompleted - a.entry.testsCompleted;
+      }
+      if (b.entry.avgAccuracy !== a.entry.avgAccuracy) {
+        return b.entry.avgAccuracy - a.entry.avgAccuracy;
+      }
+      return a.entry.displayName.localeCompare(b.entry.displayName);
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [leaderboardEntries, period, todayKey, weekKey, monthKey]);
+
+  const myLiveRank = useMemo(() => {
+    if (!firebaseUser) return null;
+    const idx = rankedRows.findIndex((item) => item.entry.uid === firebaseUser.uid);
+    return idx >= 0 ? idx + 1 : null;
+  }, [firebaseUser, rankedRows]);
+
+  const myPeriodPoints = myLeaderboardEntry ? getEntryPoints(myLeaderboardEntry, period) : 0;
+
+  const achievementBadges = useMemo(() => {
+    const totalQuestions = state.testHistory.reduce((acc, item) => acc + (item.total || 0), 0);
+    const totalTests = Math.max(
+      state.testHistory.length,
+      myLeaderboardEntry?.testsCompleted ?? 0
+    );
+    const avgAcc =
+      state.testHistory.length > 0
+        ? Math.round(
+            state.testHistory.reduce((acc, item) => acc + (item.accuracy || 0), 0) /
+              state.testHistory.length
+          )
+        : myLeaderboardEntry?.avgAccuracy ?? 0;
+    const streakDays = Math.max(
+      state.streak.currentStreak || 0,
+      myLeaderboardEntry?.streakCount ?? 0
+    );
+
+    return [
+      {
+        label: 'Verified Learner',
+        hint: 'Signed-in Firebase account',
+        unlocked: Boolean(firebaseUser),
+      },
+      {
+        label: 'First Test Done',
+        hint: 'Complete 1 quiz or mock',
+        unlocked: totalTests >= 1,
+      },
+      {
+        label: '100+ Questions',
+        hint: 'Attempt 100+ questions',
+        unlocked: totalQuestions >= 100,
+      },
+      {
+        label: '7-Day Streak',
+        hint: 'Study 7 days in a row',
+        unlocked: streakDays >= 7,
+      },
+      {
+        label: '80%+ Accuracy',
+        hint: 'Maintain 80%+ avg accuracy',
+        unlocked: totalTests > 0 && avgAcc >= 80,
+      },
+      {
+        label: 'Top 10 Rank',
+        hint: 'Reach Top 10 on leaderboard',
+        unlocked: myLiveRank !== null && myLiveRank <= 10,
+      },
+    ];
+  }, [firebaseUser, state.testHistory, state.streak.currentStreak, myLeaderboardEntry, myLiveRank]);
+
+  const handleAdminSyncUsers = async () => {
+    setSyncingUsers(true);
+    try {
+      const count = await syncAllStudentsToLeaderboard();
+      showToast(
+        count > 0
+          ? `Synced ${count} student account${count === 1 ? '' : 's'} to live leaderboard.`
+          : 'All active student accounts are already synced.'
+      );
+    } finally {
+      setSyncingUsers(false);
+    }
+  };
+
+  const periodTabs: Array<{ key: 'Overall' | 'Daily' | 'Weekly' | 'Monthly'; label: string }> = [
+    { key: 'Overall', label: t.common.all || 'All-Time' },
+    { key: 'Daily', label: t.updates.tabsPeriod[0] || 'Daily' },
+    { key: 'Weekly', label: t.updates.tabsPeriod[1] || 'Weekly' },
+    { key: 'Monthly', label: t.updates.tabsPeriod[2] || 'Monthly' },
+  ];
 
   return (
     <div className="mx-auto max-w-[1280px] px-4 py-8 sm:px-6 lg:px-8">
@@ -427,7 +601,9 @@ export const LeaderboardPage: React.FC = () => {
         <div>
           <div className="mb-1 flex items-center gap-2">
             <Trophy className="h-5 w-5 text-[var(--yellow)]" />
-            <DemoLabel text={t.common.sample} />
+            <span className="text-xs font-bold uppercase tracking-wider text-[var(--yellow)]">
+              {rankedRows.length} {rankedRows.length === 1 ? 'Learner' : 'Learners'}
+            </span>
           </div>
           <h1 className="font-display text-3xl font-extrabold tracking-tight">
             {t.updates.leaderboardTitle}
@@ -435,58 +611,179 @@ export const LeaderboardPage: React.FC = () => {
           <p className="mt-1 text-sm text-[var(--hero-muted)]">{t.updates.leaderboardSub}</p>
         </div>
 
-        <div className="inline-flex rounded-xl border border-white/20 bg-[var(--dark-bg)]/60 p-1">
-          {(['Daily', 'Weekly', 'Monthly'] as const).map((key, idx) => (
+        <div className="flex flex-wrap items-center gap-2">
+          {isAdmin && (
             <button
-              key={key}
               type="button"
-              onClick={() => setPeriod(key)}
-              className={`rounded-lg px-4 py-1.5 text-sm font-bold transition-colors ${
-                period === key
-                  ? 'bg-[var(--yellow)] text-[var(--accent-ink)]'
-                  : 'text-[var(--hero-muted)] hover:text-white'
-              }`}
+              disabled={syncingUsers}
+              onClick={handleAdminSyncUsers}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-white/20 bg-white/10 px-3 py-2 text-xs font-bold text-white transition-colors hover:bg-white/20 disabled:opacity-60"
             >
-              {t.updates.tabsPeriod[idx] || key}
+              <RefreshCw className={`h-3.5 w-3.5 ${syncingUsers ? 'animate-spin' : ''}`} />
+              <span>{syncingUsers ? 'Syncing…' : 'Sync Users'}</span>
             </button>
-          ))}
+          )}
+
+          <div
+            role="tablist"
+            aria-label={t.updates.leaderboardTitle}
+            className="inline-flex flex-wrap rounded-xl border border-white/20 bg-[var(--dark-bg)]/60 p-1"
+          >
+            {periodTabs.map((tab) => (
+              <button
+                key={tab.key}
+                type="button"
+                role="tab"
+                aria-selected={period === tab.key}
+                onClick={() => setPeriod(tab.key)}
+                className={`rounded-lg px-3.5 py-1.5 text-xs sm:text-sm font-bold transition-colors ${
+                  period === tab.key
+                    ? 'bg-[var(--yellow)] text-[var(--accent-ink)]'
+                    : 'text-[var(--hero-muted)] hover:text-white'
+                }`}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </div>
         </div>
       </div>
+
+      {isAdmin && leaderboardRulePending && (
+        <div className="mb-6 rounded-2xl border border-amber-300 bg-amber-50 p-4 text-xs text-amber-900 dark:border-amber-700/60 dark:bg-amber-950/30 dark:text-amber-200">
+          <strong>Firebase Rules update required:</strong> Publish the updated{' '}
+          <code className="font-mono">firestore.rules</code> in your Firebase Console so public
+          visitors and students can read <code className="font-mono">usersPublic</code> rankings.
+        </div>
+      )}
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
         <div className="lg:col-span-8">
           <div className="overflow-hidden rounded-2xl border border-[var(--light-line)] bg-white shadow-xs dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)]">
-            <table className="w-full text-left text-sm">
-              <thead className="border-b border-[var(--light-line)] bg-[var(--light-bg)] text-xs font-bold uppercase tracking-wider text-[var(--light-muted)] dark:border-[var(--dark-line)] dark:bg-[var(--dark-bg)] dark:text-[var(--dark-muted)]">
-                <tr>
-                  <th className="px-5 py-3">#</th>
-                  <th className="px-5 py-3">{t.account.displayName}</th>
-                  <th className="px-5 py-3 text-right">{t.common.pts}</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[var(--light-line)] dark:divide-[var(--dark-line)]">
-                {rows.map((entry, idx) => (
-                  <tr
-                    key={entry.name}
-                    className={
-                      entry.name === state.profile.name
-                        ? 'bg-[var(--yellow)]/15 dark:bg-[var(--yellow)]/10'
-                        : ''
-                    }
-                  >
-                    <td className="px-5 py-3.5 font-mono-num font-bold text-[var(--navy)] dark:text-[var(--yellow)]">
-                      #{idx + 1}
-                    </td>
-                    <td className="px-5 py-3.5 font-semibold text-[var(--light-text)] dark:text-white">
-                      {entry.name}
-                    </td>
-                    <td className="px-5 py-3.5 text-right font-mono-num font-bold text-[var(--navy)] dark:text-[var(--dark-text)]">
-                      {entry.points} {t.common.pts}
-                    </td>
-                  </tr>
+            {leaderboardLoading && rankedRows.length === 0 ? (
+              <div className="divide-y divide-[var(--light-line)] p-4 dark:divide-[var(--dark-line)]">
+                {[1, 2, 3, 4, 5].map((n) => (
+                  <div key={n} className="flex items-center justify-between py-3.5">
+                    <div className="flex items-center gap-3">
+                      <div className="h-8 w-8 animate-pulse rounded-xl bg-[var(--light-soft)] dark:bg-[var(--dark-soft)]" />
+                      <div className="space-y-1.5">
+                        <div className="h-4 w-36 animate-pulse rounded bg-[var(--light-soft)] dark:bg-[var(--dark-soft)]" />
+                        <div className="h-3 w-24 animate-pulse rounded bg-[var(--light-soft)] dark:bg-[var(--dark-soft)]" />
+                      </div>
+                    </div>
+                    <div className="h-4 w-16 animate-pulse rounded bg-[var(--light-soft)] dark:bg-[var(--dark-soft)]" />
+                  </div>
                 ))}
-              </tbody>
-            </table>
+              </div>
+            ) : rankedRows.length === 0 ? (
+              <div className="px-6 py-12 text-center">
+                <Trophy className="mx-auto h-10 w-10 text-[var(--yellow-hover)]" />
+                <h2 className="mt-3 font-display text-lg font-bold text-[var(--navy)] dark:text-white">
+                  {period === 'Overall'
+                    ? leaderboardRulePending && !isAdmin
+                      ? 'Live leaderboard rules are being updated'
+                      : 'No rankings recorded yet'
+                    : `No points earned yet for ${period}`}
+                </h2>
+                <p className="mx-auto mt-1 max-w-md text-sm text-[var(--light-muted)] dark:text-[var(--dark-muted)]">
+                  {period === 'Overall'
+                    ? 'Complete a mock test, quiz, typing test, or 1v1 battle while signed in to appear on the live leaderboard.'
+                    : 'Be the first to claim #1 in this timeframe by finishing a mock test or quiz today.'}
+                </p>
+                <div className="mt-5 flex flex-wrap justify-center gap-3">
+                  <Link
+                    to="/tests"
+                    className="rounded-xl bg-[var(--yellow)] px-4 py-2 text-sm font-bold text-[var(--accent-ink)] transition-colors hover:bg-[var(--yellow-hover)]"
+                  >
+                    {t.home.exploreMocks}
+                  </Link>
+                  {period !== 'Overall' && (
+                    <button
+                      type="button"
+                      onClick={() => setPeriod('Overall')}
+                      className="rounded-xl border border-[var(--light-line)] px-4 py-2 text-sm font-semibold text-[var(--navy)] hover:bg-[var(--light-soft)] dark:border-[var(--dark-line)] dark:text-white dark:hover:bg-[var(--dark-soft)]"
+                    >
+                      View All-Time
+                    </button>
+                  )}
+                </div>
+              </div>
+            ) : (
+              <table className="w-full text-left text-sm">
+                <thead className="border-b border-[var(--light-line)] bg-[var(--light-bg)] text-xs font-bold uppercase tracking-wider text-[var(--light-muted)] dark:border-[var(--dark-line)] dark:bg-[var(--dark-bg)] dark:text-[var(--dark-muted)]">
+                  <tr>
+                    <th className="px-4 py-3 sm:px-5">#</th>
+                    <th className="px-4 py-3 sm:px-5">{t.account.displayName}</th>
+                    <th className="px-4 py-3 text-right sm:px-5">{t.common.pts}</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[var(--light-line)] dark:divide-[var(--dark-line)]">
+                  {rankedRows.map(({ entry, periodPoints }, idx) => {
+                    const rank = idx + 1;
+                    const isMe = Boolean(firebaseUser && entry.uid === firebaseUser.uid);
+                    return (
+                      <tr
+                        key={entry.uid}
+                        className={
+                          isMe
+                            ? 'bg-[var(--yellow)]/15 dark:bg-[var(--yellow)]/10'
+                            : 'hover:bg-[var(--light-bg)]/60 dark:hover:bg-[var(--dark-bg)]/50'
+                        }
+                      >
+                        <td className="px-4 py-3.5 sm:px-5">
+                          <span
+                            className={`inline-flex h-8 min-w-[2rem] items-center justify-center rounded-xl px-2 font-mono-num text-xs font-extrabold sm:text-sm ${
+                              rank === 1
+                                ? 'bg-[var(--yellow)] text-[var(--accent-ink)]'
+                                : rank === 2
+                                  ? 'bg-[var(--navy)] text-white dark:bg-slate-200 dark:text-slate-900'
+                                  : rank === 3
+                                    ? 'bg-amber-700/15 text-amber-800 dark:bg-amber-500/20 dark:text-amber-300'
+                                    : 'text-[var(--navy)] dark:text-[var(--dark-muted)]'
+                            }`}
+                          >
+                            #{rank}
+                          </span>
+                        </td>
+                        <td className="px-4 py-3.5 sm:px-5">
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <span className="font-semibold text-[var(--light-text)] dark:text-white">
+                              {entry.displayName}
+                            </span>
+                            {isMe && (
+                              <span className="rounded-md bg-[var(--navy)] px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-[var(--yellow)]">
+                                You
+                              </span>
+                            )}
+                            {rank === 1 && <Trophy className="h-3.5 w-3.5 text-[var(--yellow-hover)]" />}
+                            {rank === 2 && (
+                              <Award className="h-3.5 w-3.5 text-[var(--navy)] dark:text-[var(--yellow)]" />
+                            )}
+                          </div>
+                          <div className="mt-0.5 flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-xs text-[var(--light-muted)] dark:text-[var(--dark-muted)]">
+                            <span>{entry.targetExam || 'SSC'}</span>
+                            {entry.testsCompleted > 0 && (
+                              <span className="font-mono-num">
+                                · {entry.testsCompleted} tests · {entry.avgAccuracy}% acc
+                              </span>
+                            )}
+                            {entry.streakCount > 0 && (
+                              <span className="inline-flex items-center gap-0.5 font-mono-num text-amber-600 dark:text-amber-400">
+                                <Flame className="h-3 w-3" />
+                                {entry.streakCount}d
+                              </span>
+                            )}
+                          </div>
+                        </td>
+                        <td className="px-4 py-3.5 text-right font-mono-num font-bold text-[var(--navy)] dark:text-[var(--yellow)] sm:px-5">
+                          {periodPoints.toLocaleString('en-IN')} {t.common.pts}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            )}
           </div>
         </div>
 
@@ -495,15 +792,68 @@ export const LeaderboardPage: React.FC = () => {
             <h2 className="font-display text-lg font-bold text-[var(--navy)] dark:text-white">
               {t.updates.yourRankTitle}
             </h2>
-            <div className="mt-3 flex items-baseline justify-between">
-              <span className="text-sm font-semibold text-[var(--light-text)] dark:text-[var(--dark-text)]">
-                {state.profile.name}
-              </span>
-              <span className="font-mono-num text-xl font-extrabold text-[var(--navy)] dark:text-[var(--yellow)]">
-                {1175 + localBonusPoints} {t.common.pts}
-              </span>
-            </div>
-            <p className="mt-2 text-xs leading-relaxed text-[var(--light-muted)] dark:text-[var(--dark-muted)]">
+
+            {firebaseUser && myLeaderboardEntry ? (
+              <>
+                <div className="mt-3 flex items-baseline justify-between gap-2">
+                  <div>
+                    <div className="text-sm font-bold text-[var(--light-text)] dark:text-white">
+                      {myLeaderboardEntry.displayName}
+                    </div>
+                    <div className="text-xs text-[var(--light-muted)] dark:text-[var(--dark-muted)]">
+                      {myLiveRank
+                        ? `Rank #${myLiveRank} of ${rankedRows.length}`
+                        : `Not yet ranked in ${period}`}
+                    </div>
+                  </div>
+                  <span className="font-mono-num text-xl font-extrabold text-[var(--navy)] dark:text-[var(--yellow)]">
+                    {myPeriodPoints.toLocaleString('en-IN')} {t.common.pts}
+                  </span>
+                </div>
+
+                <div className="mt-4 grid grid-cols-3 gap-2 rounded-xl border border-[var(--light-line)] bg-[var(--light-bg)] p-3 text-center dark:border-[var(--dark-line)] dark:bg-[var(--dark-bg)]">
+                  <div>
+                    <div className="font-mono-num text-sm font-extrabold text-[var(--navy)] dark:text-white">
+                      {myLeaderboardEntry.testsCompleted}
+                    </div>
+                    <div className="text-[11px] text-[var(--light-muted)] dark:text-[var(--dark-muted)]">
+                      Tests
+                    </div>
+                  </div>
+                  <div>
+                    <div className="font-mono-num text-sm font-extrabold text-[var(--navy)] dark:text-white">
+                      {myLeaderboardEntry.avgAccuracy}%
+                    </div>
+                    <div className="text-[11px] text-[var(--light-muted)] dark:text-[var(--dark-muted)]">
+                      Accuracy
+                    </div>
+                  </div>
+                  <div>
+                    <div className="font-mono-num text-sm font-extrabold text-[var(--navy)] dark:text-[var(--yellow)]">
+                      {myLeaderboardEntry.streakCount}d
+                    </div>
+                    <div className="text-[11px] text-[var(--light-muted)] dark:text-[var(--dark-muted)]">
+                      Streak
+                    </div>
+                  </div>
+                </div>
+              </>
+            ) : (
+              <div className="mt-3">
+                <p className="text-sm font-medium text-[var(--light-text)] dark:text-[var(--dark-text)]">
+                  Sign in to record your live rank and points.
+                </p>
+                <Link
+                  to="/account?redirect=/leaderboard"
+                  className="mt-3 inline-flex items-center gap-2 rounded-xl bg-[var(--yellow)] px-4 py-2 text-xs font-bold text-[var(--accent-ink)] transition-colors hover:bg-[var(--yellow-hover)]"
+                >
+                  <LogIn className="h-3.5 w-3.5" />
+                  <span>{t.nav.login}</span>
+                </Link>
+              </div>
+            )}
+
+            <p className="mt-3 text-xs leading-relaxed text-[var(--light-muted)] dark:text-[var(--dark-muted)]">
               {t.updates.yourRankNote}
             </p>
           </div>
@@ -516,12 +866,20 @@ export const LeaderboardPage: React.FC = () => {
               </h2>
             </div>
             <div className="mt-3 grid grid-cols-2 gap-2.5">
-              {ACHIEVEMENT_BADGES.map((badge) => (
+              {achievementBadges.map((badge) => (
                 <div
-                  key={badge}
-                  className="rounded-xl border border-[var(--light-line)] bg-[var(--light-bg)] px-3 py-2.5 text-xs font-semibold text-[var(--light-text)] dark:border-[var(--dark-line)] dark:bg-[var(--dark-bg)] dark:text-[var(--dark-text)]"
+                  key={badge.label}
+                  className={`rounded-xl border px-3 py-2.5 text-xs transition-colors ${
+                    badge.unlocked
+                      ? 'border-[#16A36A]/40 bg-[#16A36A]/10 text-[#15803D] dark:border-emerald-500/40 dark:bg-emerald-950/30 dark:text-emerald-300'
+                      : 'border-[var(--light-line)] bg-[var(--light-bg)] text-[var(--light-muted)] opacity-75 dark:border-[var(--dark-line)] dark:bg-[var(--dark-bg)] dark:text-[var(--dark-muted)]'
+                  }`}
                 >
-                  {badge}
+                  <div className="flex items-center justify-between gap-1 font-bold">
+                    <span>{badge.label}</span>
+                    {badge.unlocked && <Check className="h-3.5 w-3.5 shrink-0" />}
+                  </div>
+                  <div className="mt-0.5 text-[11px] opacity-85">{badge.hint}</div>
                 </div>
               ))}
             </div>

@@ -32,15 +32,24 @@
     },
     "UserPublic": {
       "title": "UserPublic",
-      "description": "Publicly isolated non-PII student profile.",
+      "description": "Publicly readable non-PII student profile and real-time leaderboard stats.",
       "type": "object",
       "properties": {
         "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
-        "displayName": { "type": "string", "minLength": 3, "maxLength": 80 },
+        "displayName": { "type": "string", "minLength": 2, "maxLength": 80 },
         "targetExam": { "type": "string", "minLength": 1, "maxLength": 80 },
         "preferredLang": { "type": "string", "minLength": 1, "maxLength": 40 },
         "status": { "type": "string", "enum": ["Active", "Suspended"] },
         "points": { "type": "number" },
+        "dailyPoints": { "type": "number" },
+        "dailyKey": { "type": "string", "maxLength": 16 },
+        "weeklyPoints": { "type": "number" },
+        "weeklyKey": { "type": "string", "maxLength": 16 },
+        "monthlyPoints": { "type": "number" },
+        "monthlyKey": { "type": "string", "maxLength": 16 },
+        "testsCompleted": { "type": "number" },
+        "avgAccuracy": { "type": "number" },
+        "streakCount": { "type": "number" },
         "createdAt": { "type": "string", "format": "date-time" },
         "updatedAt": { "type": "string", "format": "date-time" }
       },
@@ -148,12 +157,28 @@
         "pdfUrl": { "type": "string", "maxLength": 2048 },
         "pdfDataUrl": { "type": "string", "maxLength": 920000 },
         "pdfChunkCount": { "type": "number" },
+        "thumbnailUrl": { "type": "string", "maxLength": 2048 },
+        "thumbnailDataUrl": { "type": "string", "maxLength": 250000 },
         "viewCount": { "type": "number" },
         "downloadCount": { "type": "number" },
         "published": { "type": "boolean" },
         "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["id", "title", "subject", "pages", "summary", "published", "updatedAt"]
+    },
+    "MaterialEngagement": {
+      "title": "MaterialEngagement",
+      "description": "Per-user or per-guest deduplication record ensuring each ID counts at most once for viewing and once for downloading a study material.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "materialId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "viewed": { "type": "boolean" },
+        "downloaded": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "materialId", "viewed", "downloaded", "createdAt", "updatedAt"]
     },
     "Course": {
       "title": "Course",
@@ -514,6 +539,43 @@
         "lightBgColor", "lightSurfaceColor", "darkBgColor",
         "published", "updatedAt"
       ]
+    },
+    "TestPracticeStats": {
+      "title": "TestPracticeStats",
+      "description": "Publicly readable per-quiz practice counters broken down by day, 7-day rolling window, month, and all-time totals.",
+      "type": "object",
+      "properties": {
+        "testId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "published": { "type": "boolean" },
+        "totalAttempts": { "type": "number" },
+        "uniqueLearners": { "type": "number" },
+        "dailyAttempts": { "type": "object" },
+        "dailyLearners": { "type": "object" },
+        "monthlyLearners": { "type": "object" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "testId", "published", "totalAttempts", "uniqueLearners",
+        "dailyAttempts", "dailyLearners", "monthlyLearners", "updatedAt"
+      ]
+    },
+    "TestStatParticipant": {
+      "title": "TestStatParticipant",
+      "description": "Per-user or per-guest participation marker used to deduplicate daily, monthly, and total unique learners per quiz.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "testId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "lastDateKey": { "type": "string", "minLength": 10, "maxLength": 12, "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
+        "lastMonthKey": { "type": "string", "minLength": 7, "maxLength": 8, "pattern": "^[0-9]{4}-[0-9]{2}$" },
+        "attemptCount": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "uid", "testId", "lastDateKey", "lastMonthKey",
+        "attemptCount", "createdAt", "updatedAt"
+      ]
     }
   },
   "firestore": {
@@ -527,7 +589,7 @@
     },
     "/usersPublic/{userId}": {
       "schema": { "$ref": "#/entities/UserPublic" },
-      "description": "Publicly isolated non-PII student profiles."
+      "description": "Publicly readable non-PII student profiles and real-time leaderboard rankings (Active accounts only)."
     },
     "/usersPrivate/{userId}": {
       "schema": { "$ref": "#/entities/UserPrivate" },
@@ -547,7 +609,11 @@
     },
     "/materials/{materialId}": {
       "schema": { "$ref": "#/entities/StudyMaterial" },
-      "description": "Free study materials and uploaded PDF entries."
+      "description": "Free study materials, thumbnails, and uploaded PDF entries."
+    },
+    "/materials/{materialId}/engagements/{engagementId}": {
+      "schema": { "$ref": "#/entities/MaterialEngagement" },
+      "description": "Unique per-ID view/download deduplication tracking for study materials."
     },
     "/courses/{courseId}": {
       "schema": { "$ref": "#/entities/Course" },
@@ -624,6 +690,14 @@
     "/testAttempts/{attemptId}": {
       "schema": { "$ref": "#/entities/TestAttemptRecord" },
       "description": "Append-only per-submission test attempt metrics and missed question IDs for Admin Analytics."
+    },
+    "/testStats/{statId}": {
+      "schema": { "$ref": "#/entities/TestPracticeStats" },
+      "description": "Publicly readable aggregated per-quiz practice counters (Today, 7 Days, Month, Total)."
+    },
+    "/testStats/{statId}/participants/{participantId}": {
+      "schema": { "$ref": "#/entities/TestStatParticipant" },
+      "description": "Per-learner participation tracker to avoid double-counting unique learners per day and month."
     },
     "/siteTheme/{docId}": {
       "schema": { "$ref": "#/entities/SiteTheme" },
