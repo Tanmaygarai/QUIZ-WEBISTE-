@@ -58,6 +58,14 @@ const ROUTE_SEO_MAP: Array<{ match: (path: string) => boolean; meta: RouteSeoMet
     },
   },
   {
+    match: (p) => p.startsWith('/india-map'),
+    meta: {
+      title: 'India Interactive Map & State GK Atlas – Learn With TG',
+      description:
+        'Explore all 28 States and 8 Union Territories of India with capital, literacy, rivers, culture, state comparison, and map quizzes.',
+    },
+  },
+  {
     match: (p) => p.startsWith('/typing'),
     meta: {
       title: 'Typing Speed & Accuracy Practice – Learn With TG',

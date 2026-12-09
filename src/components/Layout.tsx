@@ -17,6 +17,7 @@ import {
   Keyboard,
   Layers,
   LayoutDashboard,
+  Map as MapIcon,
   Menu,
   Moon,
   Newspaper,
@@ -179,6 +180,7 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
       { to: '/flashcards', label: 'Flashcards', desc: 'Audio GK & static revision cards', icon: Layers },
       { to: '/cheatsheets', label: 'Cheat-Sheets', desc: 'Maths formulas, tricks, dates & shortcuts', icon: Sparkles },
       { to: '/cutoffs', label: 'Cutoff Guide', desc: 'Safe score calculator & category cutoffs', icon: Target },
+      { to: '/india-map', label: 'India Map', desc: 'Interactive 28 states & 8 UTs atlas + quiz', icon: MapIcon },
       { to: '/typing', label: t.nav.typing, desc: 'SSC & Clerkship WPM speed test', icon: Keyboard },
       { to: '/affairs', label: t.nav.affairs, desc: 'Daily current affairs & capsules', icon: Newspaper },
       { to: '/jobs', label: t.nav.jobs, desc: 'Govt job alerts & official portals', icon: Briefcase },
@@ -330,7 +332,7 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
               {moreOpen && (
                 <div
                   role="menu"
-                  className="absolute left-0 top-full z-50 mt-2 w-72 rounded-2xl border border-[var(--light-line)] bg-[var(--light-surface)] p-2 shadow-xl dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)]"
+                  className="absolute left-0 top-full z-50 mt-2 max-h-[calc(100vh-96px)] w-72 overflow-y-auto rounded-2xl border border-[var(--light-line)] bg-[var(--light-surface)] p-2 shadow-xl dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)]"
                 >
                   <div className="space-y-0.5">
                     {moreLinks.map((item) => {
@@ -544,6 +546,7 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
                   <li><Link to="/flashcards" className="hover:text-[var(--yellow)]">Flashcards &amp; Audio</Link></li>
                   <li><Link to="/cheatsheets" className="hover:text-[var(--yellow)]">Cheat-Sheets</Link></li>
                   <li><Link to="/cutoffs" className="hover:text-[var(--yellow)]">Cutoff &amp; Safe Score</Link></li>
+                  <li><Link to="/india-map" className="hover:text-[var(--yellow)]">India Map</Link></li>
                   <li><Link to="/typing" className="hover:text-[var(--yellow)]">{t.nav.typing}</Link></li>
                   <li><Link to="/planner" className="hover:text-[var(--yellow)]">{t.nav.planner}</Link></li>
                   <li><Link to="/affairs" className="hover:text-[var(--yellow)]">{t.nav.affairs}</Link></li>

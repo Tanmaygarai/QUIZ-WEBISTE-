@@ -5515,7 +5515,7 @@ export const AdminPage: React.FC = () => {
                             onChange={(e) =>
                               setCommunityDraft({ ...communityDraft, youtubeUrl: e.target.value })
                             }
-                            placeholder="https://www.youtube.com/@learnwithtg"
+                            placeholder="https://www.youtube.com/@LearnWith-TG"
                             className="h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm dark:border-[var(--dark-line)] dark:bg-[var(--dark-soft)] dark:text-white"
                           />
                         </div>

@@ -1,0 +1,140 @@
+import React, { useEffect, useRef, useState } from 'react';
+import { ExternalLink, Map as MapIcon, Maximize2, Minimize2 } from 'lucide-react';
+import { useApp } from '../context/AppContext';
+import { BrandLoader } from '../components/BrandLoader';
+
+export const IndiaMapPage: React.FC = () => {
+  const { state } = useApp();
+  const containerRef = useRef<HTMLDivElement>(null);
+  const iframeRef = useRef<HTMLIFrameElement>(null);
+  const [iframeLoaded, setIframeLoaded] = useState(false);
+  const [isFullscreen, setIsFullscreen] = useState(false);
+
+  const initialSrcRef = useRef(`/india-map.html?theme=${state.theme}&lang=${state.language}`);
+
+  useEffect(() => {
+    const win = iframeRef.current?.contentWindow;
+    if (!win) return;
+    try {
+      win.postMessage({ type: 'tg-theme', theme: state.theme }, '*');
+    } catch {
+      // Ignore cross-window messaging restrictions
+    }
+  }, [state.theme]);
+
+  useEffect(() => {
+    const win = iframeRef.current?.contentWindow;
+    if (!win) return;
+    try {
+      win.postMessage({ type: 'tg-lang', lang: state.language }, '*');
+    } catch {
+      // Ignore cross-window messaging restrictions
+    }
+  }, [state.language]);
+
+  useEffect(() => {
+    const onFullscreenChange = () => {
+      setIsFullscreen(Boolean(document.fullscreenElement));
+    };
+    document.addEventListener('fullscreenchange', onFullscreenChange);
+    return () => document.removeEventListener('fullscreenchange', onFullscreenChange);
+  }, []);
+
+  const handleToggleFullscreen = async () => {
+    try {
+      if (!document.fullscreenElement && containerRef.current?.requestFullscreen) {
+        await containerRef.current.requestFullscreen();
+      } else if (document.fullscreenElement && document.exitFullscreen) {
+        await document.exitFullscreen();
+      }
+    } catch {
+      // Fullscreen may be blocked by browser/iframe permissions
+    }
+  };
+
+  return (
+    <div className="mx-auto max-w-[1440px] px-2 py-3 sm:px-6 sm:py-5 lg:px-8">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--light-line)] bg-[var(--light-surface)] px-4 py-3 shadow-xs dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)]">
+        <div className="flex min-w-0 items-center gap-3">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--navy)] text-white dark:bg-[var(--yellow)] dark:text-[var(--dark-bg)]">
+            <MapIcon className="h-5 w-5" />
+          </div>
+          <div className="min-w-0">
+            <h1 className="truncate font-editorial text-lg font-bold tracking-tight text-[var(--navy)] sm:text-xl dark:text-white">
+              India Interactive Atlas
+            </h1>
+            <p className="truncate text-xs text-[var(--light-muted)] dark:text-[var(--dark-muted)]">
+              28 States &amp; 8 Union Territories · State GK, Education, Compare &amp; Map Quiz
+            </p>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={handleToggleFullscreen}
+            className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-[var(--light-line)] bg-white px-3 text-xs font-semibold text-[var(--light-text)] transition-colors hover:bg-[var(--light-soft)] dark:border-[var(--dark-line)] dark:bg-[var(--dark-bg)] dark:text-[var(--dark-text)] dark:hover:bg-[var(--dark-soft)]"
+          >
+            {isFullscreen ? (
+              <>
+                <Minimize2 className="h-3.5 w-3.5" />
+                <span>Exit Fullscreen</span>
+              </>
+            ) : (
+              <>
+                <Maximize2 className="h-3.5 w-3.5" />
+                <span>Fullscreen</span>
+              </>
+            )}
+          </button>
+
+          <a
+            href={`/india-map.html?theme=${state.theme}&lang=${state.language}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-[var(--navy)] px-3 text-xs font-semibold text-white transition-opacity hover:opacity-90 dark:bg-[var(--yellow)] dark:text-[var(--dark-bg)]"
+          >
+            <ExternalLink className="h-3.5 w-3.5" />
+            <span className="hidden sm:inline">Full Tab</span>
+          </a>
+        </div>
+      </div>
+
+      <div
+        ref={containerRef}
+        className="relative overflow-hidden rounded-2xl border border-[var(--light-line)] bg-[var(--light-surface)] shadow-sm dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)]"
+      >
+        {!iframeLoaded && (
+          <div className="absolute inset-0 z-10 flex items-center justify-center bg-[var(--light-surface)]/95 dark:bg-[var(--dark-surface)]/95">
+            <BrandLoader
+              size="md"
+              label="Loading India Atlas…"
+              sublabel="28 States & 8 Union Territories"
+              showTrack
+            />
+          </div>
+        )}
+
+        <iframe
+          ref={iframeRef}
+          src={initialSrcRef.current}
+          title="India Interactive Atlas — Learn With TG"
+          onLoad={() => {
+            setIframeLoaded(true);
+            try {
+              const win = iframeRef.current?.contentWindow;
+              win?.postMessage({ type: 'tg-theme', theme: state.theme }, '*');
+              win?.postMessage({ type: 'tg-lang', lang: state.language }, '*');
+            } catch {
+              // Ignore cross-window messaging restrictions
+            }
+          }}
+          className={`w-full border-0 ${
+            isFullscreen ? 'h-screen' : 'h-[calc(100vh-215px)] min-h-[580px] sm:min-h-[680px]'
+          }`}
+          allowFullScreen
+        />
+      </div>
+    </div>
+  );
+};

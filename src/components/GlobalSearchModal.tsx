@@ -9,6 +9,7 @@ import {
   FileText,
   GraduationCap,
   Layers,
+  Map as MapIcon,
   Newspaper,
   Search,
   Sparkles,
@@ -285,6 +286,18 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({ open, onCl
       });
     });
 
+    entries.push({
+      id: 'tool_india_map_atlas',
+      tab: 'studyTools',
+      kindLabel: 'Study Tool',
+      title: 'India Map & Interactive State GK Atlas',
+      subtitle: 'All 28 States & 8 Union Territories · Capitals, Literacy, Rivers, Compare & Quiz',
+      meta: 'Geography & Static GK',
+      to: '/india-map',
+      searchBlob:
+        'india map atlas states union territories capital literacy rivers geography gk static gk compare quiz map quiz',
+    });
+
     return entries;
   }, [state.tests, state.materials, state.videos, state.affairs, state.jobs, state.courses, state.flashcards, examCategories, t.nav]);
 
@@ -422,6 +435,7 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({ open, onCl
     { label: t.nav.exams, to: '/exams', icon: BookOpen },
     { label: 'Flashcards', to: '/flashcards', icon: Layers },
     { label: 'Cheat-Sheets', to: '/cheatsheets', icon: Sparkles },
+    { label: 'India Map', to: '/india-map', icon: MapIcon },
   ];
 
   const getEntryIcon = (tab: Exclude<SearchTabKey, 'all'>) => {

@@ -52,6 +52,9 @@ const CheatSheetsPage = lazyWithRetry(() =>
 const CutoffGuidePage = lazyWithRetry(() =>
   import('./pages/CutoffGuidePage').then((m) => ({ default: m.CutoffGuidePage }))
 );
+const IndiaMapPage = lazyWithRetry(() =>
+  import('./pages/IndiaMapPage').then((m) => ({ default: m.IndiaMapPage }))
+);
 const BattlePage = lazyWithRetry(() =>
   import('./pages/BattlePage').then((m) => ({ default: m.BattlePage }))
 );
@@ -128,6 +131,7 @@ export default function App() {
                 <Route path="/flashcards" element={<FlashcardsPage />} />
                 <Route path="/cheatsheets" element={<CheatSheetsPage />} />
                 <Route path="/cutoffs" element={<CutoffGuidePage />} />
+                <Route path="/india-map" element={<IndiaMapPage />} />
                 <Route path="/typing" element={<TypingPage />} />
                 <Route path="/affairs" element={<CurrentAffairsPage />} />
                 <Route path="/jobs" element={<JobsPage />} />

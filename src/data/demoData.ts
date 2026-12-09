@@ -250,7 +250,7 @@ export { DEFAULT_SITE_THEME, SITE_THEME_PRESETS } from '../utils/themeEngine';
 
 export const DEFAULT_SITE_COMMUNITY: SiteCommunityConfig = {
   id: 'main',
-  youtubeUrl: 'https://www.youtube.com/@learnwithtg',
+  youtubeUrl: 'https://www.youtube.com/@LearnWith-TG',
   telegramUrl: 'https://t.me/learnwithtg',
   instagramUrl: 'https://www.instagram.com/learnwithtg',
   whatsappUrl: 'https://whatsapp.com/channel/learnwithtg',
