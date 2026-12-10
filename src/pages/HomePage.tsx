@@ -520,7 +520,7 @@ export const HomePage: React.FC = () => {
                             <div className="font-mono-num text-xl font-extrabold text-white sm:text-2xl">
                               {totalVisitorCount.toLocaleString()}
                             </div>
-                            <div className={`text-xs ${slide.metricLabelColor}`}>Total Visits</div>
+                            <div className={`text-xs ${slide.metricLabelColor}`}>Total Visitors</div>
                           </div>
                           <div>
                             <div className="font-mono-num text-xl font-extrabold text-[var(--yellow)] sm:text-2xl">

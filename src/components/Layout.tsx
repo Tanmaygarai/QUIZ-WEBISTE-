@@ -576,7 +576,7 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
             <div className="flex flex-wrap items-center gap-3">
               <PWAInstallButton variant="footer" />
               <span className="font-mono-num text-[var(--hero-muted)]">
-                {liveVisitorCount} online · {totalVisitorCount.toLocaleString()} visits
+                {liveVisitorCount} online · {totalVisitorCount.toLocaleString()} visitors
               </span>
             </div>
           </div>

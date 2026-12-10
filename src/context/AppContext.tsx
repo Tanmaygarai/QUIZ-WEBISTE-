@@ -867,27 +867,76 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const leaderboardAutoBackfilledRef = useRef(false);
   const totalVisitIncrementStartedRef = useRef(false);
   const visitorIdRef = useRef<string>('');
+  const tabIdRef = useRef<string>(
+    `tab_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`
+  );
   const visitorPathRef = useRef<string>(
     typeof window !== 'undefined' ? (window.location.pathname || '/').slice(0, 120) : '/'
   );
 
+  const readCookieValue = useCallback((cookieName: string): string => {
+    try {
+      const pairs = document.cookie ? document.cookie.split(';') : [];
+      for (const pair of pairs) {
+        const idx = pair.indexOf('=');
+        if (idx === -1) continue;
+        const k = pair.slice(0, idx).trim();
+        if (k === cookieName) {
+          return decodeURIComponent(pair.slice(idx + 1).trim());
+        }
+      }
+    } catch {
+      // Ignore cookie access errors
+    }
+    return '';
+  }, []);
+
+  const writeLongLivedCookie = useCallback((cookieName: string, value: string) => {
+    try {
+      document.cookie = `${cookieName}=${encodeURIComponent(value)}; max-age=31536000; path=/; SameSite=Lax`;
+    } catch {
+      // Ignore cookie write errors
+    }
+  }, []);
+
   const getVisitorId = useCallback(() => {
     if (visitorIdRef.current) return visitorIdRef.current;
+    const isValidVisitorId = (v: string | null | undefined): v is string =>
+      Boolean(v && /^vis_[a-zA-Z0-9_-]{6,60}$/.test(v));
+
     let id = '';
     try {
-      const existing = sessionStorage.getItem('tg_live_visitor_id');
-      if (existing && /^[a-zA-Z0-9_-]{8,64}$/.test(existing)) {
-        id = existing;
+      const fromLocal = localStorage.getItem('tg_unique_visitor_id_v1');
+      const fromCookie = readCookieValue('tg_vis_id');
+      const fromSession = sessionStorage.getItem('tg_live_visitor_id');
+
+      if (isValidVisitorId(fromLocal)) {
+        id = fromLocal;
+      } else if (isValidVisitorId(fromCookie)) {
+        id = fromCookie;
+      } else if (isValidVisitorId(fromSession)) {
+        id = fromSession;
       } else {
         id = `vis_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 10)}`;
-        sessionStorage.setItem('tg_live_visitor_id', id);
       }
+
+      try {
+        localStorage.setItem('tg_unique_visitor_id_v1', id);
+      } catch {
+        // Ignore localStorage quota/privacy errors
+      }
+      try {
+        sessionStorage.setItem('tg_live_visitor_id', id);
+      } catch {
+        // Ignore sessionStorage errors
+      }
+      writeLongLivedCookie('tg_vis_id', id);
     } catch {
       id = `vis_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 10)}`;
     }
     visitorIdRef.current = id;
     return id;
-  }, []);
+  }, [readCookieValue, writeLongLivedCookie]);
 
   useEffect(() => {
     const root = document.documentElement;
@@ -2266,10 +2315,40 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     };
   }, [authReady, isAdmin, state.materials]);
 
+  // Multi-tab registry so closing one tab does not mark other open tabs offline
+  const updateOpenTabRegistry = useCallback((isClosing: boolean): number => {
+    const TAB_KEY = 'tg_vis_open_tabs_v1';
+    const now = Date.now();
+    try {
+      const raw = localStorage.getItem(TAB_KEY);
+      const parsed = raw ? (JSON.parse(raw) as Record<string, number>) : {};
+      const next: Record<string, number> = {};
+      if (parsed && typeof parsed === 'object') {
+        for (const [k, ts] of Object.entries(parsed)) {
+          if (typeof ts === 'number' && now - ts < 95_000) {
+            next[k] = ts;
+          }
+        }
+      }
+      if (isClosing) {
+        delete next[tabIdRef.current];
+      } else {
+        next[tabIdRef.current] = now;
+      }
+      localStorage.setItem(TAB_KEY, JSON.stringify(next));
+      return Object.keys(next).length;
+    } catch {
+      return isClosing ? 0 : 1;
+    }
+  }, []);
+
   // Live Visitor Heartbeat + Real-time Online Count Subscription
   const sendVisitorHeartbeat = useCallback(
     async (active = true) => {
       if (!authReady || !isFirebaseConfigured || !db) return;
+      if (active) {
+        updateOpenTabRegistry(false);
+      }
       const visitorId = getVisitorId();
       const safePath = (visitorPathRef.current || '/').slice(0, 120) || '/';
       try {
@@ -2288,7 +2367,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         }
       }
     },
-    [authReady, firebaseUser, getVisitorId]
+    [authReady, firebaseUser, getVisitorId, updateOpenTabRegistry]
   );
 
   const reportVisitorPath = useCallback(
@@ -2318,7 +2397,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     };
 
     const handlePageHide = () => {
-      void sendVisitorHeartbeat(false);
+      const remainingTabs = updateOpenTabRegistry(true);
+      if (remainingTabs === 0) {
+        void sendVisitorHeartbeat(false);
+      }
     };
 
     document.addEventListener('visibilitychange', handleVisibility);
@@ -2328,7 +2410,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       document.removeEventListener('visibilitychange', handleVisibility);
       window.removeEventListener('pagehide', handlePageHide);
     };
-  }, [authReady, sendVisitorHeartbeat]);
+  }, [authReady, sendVisitorHeartbeat, updateOpenTabRegistry]);
 
   useEffect(() => {
     if (!authReady || !isFirebaseConfigured || !db) return;
@@ -2386,7 +2468,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     };
   }, [authReady, isAdmin]);
 
-  // Total Site Visitors (real-time read + atomic +1 increment once per session)
+  // Total Unique Site Visitors (real-time read + deduplicated atomic +1 once per unique browser/user)
   useEffect(() => {
     if (!authReady || !isFirebaseConfigured || !db) return;
     const statRef = doc(db, 'siteStats', 'visitors');
@@ -2410,52 +2492,95 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       }
     );
 
-    if (!totalVisitIncrementStartedRef.current) {
-      let alreadyCounted = false;
+    const hasAlreadyCountedVisit = (): boolean => {
       try {
-        alreadyCounted = sessionStorage.getItem('tg_total_visit_counted') === '1';
+        if (localStorage.getItem('tg_unique_visit_counted_v1') === '1') return true;
       } catch {
-        alreadyCounted = false;
+        // Ignore localStorage access errors
       }
+      if (readCookieValue('tg_vis_counted') === '1') return true;
+      try {
+        if (sessionStorage.getItem('tg_total_visit_counted') === '1') return true;
+      } catch {
+        // Ignore sessionStorage access errors
+      }
+      return false;
+    };
 
-      if (!alreadyCounted) {
-        totalVisitIncrementStartedRef.current = true;
-        void runTransaction(db, async (tx) => {
-          const snap = await tx.get(statRef);
-          if (!snap.exists()) {
-            tx.set(statRef, {
-              id: 'visitors',
-              totalVisits: 1,
-              updatedAt: serverTimestamp(),
-            });
+    const markVisitCounted = () => {
+      try {
+        localStorage.setItem('tg_unique_visit_counted_v1', '1');
+        localStorage.removeItem('tg_unique_visit_lock_v1');
+      } catch {
+        // Ignore localStorage errors
+      }
+      writeLongLivedCookie('tg_vis_counted', '1');
+      try {
+        sessionStorage.setItem('tg_total_visit_counted', '1');
+      } catch {
+        // Ignore sessionStorage errors
+      }
+    };
+
+    // Never inflate the public visitor count when an Admin visits their own site
+    if (!isAdmin && !totalVisitIncrementStartedRef.current) {
+      if (hasAlreadyCountedVisit()) {
+        // Sync all storage layers so future visits remain deduplicated
+        markVisitCounted();
+      } else {
+        let lockedBySiblingTab = false;
+        try {
+          const lockRaw = Number(localStorage.getItem('tg_unique_visit_lock_v1') || '0');
+          if (Number.isFinite(lockRaw) && Date.now() - lockRaw < 15_000) {
+            lockedBySiblingTab = true;
           } else {
-            const current = Number(snap.data().totalVisits || 0);
-            const nextCount = Number.isFinite(current) && current >= 1 ? current + 1 : 1;
-            tx.update(statRef, {
-              totalVisits: nextCount,
-              updatedAt: serverTimestamp(),
-            });
+            localStorage.setItem('tg_unique_visit_lock_v1', String(Date.now()));
           }
-        })
-          .then(() => {
-            setTotalVisitsRulePending(false);
-            try {
-              sessionStorage.setItem('tg_total_visit_counted', '1');
-            } catch {
-              // Ignore storage access errors
+        } catch {
+          lockedBySiblingTab = false;
+        }
+
+        if (!lockedBySiblingTab) {
+          totalVisitIncrementStartedRef.current = true;
+          void runTransaction(db, async (tx) => {
+            const snap = await tx.get(statRef);
+            if (!snap.exists()) {
+              tx.set(statRef, {
+                id: 'visitors',
+                totalVisits: 1,
+                updatedAt: serverTimestamp(),
+              });
+            } else {
+              const current = Number(snap.data().totalVisits || 0);
+              const nextCount = Number.isFinite(current) && current >= 1 ? current + 1 : 1;
+              tx.update(statRef, {
+                totalVisits: nextCount,
+                updatedAt: serverTimestamp(),
+              });
             }
           })
-          .catch((err) => {
-            const msg = err instanceof Error ? err.message : String(err);
-            if (msg.includes('Missing or insufficient permissions') || msg.includes('permission-denied')) {
-              setTotalVisitsRulePending(true);
-            }
-          });
+            .then(() => {
+              setTotalVisitsRulePending(false);
+              markVisitCounted();
+            })
+            .catch((err) => {
+              totalVisitIncrementStartedRef.current = false;
+              try {
+                localStorage.removeItem('tg_unique_visit_lock_v1');
+              } catch {
+                // Ignore
+              }
+              const msg = err instanceof Error ? err.message : String(err);
+              if (msg.includes('Missing or insufficient permissions') || msg.includes('permission-denied')) {
+                setTotalVisitsRulePending(true);
+              }
+            });
+        }
       }
     }
 
     return () => unsub();
-  }, [authReady]);
+  }, [authReady, isAdmin, readCookieValue, writeLongLivedCookie]);
 
   const liveVisitors = useMemo(() => {
     const cutoff = liveVisitorTick - 120_000;
