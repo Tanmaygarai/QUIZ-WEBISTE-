@@ -580,6 +580,8 @@
 
     .ut-marker:hover { r: 7; }
     .ut-marker.selected { fill: var(--accent) !important; }
+    .ut-marker.hidden-for-focus { opacity: 0; pointer-events: none; }
+    .ut-marker.focused-dim { opacity: 0.35; }
 
     .state-label {
       font-family: 'Inter', 'Noto Sans Bengali', 'Noto Sans Devanagari', sans-serif;
@@ -598,6 +600,301 @@
     [data-theme="dark"] .state-label {
       fill: #f8fafc;
       stroke: rgba(11, 20, 22, 0.88);
+    }
+
+    .state-label.hidden-for-focus {
+      opacity: 0;
+    }
+
+    .state-path.focused-dim {
+      opacity: 0.44;
+    }
+
+    .state-path.focused-active {
+      opacity: 1;
+      stroke: var(--accent);
+      stroke-width: 2.2;
+    }
+
+    /* Interactive State Pin & River Layers */
+    .river-halo {
+      fill: none;
+      stroke: rgba(255, 255, 255, 0.88);
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      pointer-events: none;
+    }
+
+    [data-theme="dark"] .river-halo {
+      stroke: rgba(11, 20, 22, 0.85);
+    }
+
+    .river-course {
+      fill: none;
+      stroke: #0284c7;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      cursor: pointer;
+      stroke-dasharray: 7 4;
+      animation: riverFlow 2.6s linear infinite;
+      transition: stroke 160ms ease;
+    }
+
+    [data-theme="dark"] .river-course {
+      stroke: #38bdf8;
+    }
+
+    [data-theme="dark"] #riverArrow path {
+      fill: #38bdf8;
+    }
+
+    .river-group:hover .river-course,
+    .river-group.active .river-course {
+      stroke: #0369a1;
+      stroke-dasharray: none;
+      animation: none;
+    }
+
+    [data-theme="dark"] .river-group:hover .river-course,
+    [data-theme="dark"] .river-group.active .river-course {
+      stroke: #7dd3fc;
+    }
+
+    .river-hit {
+      fill: none;
+      stroke: transparent;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      cursor: pointer;
+    }
+
+    .river-label {
+      font-family: 'Inter', 'Noto Sans Bengali', 'Noto Sans Devanagari', sans-serif;
+      font-weight: 700;
+      font-style: italic;
+      fill: #0369a1;
+      text-anchor: middle;
+      pointer-events: none;
+      paint-order: stroke;
+      stroke: rgba(255, 255, 255, 0.94);
+      stroke-width: 2.6px;
+      stroke-linejoin: round;
+    }
+
+    [data-theme="dark"] .river-label {
+      fill: #7dd3fc;
+      stroke: rgba(11, 20, 22, 0.92);
+    }
+
+    @keyframes riverFlow {
+      to { stroke-dashoffset: -22; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .river-course { animation: none; stroke-dasharray: none; }
+    }
+
+    .geo-pin-group {
+      cursor: pointer;
+    }
+
+    .geo-pin-hit {
+      fill: transparent;
+    }
+
+    .geo-pin-marker {
+      stroke: #ffffff;
+      transition: transform 150ms cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .geo-pin-group.district .geo-pin-marker {
+      fill: #dc2626;
+    }
+
+    .geo-pin-group.district.is-capital .geo-pin-marker {
+      fill: #b45309;
+      stroke: #fef08a;
+    }
+
+    .geo-pin-group.park .geo-pin-marker {
+      fill: #15803d;
+    }
+
+    .geo-pin-group.active .geo-pin-ring {
+      opacity: 1;
+    }
+
+    .geo-pin-ring {
+      fill: none;
+      stroke: var(--accent);
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .geo-pin-label {
+      font-family: 'Inter', 'Noto Sans Bengali', 'Noto Sans Devanagari', sans-serif;
+      font-weight: 700;
+      fill: #0f172a;
+      pointer-events: none;
+      paint-order: stroke;
+      stroke: rgba(255, 255, 255, 0.94);
+      stroke-linejoin: round;
+    }
+
+    [data-theme="dark"] .geo-pin-label {
+      fill: #f8fafc;
+      stroke: rgba(11, 20, 22, 0.92);
+    }
+
+    /* Floating State Pin Explorer Toolbar */
+    .pin-explorer-bar {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      z-index: 18;
+      max-width: calc(100% - 64px);
+      background: rgba(255, 255, 255, 0.95);
+      backdrop-filter: blur(8px);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 8px 10px;
+      box-shadow: var(--shadow-sm);
+      display: none;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    [data-theme="dark"] .pin-explorer-bar {
+      background: rgba(17, 30, 33, 0.94);
+    }
+
+    .pin-explorer-bar.open {
+      display: flex;
+    }
+
+    .pin-explorer-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .pin-explorer-title {
+      font-size: 12.5px;
+      font-weight: 800;
+      color: var(--primary);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .pin-explorer-actions {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .pin-filter-row {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex-wrap: wrap;
+    }
+
+    .pin-filter-btn {
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text-muted);
+      border-radius: 7px;
+      padding: 4px 8px;
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      white-space: nowrap;
+      transition: background 150ms ease, color 150ms ease, border-color 150ms ease;
+    }
+
+    .pin-filter-btn:hover {
+      border-color: var(--primary);
+      color: var(--text);
+    }
+
+    .pin-filter-btn.active {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #ffffff;
+    }
+
+    .pin-dot-sm {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      display: inline-block;
+      flex-shrink: 0;
+    }
+
+    /* Floating Pin Info Card */
+    .pin-info-card {
+      position: absolute;
+      right: 12px;
+      bottom: 12px;
+      z-index: 19;
+      width: min(330px, calc(100% - 24px));
+      background: var(--surface);
+      border: 1px solid var(--primary);
+      border-radius: 12px;
+      padding: 12px 14px;
+      box-shadow: var(--shadow-lg);
+      display: none;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .pin-info-card.open {
+      display: flex;
+    }
+
+    .pin-info-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .pin-info-kicker {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--primary);
+    }
+
+    .pin-info-title {
+      font-size: 14.5px;
+      font-weight: 800;
+      line-height: 1.25;
+      margin-top: 1px;
+    }
+
+    .pin-info-body {
+      font-size: 12.5px;
+      line-height: 1.48;
+      color: var(--text);
+    }
+
+    .pin-info-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-top: 6px;
+      border-top: 1px solid var(--border);
+      font-size: 11px;
+      color: var(--text-muted);
+      font-variant-numeric: tabular-nums;
+      flex-wrap: wrap;
     }
 
     .zoom-controls {
@@ -1407,6 +1704,31 @@
         min-width: 155px;
       }
 
+      .pin-explorer-bar {
+        top: 8px;
+        left: 8px;
+        max-width: calc(100% - 56px);
+        padding: 7px 9px;
+      }
+
+      .pin-filter-row {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        max-width: 100%;
+        padding-bottom: 1px;
+      }
+
+      .pin-info-card {
+        left: 8px;
+        right: 8px;
+        bottom: 8px;
+        width: auto;
+      }
+
+      .map-stage.has-pin-card .legend-card {
+        display: none;
+      }
+
       .detail-drawer, .detail-drawer.wide {
         top: 6px;
         left: 0;
@@ -1590,6 +1912,39 @@
 
           <svg id="india-map" role="img" aria-label="Map of India with 28 states and 8 union territories"></svg>
 
+          <!-- Interactive State Pin & River Layer Explorer Bar -->
+          <div id="pinExplorerBar" class="pin-explorer-bar" role="region" aria-label="State map layers">
+            <div class="pin-explorer-head">
+              <div id="pinExplorerTitle" class="pin-explorer-title">Exploring State</div>
+              <div class="pin-explorer-actions">
+                <button type="button" id="pinOpenDrawerBtn" class="btn btn-sm active" style="display:none;">State Details</button>
+                <button type="button" id="pinExitFocusBtn" class="btn btn-sm">← All India</button>
+              </div>
+            </div>
+            <div id="pinFilterRow" class="pin-filter-row" role="group" aria-label="Filter map pins">
+              <button type="button" class="pin-filter-btn active" data-pin-filter="all">All</button>
+              <button type="button" class="pin-filter-btn" data-pin-filter="districts"><span class="pin-dot-sm" style="background:#dc2626;"></span><span>Districts</span></button>
+              <button type="button" class="pin-filter-btn" data-pin-filter="rivers"><span class="pin-dot-sm" style="background:#0284c7;"></span><span>Rivers</span></button>
+              <button type="button" class="pin-filter-btn" data-pin-filter="parks"><span class="pin-dot-sm" style="background:#15803d;"></span><span>National Parks</span></button>
+            </div>
+          </div>
+
+          <!-- Selected Pin / River Details Card -->
+          <div id="pinInfoCard" class="pin-info-card" role="dialog" aria-modal="false" aria-labelledby="pinInfoTitle" aria-hidden="true">
+            <div class="pin-info-head">
+              <div>
+                <div id="pinInfoKicker" class="pin-info-kicker">District</div>
+                <h3 id="pinInfoTitle" class="pin-info-title">—</h3>
+              </div>
+              <button type="button" id="pinInfoCloseBtn" class="drawer-close" style="width:28px;height:28px;font-size:15px;" aria-label="Close pin details">×</button>
+            </div>
+            <div id="pinInfoBody" class="pin-info-body"></div>
+            <div class="pin-info-foot">
+              <span id="pinInfoCoords"></span>
+              <button type="button" id="pinInfoAskAiBtn" class="btn btn-sm btn-ai" style="height:26px;font-size:11px;">🤖 AI Tutor</button>
+            </div>
+          </div>
+
           <!-- Zoom & Reset Controls -->
           <div class="zoom-controls" aria-label="Map zoom controls">
             <button type="button" id="zoomInBtn" class="zoom-btn" aria-label="Zoom in" title="Zoom in">+</button>
@@ -1696,6 +2051,7 @@
   <script src="/atlas/jspdf.umd.min.js"></script>
   <script src="/atlas/jspdf.plugin.autotable.min.js"></script>
   <script src="/atlas/html2canvas.min.js"></script>
+  <script src="/atlas/state-geo-pins.js"></script>
 
   <script>
     /* =========================================================================
@@ -1859,7 +2215,20 @@
         sourcesHeading: "Sources",
         pageWord: "Page",
         ofWord: "of",
-        downloadedWord: "Downloaded"
+        downloadedWord: "Downloaded",
+        explorePinsBtn: "📍 Map Pins",
+        viewDetailsBtn: "State Details",
+        allIndiaBtn: "← All India",
+        layerAll: "All",
+        layerDistricts: "Districts",
+        layerRivers: "Rivers",
+        layerParks: "National Parks",
+        pinCatDistrict: "Important District",
+        pinCatCapital: "State / UT Capital",
+        pinCatRiver: "River Course",
+        pinCatPark: "National Park / Sanctuary",
+        tapPinHint: "Zoomed to state · Tap any District, River, or National Park pin to inspect",
+        askAiAboutPin: "Ask AI about this"
       },
       bn: {
         appTitle: "Learn with TG - ভারত অ্যাটলাস",
@@ -2008,7 +2377,20 @@
         sourcesHeading: "তথ্যসূত্র",
         pageWord: "পৃষ্ঠা",
         ofWord: "/",
-        downloadedWord: "ডাউনলোড"
+        downloadedWord: "ডাউনলোড",
+        explorePinsBtn: "📍 ম্যাপ পিন দেখুন",
+        viewDetailsBtn: "বিস্তারিত তথ্য",
+        allIndiaBtn: "← সমগ্র ভারত",
+        layerAll: "সব",
+        layerDistricts: "জেলা",
+        layerRivers: "নদী",
+        layerParks: "জাতীয় উদ্যান",
+        pinCatDistrict: "গুরুত্বপূর্ণ জেলা",
+        pinCatCapital: "রাজধানী শহর",
+        pinCatRiver: "নদীর গতিপথ",
+        pinCatPark: "জাতীয় উদ্যান ও অভয়ারণ্য",
+        tapPinHint: "রাজ্যের ম্যাপ জুম হয়েছে · যেকোনো জেলা, নদী বা উদ্যানের পিনে ক্লিক করুন",
+        askAiAboutPin: "এআই-কে জিজ্ঞাসা করুন"
       },
       hi: {
         appTitle: "Learn with TG - भारत एटलस",
@@ -2157,7 +2539,20 @@
         sourcesHeading: "स्रोत",
         pageWord: "पृष्ठ",
         ofWord: "/",
-        downloadedWord: "डाउनलोड"
+        downloadedWord: "डाउनलोड",
+        explorePinsBtn: "📍 मैप पिन देखें",
+        viewDetailsBtn: "राज्य विवरण",
+        allIndiaBtn: "← पूरा भारत",
+        layerAll: "सभी",
+        layerDistricts: "ज़िले",
+        layerRivers: "नदियाँ",
+        layerParks: "राष्ट्रीय उद्यान",
+        pinCatDistrict: "प्रमुख ज़िला",
+        pinCatCapital: "राजधानी शहर",
+        pinCatRiver: "नदी मार्ग",
+        pinCatPark: "राष्ट्रीय उद्यान / अभयारण्य",
+        tapPinHint: "राज्य ज़ूम हो गया है · किसी भी ज़िले, नदी या उद्यान पिन पर टैप करें",
+        askAiAboutPin: "AI से पूछें"
       }
     };
 
@@ -74962,9 +75357,16 @@
       quizStreak: 0,
       quizLocked: false,
       features: [],
+      projection: null,
+      pathGen: null,
       zoomBehavior: null,
       svgSel: null,
       gSel: null,
+      pinLayerG: null,
+      focusedState: null,
+      pinFilter: "all", // 'all' | 'districts' | 'rivers' | 'parks'
+      activePin: null,  // { stateName, category, item }
+      currentZoomK: 1,
       aiSummaryCache: {},
       aiNotes: {},
       chatHistory: [],
@@ -75133,7 +75535,20 @@
       aiChatLog: document.getElementById("aiChatLog"),
       aiChatForm: document.getElementById("aiChatForm"),
       aiChatInput: document.getElementById("aiChatInput"),
-      aiChatSendBtn: document.getElementById("aiChatSendBtn")
+      aiChatSendBtn: document.getElementById("aiChatSendBtn"),
+      mapStage: document.querySelector(".map-stage"),
+      pinExplorerBar: document.getElementById("pinExplorerBar"),
+      pinExplorerTitle: document.getElementById("pinExplorerTitle"),
+      pinOpenDrawerBtn: document.getElementById("pinOpenDrawerBtn"),
+      pinExitFocusBtn: document.getElementById("pinExitFocusBtn"),
+      pinFilterRow: document.getElementById("pinFilterRow"),
+      pinInfoCard: document.getElementById("pinInfoCard"),
+      pinInfoKicker: document.getElementById("pinInfoKicker"),
+      pinInfoTitle: document.getElementById("pinInfoTitle"),
+      pinInfoBody: document.getElementById("pinInfoBody"),
+      pinInfoCoords: document.getElementById("pinInfoCoords"),
+      pinInfoCloseBtn: document.getElementById("pinInfoCloseBtn"),
+      pinInfoAskAiBtn: document.getElementById("pinInfoAskAiBtn")
     };
 
     /* =========================================================================
@@ -75231,12 +75646,34 @@
 
       svg.selectAll("*").remove();
 
+      const defs = svg.append("defs");
+      defs.append("marker")
+        .attr("id", "riverArrow")
+        .attr("viewBox", "0 0 10 10")
+        .attr("refX", 7.5)
+        .attr("refY", 5)
+        .attr("markerUnits", "strokeWidth")
+        .attr("markerWidth", 3.4)
+        .attr("markerHeight", 3.4)
+        .attr("orient", "auto")
+        .append("path")
+        .attr("d", "M 1 1.5 L 8.5 5 L 1 8.5 z")
+        .attr("fill", "#0284c7");
+
       const g = svg.append("g").attr("class", "map-layer");
       state.svgSel = svg;
       state.gSel = g;
 
       const projection = d3.geoMercator().fitExtent([[26, 20], [width - 26, height - 26]], geo);
       const pathGen = d3.geoPath().projection(projection);
+      state.projection = projection;
+      state.pathGen = pathGen;
+
+      svg.on("click", () => {
+        if (dom.pinInfoCard?.classList.contains("open")) {
+          closePinInfoCard();
+        }
+      });
 
       g.selectAll("path.state-path")
         .data(geo.features)
@@ -75298,14 +75735,18 @@
           handleStateInteraction(d.properties.st_nm);
         });
 
+      state.pinLayerG = g.append("g").attr("class", "pins-layer");
+
       const zoom = d3.zoom()
-        .scaleExtent([1, 7])
-        .translateExtent([[-120, -100], [width + 120, height + 100]])
+        .scaleExtent([1, 14])
+        .translateExtent([[-160, -140], [width + 160, height + 140]])
         .on("zoom", (event) => {
           g.attr("transform", event.transform);
           const k = event.transform.k;
+          state.currentZoomK = k;
           g.selectAll("text.state-label").style("font-size", `${Math.max(4.5, 7.5 / Math.sqrt(k))}px`);
-          g.selectAll("circle.ut-marker").attr("r", Math.max(2.2, 5 / Math.sqrt(k)));
+          g.selectAll("circle.ut-marker").attr("r", Math.max(1.8, 5 / Math.sqrt(k)));
+          applyPinZoomScale(k);
         });
 
       svg.call(zoom);
@@ -75313,6 +75754,334 @@
 
       updateMapLabelsLanguage();
       updateChoropleth();
+    }
+
+    function applyPinZoomScale(k = 1) {
+      if (!state.pinLayerG) return;
+      const inv = 1 / Math.pow(Math.max(1, k), 0.8);
+      state.pinLayerG.selectAll(".geo-pin-marker")
+        .attr("r", (d) => (d?.isCapital ? 5.8 : 4.7) * inv)
+        .attr("stroke-width", 1.45 * inv);
+      state.pinLayerG.selectAll(".geo-pin-ring")
+        .attr("r", 9.2 * inv)
+        .attr("stroke-width", 1.8 * inv);
+      state.pinLayerG.selectAll(".geo-pin-hit")
+        .attr("r", 14 * inv);
+      state.pinLayerG.selectAll(".geo-pin-label")
+        .attr("dx", 7.8 * inv)
+        .attr("dy", 3.1 * inv)
+        .style("font-size", `${(10.5 * inv).toFixed(2)}px`)
+        .style("stroke-width", `${(2.8 * inv).toFixed(2)}px`);
+
+      state.pinLayerG.selectAll(".river-halo")
+        .attr("stroke-width", 5.2 * inv);
+      state.pinLayerG.selectAll(".river-course")
+        .attr("stroke-width", 2.7 * inv)
+        .style("stroke-dasharray", `${(6.5 * inv).toFixed(2)} ${(4 * inv).toFixed(2)}`);
+      state.pinLayerG.selectAll(".river-hit")
+        .attr("stroke-width", 15 * inv);
+      state.pinLayerG.selectAll(".river-label")
+        .attr("dy", -5.5 * inv)
+        .style("font-size", `${(9.6 * inv).toFixed(2)}px`)
+        .style("stroke-width", `${(2.6 * inv).toFixed(2)}px`);
+    }
+
+    function getStateGeoPins(stateName) {
+      const ds = (typeof window.STATE_GEO_PINS === "object" && window.STATE_GEO_PINS) ? window.STATE_GEO_PINS : {};
+      return ds[stateName] || { districts: [], rivers: [], parks: [] };
+    }
+
+    function zoomToState(stateName, withDrawerOpen = false) {
+      if (!state.svgSel || !state.zoomBehavior || !state.pathGen || !state.features?.length) return;
+      const feature = state.features.find((f) => f.properties.st_nm === stateName);
+      if (!feature) return;
+
+      const width = 900;
+      const height = 760;
+      const [[x0, y0], [x1, y1]] = state.pathGen.bounds(feature);
+      const dx = Math.max(24, x1 - x0);
+      const dy = Math.max(24, y1 - y0);
+      const cx = (x0 + x1) / 2;
+      const cy = (y0 + y1) / 2;
+
+      const isDesktop = window.innerWidth > 860;
+      const shiftLeft = isDesktop && withDrawerOpen;
+      const availW = shiftLeft ? width * 0.50 : width * 0.84;
+      const availH = height * 0.78;
+      const maxScale = dx < 32 && dy < 32 ? 11 : 7.2;
+      const scale = Math.max(1.5, Math.min(maxScale, Math.min(availW / dx, availH / dy)));
+      const targetX = shiftLeft ? width * 0.28 : width * 0.50;
+      const targetY = height * 0.52;
+      const tx = targetX - scale * cx;
+      const ty = targetY - scale * cy;
+
+      state.svgSel
+        .transition()
+        .duration(420)
+        .call(state.zoomBehavior.transform, d3.zoomIdentity.translate(tx, ty).scale(scale));
+    }
+
+    function updatePinExplorerBarUi() {
+      if (!dom.pinExplorerBar) return;
+      if (!state.focusedState || state.quizMode || state.compareMode) {
+        dom.pinExplorerBar.classList.remove("open");
+        return;
+      }
+      dom.pinExplorerBar.classList.add("open");
+      const pins = getStateGeoPins(state.focusedState);
+      const dCnt = pins.districts?.length || 0;
+      const rCnt = pins.rivers?.length || 0;
+      const pCnt = pins.parks?.length || 0;
+
+      if (dom.pinExplorerTitle) {
+        dom.pinExplorerTitle.textContent = getStateName(state.focusedState);
+      }
+      if (dom.pinOpenDrawerBtn) {
+        dom.pinOpenDrawerBtn.textContent = t("viewDetailsBtn");
+        const drawerClosed = !dom.drawer.classList.contains("open");
+        dom.pinOpenDrawerBtn.style.display = drawerClosed ? "inline-flex" : "none";
+      }
+      if (dom.pinExitFocusBtn) {
+        dom.pinExitFocusBtn.textContent = t("allIndiaBtn");
+      }
+
+      const mapBtns = {
+        all: `${t("layerAll")}`,
+        districts: `${t("layerDistricts")} (${formatIndianLocaleNumber(dCnt)})`,
+        rivers: `${t("layerRivers")} (${formatIndianLocaleNumber(rCnt)})`,
+        parks: `${t("layerParks")} (${formatIndianLocaleNumber(pCnt)})`
+      };
+      dom.pinFilterRow?.querySelectorAll(".pin-filter-btn").forEach((btn) => {
+        const key = btn.getAttribute("data-pin-filter");
+        btn.classList.toggle("active", key === state.pinFilter);
+        btn.setAttribute("aria-pressed", String(key === state.pinFilter));
+        const spans = btn.querySelectorAll("span");
+        if (key === "all") {
+          btn.textContent = mapBtns.all;
+        } else if (spans.length >= 2 && mapBtns[key]) {
+          spans[1].textContent = mapBtns[key];
+        }
+      });
+    }
+
+    function closePinInfoCard() {
+      state.activePin = null;
+      if (dom.pinInfoCard) {
+        dom.pinInfoCard.classList.remove("open");
+        dom.pinInfoCard.setAttribute("aria-hidden", "true");
+      }
+      dom.mapStage?.classList.remove("has-pin-card");
+      state.pinLayerG?.selectAll(".geo-pin-group").classed("active", false);
+      state.pinLayerG?.selectAll(".river-group").classed("active", false);
+    }
+
+    function showPinInfoCard(stateName, category, item) {
+      state.activePin = { stateName, category, item };
+      if (!dom.pinInfoCard) return;
+
+      const catLabel =
+        category === "river"
+          ? t("pinCatRiver")
+          : category === "park"
+            ? t("pinCatPark")
+            : item.isCapital
+              ? t("pinCatCapital")
+              : t("pinCatDistrict");
+
+      dom.pinInfoKicker.textContent = `${catLabel} · ${getStateName(stateName)}`;
+      dom.pinInfoTitle.textContent = loc(item.name);
+      dom.pinInfoBody.textContent = toNativeDigits(loc(item.info));
+
+      const coordPoint = Array.isArray(item.coords)
+        ? item.coords
+        : Array.isArray(item.path) && item.path.length
+          ? item.path[Math.floor(item.path.length / 2)]
+          : null;
+      if (dom.pinInfoCoords) {
+        dom.pinInfoCoords.textContent = coordPoint
+          ? toNativeDigits(`${coordPoint[1].toFixed(2)}°N, ${coordPoint[0].toFixed(2)}°E`)
+          : "";
+      }
+      if (dom.pinInfoAskAiBtn) {
+        dom.pinInfoAskAiBtn.textContent = `🤖 ${t("askAiAboutPin")}`;
+      }
+
+      dom.pinInfoCard.classList.add("open");
+      dom.pinInfoCard.setAttribute("aria-hidden", "false");
+      dom.mapStage?.classList.add("has-pin-card");
+
+      state.pinLayerG?.selectAll(".geo-pin-group").classed("active", (d) => d?.id === item.id);
+      state.pinLayerG?.selectAll(".river-group").classed("active", (d) => d?.id === item.id);
+    }
+
+    function showPinTooltip(event, stateName, category, item) {
+      if (!dom.tooltip) return;
+      const catLabel =
+        category === "river"
+          ? t("pinCatRiver")
+          : category === "park"
+            ? t("pinCatPark")
+            : item.isCapital
+              ? t("pinCatCapital")
+              : t("pinCatDistrict");
+
+      dom.tooltip.innerHTML = `
+        <div class="tooltip-title">${escapeHtml(loc(item.name))}</div>
+        <div style="font-size:11px;font-weight:700;color:var(--text-muted);margin-bottom:4px;">${escapeHtml(catLabel)} · ${escapeHtml(getStateName(stateName))}</div>
+        <div style="font-size:11.5px;line-height:1.4;color:var(--text);">${escapeHtml(toNativeDigits(loc(item.info)))}</div>
+      `;
+      dom.tooltip.classList.add("visible");
+      dom.tooltip.setAttribute("aria-hidden", "false");
+      positionTooltip(event);
+    }
+
+    function renderStatePins(stateName) {
+      if (!state.pinLayerG || !state.projection) return;
+      state.pinLayerG.selectAll("*").remove();
+
+      state.gSel?.selectAll("text.state-label")
+        .classed("hidden-for-focus", (d) => d.properties.st_nm === stateName);
+
+      if (!stateName || state.quizMode || state.compareMode) {
+        updatePinExplorerBarUi();
+        return;
+      }
+
+      const data = getStateGeoPins(stateName);
+      const showRiv = state.pinFilter === "all" || state.pinFilter === "rivers";
+      const showDist = state.pinFilter === "all" || state.pinFilter === "districts";
+      const showPark = state.pinFilter === "all" || state.pinFilter === "parks";
+
+      // 1. River Courses (polylines with smooth curves + flow arrowhead + mid labels)
+      if (showRiv && Array.isArray(data.rivers) && data.rivers.length) {
+        const lineGen = d3.line()
+          .x((pt) => state.projection(pt)[0])
+          .y((pt) => state.projection(pt)[1])
+          .curve(d3.curveCatmullRom.alpha(0.5));
+
+        const rivGroups = state.pinLayerG.selectAll("g.river-group")
+          .data(data.rivers, (d) => d.id)
+          .join("g")
+          .attr("class", (d) => `river-group${state.activePin?.item?.id === d.id ? " active" : ""}`)
+          .attr("tabindex", 0)
+          .attr("role", "button")
+          .attr("aria-label", (d) => `${t("pinCatRiver")}: ${loc(d.name)}`)
+          .on("mouseenter", (event, d) => {
+            if (state.isTouch) return;
+            showPinTooltip(event, stateName, "river", d);
+          })
+          .on("mousemove", (event) => {
+            if (!state.isTouch) positionTooltip(event);
+          })
+          .on("mouseleave", hideTooltip)
+          .on("click", (event, d) => {
+            event.stopPropagation();
+            hideTooltip();
+            showPinInfoCard(stateName, "river", d);
+          })
+          .on("keydown", (event, d) => {
+            if (event.key === "Enter" || event.key === " ") {
+              event.preventDefault();
+              showPinInfoCard(stateName, "river", d);
+            }
+          });
+
+        rivGroups.append("path")
+          .attr("class", "river-halo")
+          .attr("d", (d) => lineGen(d.path));
+
+        rivGroups.append("path")
+          .attr("class", "river-course")
+          .attr("d", (d) => lineGen(d.path))
+          .attr("marker-end", "url(#riverArrow)");
+
+        rivGroups.append("path")
+          .attr("class", "river-hit")
+          .attr("d", (d) => lineGen(d.path));
+
+        rivGroups.append("text")
+          .attr("class", "river-label")
+          .attr("transform", (d) => {
+            const midPt = d.path[Math.floor(d.path.length / 2)] || d.path[0];
+            const [x, y] = state.projection(midPt);
+            return `translate(${x}, ${y})`;
+          })
+          .text((d) => loc(d.name));
+      }
+
+      // 2. Point Pins (Districts + National Parks)
+      const pointItems = [];
+      if (showDist && Array.isArray(data.districts)) {
+        data.districts.forEach((d) => pointItems.push({ ...d, _cat: "district" }));
+      }
+      if (showPark && Array.isArray(data.parks)) {
+        data.parks.forEach((p) => pointItems.push({ ...p, _cat: "park" }));
+      }
+
+      const pinGroups = state.pinLayerG.selectAll("g.geo-pin-group")
+        .data(pointItems, (d) => d.id)
+        .join("g")
+        .attr("class", (d) => `geo-pin-group ${d._cat}${d.isCapital ? " is-capital" : ""}${state.activePin?.item?.id === d.id ? " active" : ""}`)
+        .attr("transform", (d) => {
+          const [x, y] = state.projection(d.coords);
+          return `translate(${x}, ${y})`;
+        })
+        .attr("tabindex", 0)
+        .attr("role", "button")
+        .attr("aria-label", (d) => loc(d.name))
+        .on("mouseenter", (event, d) => {
+          if (state.isTouch) return;
+          showPinTooltip(event, stateName, d._cat, d);
+        })
+        .on("mousemove", (event) => {
+          if (!state.isTouch) positionTooltip(event);
+        })
+        .on("mouseleave", hideTooltip)
+        .on("click", (event, d) => {
+          event.stopPropagation();
+          hideTooltip();
+          showPinInfoCard(stateName, d._cat, d);
+        })
+        .on("keydown", (event, d) => {
+          if (event.key === "Enter" || event.key === " ") {
+            event.preventDefault();
+            showPinInfoCard(stateName, d._cat, d);
+          }
+        });
+
+      pinGroups.append("circle").attr("class", "geo-pin-hit").attr("r", 14);
+      pinGroups.append("circle").attr("class", "geo-pin-ring").attr("r", 9);
+      pinGroups.append("circle").attr("class", "geo-pin-marker").attr("r", (d) => (d.isCapital ? 5.8 : 4.7));
+      pinGroups.append("text")
+        .attr("class", "geo-pin-label")
+        .text((d) => {
+          const nm = loc(d.name);
+          return d.isCapital ? `★ ${nm}` : d._cat === "park" ? `🌲 ${nm}` : nm;
+        });
+
+      applyPinZoomScale(state.currentZoomK);
+      updatePinExplorerBarUi();
+    }
+
+    function clearFocusedPins() {
+      state.focusedState = null;
+      state.pinFilter = "all";
+      closePinInfoCard();
+      state.pinLayerG?.selectAll("*").remove();
+      state.gSel?.selectAll("text.state-label").classed("hidden-for-focus", false);
+      state.gSel?.selectAll("circle.ut-marker").classed("hidden-for-focus", false).classed("focused-dim", false);
+      updatePinExplorerBarUi();
+    }
+
+    function resetToAllIndia() {
+      clearFocusedPins();
+      state.selectedState = null;
+      closeDrawer();
+      updateChoropleth();
+      updateUrlHash();
+      if (state.svgSel && state.zoomBehavior) {
+        state.svgSel.transition().duration(320).call(state.zoomBehavior.transform, d3.zoomIdentity);
+      }
     }
 
     function updateChoropleth() {
@@ -75334,13 +76103,19 @@
         return cfg.interpolator(Math.max(0.12, Math.min(0.96, tVal)));
       };
 
+      const hasFocus = Boolean(state.focusedState && !state.quizMode && !state.compareMode);
+
       state.gSel?.selectAll("path.state-path")
         .attr("fill", (d) => getColor(d.properties.st_nm))
-        .classed("selected", (d) => d.properties.st_nm === state.selectedState || (state.compareMode && state.compareStates[0] === d.properties.st_nm))
+        .classed("selected", (d) => (!hasFocus && d.properties.st_nm === state.selectedState) || (state.compareMode && state.compareStates[0] === d.properties.st_nm))
+        .classed("focused-active", (d) => hasFocus && d.properties.st_nm === state.focusedState)
+        .classed("focused-dim", (d) => hasFocus && d.properties.st_nm !== state.focusedState)
         .classed("compare-b", (d) => state.compareMode && state.compareStates[1] === d.properties.st_nm);
 
       state.gSel?.selectAll("circle.ut-marker")
-        .classed("selected", (d) => d.properties.st_nm === state.selectedState || (state.compareMode && state.compareStates[0] === d.properties.st_nm));
+        .classed("selected", (d) => (!hasFocus && d.properties.st_nm === state.selectedState) || (state.compareMode && state.compareStates[0] === d.properties.st_nm))
+        .classed("hidden-for-focus", (d) => hasFocus && d.properties.st_nm === state.focusedState)
+        .classed("focused-dim", (d) => hasFocus && d.properties.st_nm !== state.focusedState);
 
       dom.legendTitle.textContent = cfg.label;
       const stops = [0.12, 0.35, 0.58, 0.78, 0.96].map((x) => cfg.interpolator(x)).join(", ");
@@ -75447,9 +76222,16 @@
 
     function selectAndOpenState(stateName) {
       if (!STATE_DATA[stateName]) return;
+      if (state.focusedState !== stateName) {
+        state.pinFilter = "all";
+      }
       state.selectedState = stateName;
+      state.focusedState = stateName;
+      closePinInfoCard();
       updateChoropleth();
       openDetailDrawer(stateName);
+      renderStatePins(stateName);
+      zoomToState(stateName, true);
       updateUrlHash();
     }
 
@@ -75767,11 +76549,14 @@
 
       dom.drawerBody.innerHTML = `
         <div class="drawer-actions">
-          <button type="button" id="downloadStatePdfBtn" class="btn btn-pdf" style="flex:1;min-width:140px;justify-content:center;" aria-label="${escapeHtml(t("downloadPdf"))}">
+          <button type="button" id="exploreMapPinsBtn" class="btn active" style="flex:1;min-width:130px;justify-content:center;" aria-label="${escapeHtml(t("explorePinsBtn"))}">
+            ${escapeHtml(t("explorePinsBtn"))}
+          </button>
+          <button type="button" id="downloadStatePdfBtn" class="btn btn-pdf" style="flex:1;min-width:130px;justify-content:center;" aria-label="${escapeHtml(t("downloadPdf"))}">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
             <span>${escapeHtml(t("downloadPdf"))}</span>
           </button>
-          <button type="button" id="startMiniQuizBtn" class="btn active" style="flex:1;min-width:140px;justify-content:center;">
+          <button type="button" id="startMiniQuizBtn" class="btn" style="flex:1;min-width:130px;justify-content:center;">
             📝 ${escapeHtml(t("testYourself"))}
           </button>
           <button type="button" id="listenStateBtn" class="btn" style="justify-content:center;" aria-label="${escapeHtml(t("listenBtn"))}">
@@ -75812,6 +76597,15 @@
       `;
 
       bindSectionAccordions();
+
+      document.getElementById("exploreMapPinsBtn")?.addEventListener("click", () => {
+        closeDrawer();
+        state.focusedState = stateName;
+        updateChoropleth();
+        renderStatePins(stateName);
+        zoomToState(stateName, false);
+        showToast(t("tapPinHint"), "info", 3200);
+      });
 
       document.getElementById("downloadStatePdfBtn")?.addEventListener("click", (e) => {
         openPdfOptionsModal({ mode: "single", stateName, triggerBtn: e.currentTarget });
@@ -75920,6 +76714,7 @@
       dom.drawer.setAttribute("aria-hidden", "false");
       dom.drawerBackdrop.classList.add("open");
       dom.drawerBody.scrollTop = 0;
+      updatePinExplorerBarUi();
     }
 
     function closeDrawer() {
@@ -75928,6 +76723,10 @@
       dom.drawer.classList.remove("open");
       dom.drawer.setAttribute("aria-hidden", "true");
       dom.drawerBackdrop.classList.remove("open");
+      updatePinExplorerBarUi();
+      if (state.focusedState && !state.quizMode && !state.compareMode) {
+        zoomToState(state.focusedState, false);
+      }
     }
 
     /* =========================================================================
@@ -75939,7 +76738,10 @@
       dom.compareBtn.classList.toggle("active", state.compareMode);
       dom.compareBtn.setAttribute("aria-pressed", String(state.compareMode));
       dom.compareBanner.classList.toggle("open", state.compareMode);
-      if (!state.compareMode) {
+      if (state.compareMode) {
+        clearFocusedPins();
+        state.svgSel?.transition().duration(280).call(state.zoomBehavior.transform, d3.zoomIdentity);
+      } else {
         state.compareStates = [];
       }
       renderCompareSlots();
@@ -76251,7 +77053,9 @@
       dom.quizBanner.classList.toggle("open", state.quizMode);
 
       if (state.quizMode) {
+        clearFocusedPins();
         closeDrawer();
+        state.svgSel?.transition().duration(280).call(state.zoomBehavior.transform, d3.zoomIdentity);
         state.quizScore = 0;
         state.quizTotal = 0;
         state.quizStreak = 0;
@@ -76439,6 +77243,13 @@
       updateMapLabelsLanguage();
       updateChoropleth();
 
+      if (state.focusedState && !state.quizMode && !state.compareMode) {
+        renderStatePins(state.focusedState);
+        if (state.activePin) {
+          showPinInfoCard(state.activePin.stateName, state.activePin.category, state.activePin.item);
+        }
+      }
+
       if (rerenderOpen && dom.drawer.classList.contains("open")) {
         if (state.drawerMode === "compare" && state.compareStates.length === 2) {
           openComparisonDrawer();
@@ -76589,7 +77400,43 @@
         state.svgSel?.transition().duration(240).call(state.zoomBehavior.scaleBy, 0.7);
       });
       document.getElementById("zoomResetBtn").addEventListener("click", () => {
-        state.svgSel?.transition().duration(280).call(state.zoomBehavior.transform, d3.zoomIdentity);
+        resetToAllIndia();
+      });
+
+      dom.pinExitFocusBtn?.addEventListener("click", () => {
+        resetToAllIndia();
+      });
+
+      dom.pinOpenDrawerBtn?.addEventListener("click", () => {
+        if (state.focusedState) {
+          openDetailDrawer(state.focusedState);
+          zoomToState(state.focusedState, true);
+        }
+      });
+
+      dom.pinFilterRow?.querySelectorAll(".pin-filter-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          state.pinFilter = btn.getAttribute("data-pin-filter") || "all";
+          if (state.focusedState) renderStatePins(state.focusedState);
+        });
+      });
+
+      dom.pinInfoCloseBtn?.addEventListener("click", closePinInfoCard);
+
+      dom.pinInfoAskAiBtn?.addEventListener("click", () => {
+        if (!state.activePin) return;
+        const pinTitle = loc(state.activePin.item.name);
+        const sName = getStateName(state.activePin.stateName);
+        openAiChatModal();
+        if (dom.aiChatInput) {
+          dom.aiChatInput.value =
+            state.lang === "bn"
+              ? `${sName}-এর ${pinTitle} সম্পর্কে পরীক্ষার জন্য গুরুত্বপূর্ণ তথ্য বলুন`
+              : state.lang === "hi"
+                ? `${sName} के ${pinTitle} के बारे में परीक्षा के लिए महत्वपूर्ण तथ्य बताइए`
+                : `Tell me important competitive exam facts about ${pinTitle} in ${sName}`;
+          dom.aiChatInput.focus();
+        }
       });
 
       dom.drawerCloseBtn.addEventListener("click", closeDrawer);
@@ -76620,6 +77467,7 @@
 
       window.addEventListener("keydown", (e) => {
         if (e.key === "Escape") {
+          closePinInfoCard();
           closeDrawer();
           closePdfOptionsModal();
           closeAiChatModal();

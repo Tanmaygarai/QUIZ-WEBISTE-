@@ -1,5 +1,6 @@
 import React, { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { AnimatePresence, MotionConfig, motion } from 'motion/react';
 import {
   ArrowRight,
   Award,
@@ -103,7 +104,7 @@ export const HomePage: React.FC = () => {
   } = useApp();
 
   const [heroSlide, setHeroSlide] = useState(0);
-  const [heroDragX, setHeroDragX] = useState(0);
+  const [heroDir, setHeroDir] = useState<1 | -1>(1);
   const [heroSelected, setHeroSelected] = useState<number | null>(null);
   const [omrDemoAnswers, setOmrDemoAnswers] = useState<Record<number, number>>({ 0: 1 });
   const [heroSeconds, setHeroSeconds] = useState(3599);
@@ -286,6 +287,27 @@ export const HomePage: React.FC = () => {
   const activeHero = heroSlides[heroSlide] || heroSlides[0];
 
   const heroSlideCount = heroSlides.length;
+
+  const goToHeroSlide = useCallback(
+    (nextIndex: number, explicitDir?: 1 | -1) => {
+      const normalized = ((nextIndex % heroSlideCount) + heroSlideCount) % heroSlideCount;
+      const current = heroSlideRef.current;
+      if (normalized === current) return;
+      const dir: 1 | -1 =
+        explicitDir ??
+        (normalized === (current + 1) % heroSlideCount
+          ? 1
+          : normalized === (current - 1 + heroSlideCount) % heroSlideCount
+            ? -1
+            : normalized > current
+              ? 1
+              : -1);
+      setHeroDir(dir);
+      setHeroSlide(normalized);
+    },
+    [heroSlideCount]
+  );
+
   const heroSectionWheelRef = useCallback(
     (node: HTMLElement | null) => {
       if (heroWheelCleanupRef.current) {
@@ -306,7 +328,7 @@ export const HomePage: React.FC = () => {
         // If user has scrolled well past the hero and is scrolling back up, scroll the page first
         if (!isHorizontal && node.getBoundingClientRect().top < -80) return;
 
-        const dir = rawDelta > 0 ? 1 : -1;
+        const dir: 1 | -1 = rawDelta > 0 ? 1 : -1;
         const current = heroSlideRef.current;
         const lastIndex = heroSlideCount - 1;
         const now = Date.now();
@@ -319,11 +341,11 @@ export const HomePage: React.FC = () => {
         if (dir > 0 && current < lastIndex) {
           e.preventDefault();
           heroWheelCooldownRef.current = now + 380;
-          setHeroSlide(current + 1);
+          goToHeroSlide(current + 1, 1);
         } else if (dir < 0 && current > 0) {
           e.preventDefault();
           heroWheelCooldownRef.current = now + 380;
-          setHeroSlide(current - 1);
+          goToHeroSlide(current - 1, -1);
         }
       };
 
@@ -332,7 +354,7 @@ export const HomePage: React.FC = () => {
         node.removeEventListener('wheel', handleHeroWheel);
       };
     },
-    [heroSlideCount]
+    [heroSlideCount, goToHeroSlide]
   );
 
   useEffect(() => {
@@ -352,219 +374,266 @@ export const HomePage: React.FC = () => {
 
   return (
     <div className="pb-14">
-      {/* Section 1: Multi-Color Full-Width Horizontal Sliding Hero Carousel */}
+      {/* Section 1: Animated Multi-Theme Hero Showcase with Constant Metrics & Dots */}
       {isSectionVisible('hero') && (
-        <section
-          ref={heroSectionWheelRef}
-          onTouchStart={(e) => {
-            heroTouchStartXRef.current = e.touches[0]?.clientX ?? null;
-            heroTouchStartYRef.current = e.touches[0]?.clientY ?? null;
-            heroTouchAxisRef.current = 'none';
-          }}
-          onTouchMove={(e) => {
-            if (heroTouchStartXRef.current === null || heroTouchStartYRef.current === null) return;
-            const curX = e.touches[0]?.clientX ?? heroTouchStartXRef.current;
-            const curY = e.touches[0]?.clientY ?? heroTouchStartYRef.current;
-            const dx = curX - heroTouchStartXRef.current;
-            const dy = curY - heroTouchStartYRef.current;
+        <MotionConfig reducedMotion="user">
+          <section
+            ref={heroSectionWheelRef}
+            onTouchStart={(e) => {
+              heroTouchStartXRef.current = e.touches[0]?.clientX ?? null;
+              heroTouchStartYRef.current = e.touches[0]?.clientY ?? null;
+              heroTouchAxisRef.current = 'none';
+            }}
+            onTouchMove={(e) => {
+              if (heroTouchStartXRef.current === null || heroTouchStartYRef.current === null) return;
+              const curX = e.touches[0]?.clientX ?? heroTouchStartXRef.current;
+              const curY = e.touches[0]?.clientY ?? heroTouchStartYRef.current;
+              const dx = curX - heroTouchStartXRef.current;
+              const dy = curY - heroTouchStartYRef.current;
 
-            if (heroTouchAxisRef.current === 'none') {
-              if (Math.abs(dx) > 8 || Math.abs(dy) > 8) {
-                heroTouchAxisRef.current = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y';
+              if (heroTouchAxisRef.current === 'none') {
+                if (Math.abs(dx) > 8 || Math.abs(dy) > 8) {
+                  heroTouchAxisRef.current = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y';
+                }
               }
-            }
+            }}
+            onTouchEnd={(e) => {
+              const axis = heroTouchAxisRef.current;
+              const startX = heroTouchStartXRef.current;
+              heroTouchStartXRef.current = null;
+              heroTouchStartYRef.current = null;
+              heroTouchAxisRef.current = 'none';
 
-            if (heroTouchAxisRef.current === 'x') {
-              setHeroDragX(dx);
-            }
-          }}
-          onTouchEnd={(e) => {
-            const axis = heroTouchAxisRef.current;
-            const startX = heroTouchStartXRef.current;
-            heroTouchStartXRef.current = null;
-            heroTouchStartYRef.current = null;
-            heroTouchAxisRef.current = 'none';
-            setHeroDragX(0);
-
-            if (startX === null || axis !== 'x') return;
-            const endX = e.changedTouches[0]?.clientX ?? startX;
-            const dx = endX - startX;
-            if (Math.abs(dx) > 45) {
-              if (dx < 0) {
-                setHeroSlide((prev) => (prev + 1) % heroSlides.length);
-              } else {
-                setHeroSlide((prev) => (prev - 1 + heroSlides.length) % heroSlides.length);
+              if (startX === null || axis !== 'x') return;
+              const endX = e.changedTouches[0]?.clientX ?? startX;
+              const dx = endX - startX;
+              if (Math.abs(dx) > 45) {
+                if (dx < 0) {
+                  goToHeroSlide(heroSlideRef.current + 1, 1);
+                } else {
+                  goToHeroSlide(heroSlideRef.current - 1, -1);
+                }
               }
-            }
-          }}
-          onTouchCancel={() => {
-            heroTouchStartXRef.current = null;
-            heroTouchStartYRef.current = null;
-            heroTouchAxisRef.current = 'none';
-            setHeroDragX(0);
-          }}
-          className="relative touch-pan-y overflow-hidden border-b border-[var(--light-line)] dark:border-[var(--dark-line)]"
-        >
-          {/* Carousel Arrows (XL Edge) */}
-          <button
-            type="button"
-            onClick={() => setHeroSlide((prev) => (prev - 1 + heroSlides.length) % heroSlides.length)}
-            aria-label="Previous hero slide"
-            className={`absolute left-3 top-1/2 z-20 hidden h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border border-white/30 text-white shadow-md transition-colors hover:bg-[var(--yellow)] hover:text-[var(--accent-ink)] xl:inline-flex ${activeHero.arrowBg}`}
+            }}
+            onTouchCancel={() => {
+              heroTouchStartXRef.current = null;
+              heroTouchStartYRef.current = null;
+              heroTouchAxisRef.current = 'none';
+            }}
+            className="relative touch-pan-y overflow-hidden border-b border-[var(--light-line)] dark:border-[var(--dark-line)]"
           >
-            <ChevronLeft className="h-5 w-5" />
-          </button>
-          <button
-            type="button"
-            onClick={() => setHeroSlide((prev) => (prev + 1) % heroSlides.length)}
-            aria-label="Next hero slide"
-            className={`absolute right-3 top-1/2 z-20 hidden h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border border-white/30 text-white shadow-md transition-colors hover:bg-[var(--yellow)] hover:text-[var(--accent-ink)] xl:inline-flex ${activeHero.arrowBg}`}
-          >
-            <ChevronRight className="h-5 w-5" />
-          </button>
-
-          {/* Full-Width Horizontal Sliding Track */}
-          <div
-            className={`flex w-full ${
-              heroDragX === 0
-                ? 'transition-transform duration-500 ease-out motion-reduce:transition-none'
-                : 'transition-none'
-            }`}
-            style={{ transform: `translate3d(calc(-${heroSlide * 100}% + ${heroDragX}px), 0, 0)` }}
-          >
-            {heroSlides.map((slide, slideIdx) => (
+            {/* Cross-fading Theme Backdrops */}
+            {heroSlides.map((slide, idx) => (
               <div
                 key={slide.kicker}
-                className={`w-full shrink-0 ${slide.sectionBg}`}
-              >
-                <div className="mx-auto max-w-[1280px] px-4 py-7 sm:px-6 sm:py-10 lg:px-8 lg:py-12">
-                  <div className="grid grid-cols-1 items-stretch gap-6 lg:grid-cols-12 lg:gap-8">
-                    {/* Left Column: Editorial Headline, Dual CTAs, Search, Metrics */}
-                    <div className="flex flex-col justify-between lg:col-span-7">
-                      <div>
-                        <div className="inline-flex items-center gap-2 text-xs font-semibold text-[var(--yellow)]">
-                          <Sparkles className="h-3.5 w-3.5 shrink-0" />
-                          <span>{slide.kicker}</span>
-                        </div>
+                aria-hidden="true"
+                className={`pointer-events-none absolute inset-0 transition-opacity duration-500 ease-out ${slide.sectionBg} ${
+                  heroSlide === idx ? 'opacity-100' : 'opacity-0'
+                }`}
+              />
+            ))}
 
-                        {slideIdx === 0 ? (
-                          <h1 className="mt-3 font-editorial text-[1.95rem] font-bold leading-[1.15] tracking-tight text-white sm:text-4xl lg:text-[2.85rem] text-balance">
-                            {slide.title}
-                          </h1>
-                        ) : (
-                          <h2 className="mt-3 font-editorial text-[1.95rem] font-bold leading-[1.15] tracking-tight text-white sm:text-4xl lg:text-[2.85rem] text-balance">
-                            {slide.title}
-                          </h2>
-                        )}
-                        <p className="mt-3 max-w-xl text-sm leading-relaxed text-[var(--light-soft)]/90 sm:text-base">
-                          {slide.subtitle}
-                        </p>
+            {/* Carousel Arrows (XL Edge) */}
+            <button
+              type="button"
+              onClick={() => goToHeroSlide(heroSlide - 1, -1)}
+              aria-label="Previous hero slide"
+              className={`absolute left-3 top-1/2 z-20 hidden h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border border-white/30 text-white shadow-md transition-colors hover:bg-[var(--yellow)] hover:text-[var(--accent-ink)] xl:inline-flex ${activeHero.arrowBg}`}
+            >
+              <ChevronLeft className="h-5 w-5" />
+            </button>
+            <button
+              type="button"
+              onClick={() => goToHeroSlide(heroSlide + 1, 1)}
+              aria-label="Next hero slide"
+              className={`absolute right-3 top-1/2 z-20 hidden h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border border-white/30 text-white shadow-md transition-colors hover:bg-[var(--yellow)] hover:text-[var(--accent-ink)] xl:inline-flex ${activeHero.arrowBg}`}
+            >
+              <ChevronRight className="h-5 w-5" />
+            </button>
 
-                        <div className="mt-5 grid grid-cols-2 gap-2.5 sm:mt-6 sm:flex sm:flex-wrap sm:items-center sm:gap-3">
-                          <Link
-                            to={slide.primaryTo}
-                            className="inline-flex h-11 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-[var(--yellow)] px-5 text-xs font-bold text-[var(--accent-ink)] shadow-xs transition-transform active:scale-[0.98] hover:bg-[var(--yellow-hover)] sm:px-6 sm:text-sm"
-                          >
-                            <span>{slide.primaryLabel}</span>
-                            <ArrowRight className="h-4 w-4 shrink-0" />
-                          </Link>
-                          <Link
-                            to={slide.secondaryTo}
-                            className="inline-flex h-11 items-center justify-center whitespace-nowrap rounded-xl border border-[var(--light-soft)]/35 bg-white/10 px-4 text-xs font-semibold text-white transition-transform active:scale-[0.98] hover:bg-white/20 sm:px-5 sm:text-sm"
-                          >
-                            {slide.secondaryLabel}
-                          </Link>
-                        </div>
-
-                        {/* Hero Search Bar */}
-                        <form
-                          onSubmit={(e) => {
-                            e.preventDefault();
-                            setExamFilter('All');
-                            setTargetExamId('all');
-                            document.getElementById('exam-categories')?.scrollIntoView({ behavior: 'smooth' });
-                          }}
-                          className={`mt-5 flex max-w-xl overflow-hidden rounded-xl border bg-[var(--light-surface)] shadow-sm sm:mt-6 ${slide.searchBorder}`}
-                          role="search"
+            <div className="relative z-10 mx-auto max-w-[1280px] px-4 py-7 sm:px-6 sm:py-10 lg:px-8 lg:py-12">
+              <div className="grid grid-cols-1 items-stretch gap-6 lg:min-h-[520px] lg:grid-cols-12 lg:gap-8">
+                {/* Left Column: Animated Editorial Headline + Constant Search + Constant Footer Metrics & Dots */}
+                <div className="flex flex-col justify-between lg:col-span-7">
+                  <div>
+                    {/* Fixed-Height Grid Slot so Slide Text Changes Never Shift Controls Below */}
+                    <div className="grid">
+                      {heroSlides.map((s) => (
+                        <div
+                          key={`sizer-${s.kicker}`}
+                          aria-hidden="true"
+                          className="invisible pointer-events-none select-none col-start-1 row-start-1"
                         >
-                          <div className="flex flex-1 items-center gap-2.5 pl-3.5">
-                            <Search className="h-4 w-4 shrink-0 text-[var(--light-muted)]" />
-                            <input
-                              type="search"
-                              value={examSearch}
-                              onChange={(e) => setExamSearch(e.target.value)}
-                              placeholder="Search SSC, Railway, WBP, WBCS..."
-                              aria-label="Search SSC, Railway, WBP, WBCS..."
-                              className="h-12 min-w-0 flex-1 border-0 bg-transparent text-sm text-[var(--light-text)] placeholder:text-[var(--light-muted)] focus:outline-none sm:h-11"
-                            />
+                          <div className="inline-flex items-center gap-2 text-xs font-semibold">
+                            <span className="h-3.5 w-3.5 shrink-0" />
+                            <span>{s.kicker}</span>
                           </div>
-                          <button
-                            type="submit"
-                            className="inline-flex shrink-0 items-center gap-1.5 bg-[var(--light-soft)] px-4 text-xs font-bold text-[var(--navy)] transition-colors hover:bg-[var(--yellow)] hover:text-[var(--accent-ink)] sm:text-sm"
-                          >
-                            <span>{t.home.searchExamBtn}</span>
-                          </button>
-                        </form>
-                      </div>
-
-                      {/* Portal Metrics + Carousel Controls */}
-                      <div className="mt-7 flex flex-wrap items-end justify-between gap-4 border-t border-white/15 pt-5">
-                        <div className="grid grid-cols-3 gap-6">
-                          <div>
-                            <div className="font-mono-num text-xl font-extrabold text-[var(--yellow)] sm:text-2xl">
-                              {liveVisitorCount}
-                            </div>
-                            <div className={`text-xs ${slide.metricLabelColor}`}>Live Learners</div>
+                          <div className="mt-3 font-editorial text-[1.95rem] font-bold leading-[1.15] tracking-tight sm:text-4xl lg:text-[2.85rem] text-balance">
+                            {s.title}
                           </div>
-                          <div>
-                            <div className="font-mono-num text-xl font-extrabold text-white sm:text-2xl">
-                              {totalVisitorCount.toLocaleString()}
-                            </div>
-                            <div className={`text-xs ${slide.metricLabelColor}`}>Total Visitors</div>
-                          </div>
-                          <div>
-                            <div className="font-mono-num text-xl font-extrabold text-[var(--yellow)] sm:text-2xl">
-                              100%
-                            </div>
-                            <div className={`text-xs ${slide.metricLabelColor}`}>Free Access</div>
+                          <p className="mt-3 max-w-xl text-sm leading-relaxed sm:text-base">
+                            {s.subtitle}
+                          </p>
+                          <div className="mt-5 grid grid-cols-2 gap-2.5 sm:mt-6 sm:flex sm:flex-wrap sm:items-center sm:gap-3">
+                            <span className="inline-flex h-11 px-5 sm:px-6">{s.primaryLabel}</span>
+                            <span className="inline-flex h-11 px-4 sm:px-5">{s.secondaryLabel}</span>
                           </div>
                         </div>
+                      ))}
 
-                        <div className="flex items-center gap-2">
-                          <button
-                            type="button"
-                            onClick={() => setHeroSlide((prev) => (prev - 1 + heroSlides.length) % heroSlides.length)}
-                            aria-label="Previous slide"
-                            className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-white/25 bg-white/10 text-white transition-colors hover:bg-[var(--yellow)] hover:text-[var(--accent-ink)] xl:hidden"
-                          >
-                            <ChevronLeft className="h-4 w-4" />
-                          </button>
-                          {heroSlides.map((dotSlide, idx) => (
-                            <button
-                              key={dotSlide.kicker}
-                              type="button"
-                              onClick={() => setHeroSlide(idx)}
-                              aria-label={`Show slide ${idx + 1}`}
-                              className={`h-2.5 rounded-full transition-all ${
-                                heroSlide === idx ? 'w-7 bg-[var(--yellow)]' : 'w-2.5 bg-white/35 hover:bg-white/60'
-                              }`}
-                            />
-                          ))}
-                          <button
-                            type="button"
-                            onClick={() => setHeroSlide((prev) => (prev + 1) % heroSlides.length)}
-                            aria-label="Next slide"
-                            className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-white/25 bg-white/10 text-white transition-colors hover:bg-[var(--yellow)] hover:text-[var(--accent-ink)] xl:hidden"
-                          >
-                            <ChevronRight className="h-4 w-4" />
-                          </button>
+                      <AnimatePresence mode="wait" custom={heroDir} initial={false}>
+                        <motion.div
+                          key={heroSlide}
+                          custom={heroDir}
+                          initial={{ opacity: 0, y: heroDir > 0 ? 16 : -16, filter: 'blur(4px)' }}
+                          animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
+                          exit={{ opacity: 0, y: heroDir > 0 ? -12 : 12, filter: 'blur(3px)' }}
+                          transition={{ duration: 0.34, ease: [0.16, 1, 0.3, 1] }}
+                          className="col-start-1 row-start-1"
+                        >
+                          <div className="inline-flex items-center gap-2 text-xs font-semibold text-[var(--yellow)]">
+                            <Sparkles className="h-3.5 w-3.5 shrink-0" />
+                            <span>{activeHero.kicker}</span>
+                          </div>
+
+                          {heroSlide === 0 ? (
+                            <h1 className="mt-3 font-editorial text-[1.95rem] font-bold leading-[1.15] tracking-tight text-white sm:text-4xl lg:text-[2.85rem] text-balance">
+                              {activeHero.title}
+                            </h1>
+                          ) : (
+                            <h2 className="mt-3 font-editorial text-[1.95rem] font-bold leading-[1.15] tracking-tight text-white sm:text-4xl lg:text-[2.85rem] text-balance">
+                              {activeHero.title}
+                            </h2>
+                          )}
+                          <p className="mt-3 max-w-xl text-sm leading-relaxed text-[var(--light-soft)]/90 sm:text-base">
+                            {activeHero.subtitle}
+                          </p>
+
+                          <div className="mt-5 grid grid-cols-2 gap-2.5 sm:mt-6 sm:flex sm:flex-wrap sm:items-center sm:gap-3">
+                            <Link
+                              to={activeHero.primaryTo}
+                              className="inline-flex h-11 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-[var(--yellow)] px-5 text-xs font-bold text-[var(--accent-ink)] shadow-xs transition-transform active:scale-[0.98] hover:bg-[var(--yellow-hover)] sm:px-6 sm:text-sm"
+                            >
+                              <span>{activeHero.primaryLabel}</span>
+                              <ArrowRight className="h-4 w-4 shrink-0" />
+                            </Link>
+                            <Link
+                              to={activeHero.secondaryTo}
+                              className="inline-flex h-11 items-center justify-center whitespace-nowrap rounded-xl border border-[var(--light-soft)]/35 bg-white/10 px-4 text-xs font-semibold text-white transition-transform active:scale-[0.98] hover:bg-white/20 sm:px-5 sm:text-sm"
+                            >
+                              {activeHero.secondaryLabel}
+                            </Link>
+                          </div>
+                        </motion.div>
+                      </AnimatePresence>
+                    </div>
+
+                    {/* Constant Hero Search Bar */}
+                    <form
+                      onSubmit={(e) => {
+                        e.preventDefault();
+                        setExamFilter('All');
+                        setTargetExamId('all');
+                        document.getElementById('exam-categories')?.scrollIntoView({ behavior: 'smooth' });
+                      }}
+                      className={`mt-5 flex max-w-xl overflow-hidden rounded-xl border bg-[var(--light-surface)] shadow-sm transition-colors duration-300 sm:mt-6 ${activeHero.searchBorder}`}
+                      role="search"
+                    >
+                      <div className="flex flex-1 items-center gap-2.5 pl-3.5">
+                        <Search className="h-4 w-4 shrink-0 text-[var(--light-muted)]" />
+                        <input
+                          type="search"
+                          value={examSearch}
+                          onChange={(e) => setExamSearch(e.target.value)}
+                          placeholder="Search SSC, Railway, WBP, WBCS..."
+                          aria-label="Search SSC, Railway, WBP, WBCS..."
+                          className="h-12 min-w-0 flex-1 border-0 bg-transparent text-sm text-[var(--light-text)] placeholder:text-[var(--light-muted)] focus:outline-none sm:h-11"
+                        />
+                      </div>
+                      <button
+                        type="submit"
+                        className="inline-flex shrink-0 items-center gap-1.5 bg-[var(--light-soft)] px-4 text-xs font-bold text-[var(--navy)] transition-colors hover:bg-[var(--yellow)] hover:text-[var(--accent-ink)] sm:text-sm"
+                      >
+                        <span>{t.home.searchExamBtn}</span>
+                      </button>
+                    </form>
+                  </div>
+
+                  {/* Constant Portal Metrics + Carousel Controls (Never Shifts Up/Down) */}
+                  <div className="mt-7 flex flex-wrap items-end justify-between gap-4 border-t border-white/15 pt-5">
+                    <div className="grid grid-cols-3 gap-6">
+                      <div>
+                        <div className="font-mono-num text-xl font-extrabold text-[var(--yellow)] sm:text-2xl">
+                          {liveVisitorCount}
+                        </div>
+                        <div className={`text-xs transition-colors duration-300 ${activeHero.metricLabelColor}`}>
+                          Live Learners
+                        </div>
+                      </div>
+                      <div>
+                        <div className="font-mono-num text-xl font-extrabold text-white sm:text-2xl">
+                          {totalVisitorCount.toLocaleString()}
+                        </div>
+                        <div className={`text-xs transition-colors duration-300 ${activeHero.metricLabelColor}`}>
+                          Total Visitors
+                        </div>
+                      </div>
+                      <div>
+                        <div className="font-mono-num text-xl font-extrabold text-[var(--yellow)] sm:text-2xl">
+                          100%
+                        </div>
+                        <div className={`text-xs transition-colors duration-300 ${activeHero.metricLabelColor}`}>
+                          Free Access
                         </div>
                       </div>
                     </div>
 
-                    {/* Right Column: Slide-Specific Interactive Showcase Card */}
-                    <div className="flex flex-col lg:col-span-5">
-                      {slideIdx === 0 && (
+                    <div className="flex h-8 shrink-0 items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => goToHeroSlide(heroSlide - 1, -1)}
+                        aria-label="Previous slide"
+                        className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-white/25 bg-white/10 text-white transition-colors hover:bg-[var(--yellow)] hover:text-[var(--accent-ink)] xl:hidden"
+                      >
+                        <ChevronLeft className="h-4 w-4" />
+                      </button>
+                      {heroSlides.map((dotSlide, idx) => (
+                        <button
+                          key={dotSlide.kicker}
+                          type="button"
+                          onClick={() => goToHeroSlide(idx)}
+                          aria-label={`Show slide ${idx + 1}`}
+                          aria-pressed={heroSlide === idx}
+                          className={`h-2.5 rounded-full transition-all duration-300 ${
+                            heroSlide === idx ? 'w-7 bg-[var(--yellow)]' : 'w-2.5 bg-white/35 hover:bg-white/60'
+                          }`}
+                        />
+                      ))}
+                      <button
+                        type="button"
+                        onClick={() => goToHeroSlide(heroSlide + 1, 1)}
+                        aria-label="Next slide"
+                        className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-white/25 bg-white/10 text-white transition-colors hover:bg-[var(--yellow)] hover:text-[var(--accent-ink)] xl:hidden"
+                      >
+                        <ChevronRight className="h-4 w-4" />
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Right Column: Depth-Scale Animated Interactive Showcase Card */}
+                <div className="flex flex-col lg:col-span-5">
+                  <AnimatePresence mode="wait" custom={heroDir} initial={false}>
+                    <motion.div
+                      key={heroSlide}
+                      custom={heroDir}
+                      initial={{ opacity: 0, scale: 0.96, y: heroDir > 0 ? 18 : -18 }}
+                      animate={{ opacity: 1, scale: 1, y: 0 }}
+                      exit={{ opacity: 0, scale: 0.97, y: heroDir > 0 ? -12 : 12 }}
+                      transition={{ duration: 0.36, ease: [0.16, 1, 0.3, 1] }}
+                      className="flex h-full flex-col"
+                    >
+                      {heroSlide === 0 && (
                         <div className="flex h-full flex-col overflow-hidden rounded-2xl border border-[var(--light-line)]/40 bg-[var(--light-surface)] text-[var(--light-text)] shadow-xl dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)] dark:text-[var(--dark-text)]">
                           <div className="flex items-center justify-between border-b border-[var(--light-line)] bg-[var(--light-soft)] px-4 py-3 text-xs sm:text-sm dark:border-[var(--dark-line)] dark:bg-[var(--dark-bg)]">
                             <span className="font-bold text-[var(--navy)] dark:text-[var(--dark-text)]">
@@ -659,7 +728,7 @@ export const HomePage: React.FC = () => {
                         </div>
                       )}
 
-                      {slideIdx === 1 && (
+                      {heroSlide === 1 && (
                         <div className="flex h-full flex-col overflow-hidden rounded-2xl border border-white/20 bg-[var(--light-surface)] text-[var(--light-text)] shadow-xl dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)] dark:text-[var(--dark-text)]">
                           <div className="flex items-center justify-between border-b border-[var(--light-line)] bg-[var(--light-soft)] px-4 py-3 text-xs sm:text-sm dark:border-[var(--dark-line)] dark:bg-[var(--dark-bg)]">
                             <span className="font-bold text-[#145243] dark:text-[var(--yellow)]">
@@ -737,7 +806,7 @@ export const HomePage: React.FC = () => {
                         </div>
                       )}
 
-                      {slideIdx === 2 && (
+                      {heroSlide === 2 && (
                         <div className="flex h-full flex-col overflow-hidden rounded-2xl border border-white/20 bg-[var(--light-surface)] text-[var(--light-text)] shadow-xl dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)] dark:text-[var(--dark-text)]">
                           <div className="flex items-center justify-between border-b border-[var(--light-line)] bg-[var(--light-soft)] px-4 py-3 text-xs sm:text-sm dark:border-[var(--dark-line)] dark:bg-[var(--dark-bg)]">
                             <span className="font-bold text-[#1A315E] dark:text-[var(--yellow)]">
@@ -817,13 +886,13 @@ export const HomePage: React.FC = () => {
                           </div>
                         </div>
                       )}
-                    </div>
-                  </div>
+                    </motion.div>
+                  </AnimatePresence>
                 </div>
               </div>
-            ))}
-          </div>
-        </section>
+            </div>
+          </section>
+        </MotionConfig>
       )}
 
       {/* Extra Admin Promotional Banners */}
