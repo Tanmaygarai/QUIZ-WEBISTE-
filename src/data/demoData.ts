@@ -68,6 +68,96 @@ export interface FlashcardItem {
   updatedAt?: string;
 }
 
+export type AtlasExtraSectionKey =
+  | 'extra'
+  | 'basics'
+  | 'demographics'
+  | 'education'
+  | 'economy'
+  | 'geography'
+  | 'culture'
+  | 'tourism'
+  | 'facts';
+
+export interface IndiaStateExtraItem {
+  id: string;
+  stateKey: string;
+  stateCode: string;
+  category: AtlasExtraSectionKey;
+  title: string;
+  content: string;
+  titleBn?: string;
+  titleHi?: string;
+  contentBn?: string;
+  contentHi?: string;
+  linkUrl?: string;
+  sortOrder?: number;
+  published: boolean;
+  updatedAt?: string;
+}
+
+export interface AtlasStateCatalogEntry {
+  key: string;
+  code: string;
+  type: 'State' | 'UT';
+  name: { en: string; bn: string; hi: string };
+}
+
+export const ATLAS_EXTRA_SECTION_OPTIONS: Array<{
+  key: AtlasExtraSectionKey;
+  label: string;
+  labelBn: string;
+}> = [
+  { key: 'extra', label: 'Extra Details & Updates', labelBn: 'অতিরিক্ত তথ্য ও আপডেট' },
+  { key: 'basics', label: 'Basics', labelBn: 'মৌলিক তথ্য' },
+  { key: 'demographics', label: 'Demographics', labelBn: 'জনসংখ্যা' },
+  { key: 'education', label: 'Education', labelBn: 'শিক্ষা' },
+  { key: 'economy', label: 'Economy', labelBn: 'অর্থনীতি' },
+  { key: 'geography', label: 'Geography', labelBn: 'ভূগোল' },
+  { key: 'culture', label: 'Culture', labelBn: 'সংস্কৃতি' },
+  { key: 'tourism', label: 'Tourism', labelBn: 'পর্যটন' },
+  { key: 'facts', label: 'Key Exam Facts', labelBn: 'গুরুত্বপূর্ণ পরীক্ষার তথ্য' },
+];
+
+export const INDIA_STATES_AND_UTS: AtlasStateCatalogEntry[] = [
+  { key: 'Andhra Pradesh', code: 'AP', type: 'State', name: { en: 'Andhra Pradesh', bn: 'অন্ধ্রপ্রদেশ', hi: 'आंध्र प्रदेश' } },
+  { key: 'Arunachal Pradesh', code: 'AR', type: 'State', name: { en: 'Arunachal Pradesh', bn: 'অরুণাচল প্রদেশ', hi: 'अरुणाचल प्रदेश' } },
+  { key: 'Assam', code: 'AS', type: 'State', name: { en: 'Assam', bn: 'আসাম', hi: 'असम' } },
+  { key: 'Bihar', code: 'BR', type: 'State', name: { en: 'Bihar', bn: 'বিহার', hi: 'बिहार' } },
+  { key: 'Chhattisgarh', code: 'CG', type: 'State', name: { en: 'Chhattisgarh', bn: 'ছত্তিশগড়', hi: 'छत्तीसगढ़' } },
+  { key: 'Goa', code: 'GA', type: 'State', name: { en: 'Goa', bn: 'গোয়া', hi: 'गोवा' } },
+  { key: 'Gujarat', code: 'GJ', type: 'State', name: { en: 'Gujarat', bn: 'গুজরাট', hi: 'गुजरात' } },
+  { key: 'Haryana', code: 'HR', type: 'State', name: { en: 'Haryana', bn: 'হরিয়ানা', hi: 'हरियाणा' } },
+  { key: 'Himachal Pradesh', code: 'HP', type: 'State', name: { en: 'Himachal Pradesh', bn: 'হিমাচল প্রদেশ', hi: 'हिमाचल प्रदेश' } },
+  { key: 'Jharkhand', code: 'JH', type: 'State', name: { en: 'Jharkhand', bn: 'ঝাড়খণ্ড', hi: 'झारखंड' } },
+  { key: 'Karnataka', code: 'KA', type: 'State', name: { en: 'Karnataka', bn: 'কর্ণাটক', hi: 'कर्नाटक' } },
+  { key: 'Kerala', code: 'KL', type: 'State', name: { en: 'Kerala', bn: 'কেরালা', hi: 'केरल' } },
+  { key: 'Madhya Pradesh', code: 'MP', type: 'State', name: { en: 'Madhya Pradesh', bn: 'মধ্যপ্রদেশ', hi: 'मध्य प्रदेश' } },
+  { key: 'Maharashtra', code: 'MH', type: 'State', name: { en: 'Maharashtra', bn: 'মহারাষ্ট্র', hi: 'महाराष्ट्र' } },
+  { key: 'Manipur', code: 'MN', type: 'State', name: { en: 'Manipur', bn: 'মণিপুর', hi: 'मणिपुर' } },
+  { key: 'Meghalaya', code: 'ML', type: 'State', name: { en: 'Meghalaya', bn: 'মেঘালয়', hi: 'मेघालय' } },
+  { key: 'Mizoram', code: 'MZ', type: 'State', name: { en: 'Mizoram', bn: 'মিজোরাম', hi: 'मिज़ोरम' } },
+  { key: 'Nagaland', code: 'NL', type: 'State', name: { en: 'Nagaland', bn: 'নাগাল্যান্ড', hi: 'नागालैंड' } },
+  { key: 'Odisha', code: 'OD', type: 'State', name: { en: 'Odisha', bn: 'ওড়িশা', hi: 'ओडिशा' } },
+  { key: 'Punjab', code: 'PB', type: 'State', name: { en: 'Punjab', bn: 'পাঞ্জাব', hi: 'पंजाब' } },
+  { key: 'Rajasthan', code: 'RJ', type: 'State', name: { en: 'Rajasthan', bn: 'রাজস্থান', hi: 'राजस्थान' } },
+  { key: 'Sikkim', code: 'SK', type: 'State', name: { en: 'Sikkim', bn: 'সিকিম', hi: 'सिक्किम' } },
+  { key: 'Tamil Nadu', code: 'TN', type: 'State', name: { en: 'Tamil Nadu', bn: 'তামিলনাড়ু', hi: 'तमिलनाडु' } },
+  { key: 'Telangana', code: 'TG', type: 'State', name: { en: 'Telangana', bn: 'তেলেঙ্গানা', hi: 'तेलंगाना' } },
+  { key: 'Tripura', code: 'TR', type: 'State', name: { en: 'Tripura', bn: 'ত্রিপুরা', hi: 'त्रिपुरा' } },
+  { key: 'Uttar Pradesh', code: 'UP', type: 'State', name: { en: 'Uttar Pradesh', bn: 'উত্তর প্রদেশ', hi: 'उत्तर प्रदेश' } },
+  { key: 'Uttarakhand', code: 'UK', type: 'State', name: { en: 'Uttarakhand', bn: 'উত্তরাখণ্ড', hi: 'उत्तराखंड' } },
+  { key: 'West Bengal', code: 'WB', type: 'State', name: { en: 'West Bengal', bn: 'পশ্চিমবঙ্গ', hi: 'पश्चिम बंगाल' } },
+  { key: 'Andaman and Nicobar Islands', code: 'AN', type: 'UT', name: { en: 'Andaman and Nicobar Islands', bn: 'আন্দামান ও নিকোবর দ্বীপপুঞ্জ', hi: 'अंडमान और निकोबार द्वीप समूह' } },
+  { key: 'Chandigarh', code: 'CH', type: 'UT', name: { en: 'Chandigarh', bn: 'চণ্ডীগড়', hi: 'चंडीगढ़' } },
+  { key: 'Dadra and Nagar Haveli and Daman and Diu', code: 'DH', type: 'UT', name: { en: 'Dadra and Nagar Haveli and Daman and Diu', bn: 'দাদরা ও নগর হাভেলি এবং দমন ও দিউ', hi: 'दादरा और नगर हवेली तथा दमन और दीव' } },
+  { key: 'Delhi', code: 'DL', type: 'UT', name: { en: 'Delhi', bn: 'দিল্লি', hi: 'दिल्ली' } },
+  { key: 'Jammu and Kashmir', code: 'JK', type: 'UT', name: { en: 'Jammu and Kashmir', bn: 'জম্মু ও কাশ্মীর', hi: 'जम्मू और कश्मीर' } },
+  { key: 'Ladakh', code: 'LA', type: 'UT', name: { en: 'Ladakh', bn: 'লাদাখ', hi: 'लद्दाख' } },
+  { key: 'Lakshadweep', code: 'LD', type: 'UT', name: { en: 'Lakshadweep', bn: 'লাক্ষাদ্বীপ', hi: 'लक्षद्वीप' } },
+  { key: 'Puducherry', code: 'PY', type: 'UT', name: { en: 'Puducherry', bn: 'পুদুচেরি', hi: 'पुडुचेरी' } },
+];
+
 export interface PdfBrandingConfig {
   id: string;
   brandName: string;

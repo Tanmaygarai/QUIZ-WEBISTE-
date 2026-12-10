@@ -404,6 +404,7 @@ export const en = {
       mocks: 'Mock Tests',
       analytics: 'Test Analytics',
       flashcards: 'Flashcards',
+      atlas: 'India Atlas Details',
       materials: 'Study Materials',
       courses: 'Courses',
       videos: 'Videos',

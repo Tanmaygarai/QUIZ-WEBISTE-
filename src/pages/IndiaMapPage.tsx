@@ -33,6 +33,22 @@ export const IndiaMapPage: React.FC = () => {
   }, [state.language]);
 
   useEffect(() => {
+    const publishedExtras = (state.atlasStateExtras || []).filter((x) => x.published);
+    try {
+      localStorage.setItem('tg_atlas_state_extras_v1', JSON.stringify(publishedExtras));
+    } catch {
+      // Ignore storage quota errors
+    }
+    const win = iframeRef.current?.contentWindow;
+    if (!win) return;
+    try {
+      win.postMessage({ type: 'tg-state-extras', extras: publishedExtras }, '*');
+    } catch {
+      // Ignore cross-window messaging restrictions
+    }
+  }, [state.atlasStateExtras]);
+
+  useEffect(() => {
     const onFullscreenChange = () => {
       setIsFullscreen(Boolean(document.fullscreenElement));
     };
@@ -53,17 +69,17 @@ export const IndiaMapPage: React.FC = () => {
   };
 
   return (
-    <div className="mx-auto max-w-[1440px] px-2 py-3 sm:px-6 sm:py-5 lg:px-8">
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--light-line)] bg-[var(--light-surface)] px-4 py-3 shadow-xs dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)]">
-        <div className="flex min-w-0 items-center gap-3">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--navy)] text-white dark:bg-[var(--yellow)] dark:text-[var(--dark-bg)]">
-            <MapIcon className="h-5 w-5" />
+    <div className="mx-auto max-w-[1440px] px-1.5 py-2 sm:px-6 sm:py-5 lg:px-8">
+      <div className="mb-2 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[var(--light-line)] bg-[var(--light-surface)] px-3 py-2 shadow-xs sm:mb-3 sm:gap-3 sm:px-4 sm:py-3 dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)]">
+        <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[var(--navy)] text-white sm:h-10 sm:w-10 dark:bg-[var(--yellow)] dark:text-[var(--dark-bg)]">
+            <MapIcon className="h-4 w-4 sm:h-5 sm:w-5" />
           </div>
           <div className="min-w-0">
-            <h1 className="truncate font-editorial text-lg font-bold tracking-tight text-[var(--navy)] sm:text-xl dark:text-white">
+            <h1 className="truncate font-editorial text-base font-bold tracking-tight text-[var(--navy)] sm:text-xl dark:text-white">
               India Interactive Atlas
             </h1>
-            <p className="truncate text-xs text-[var(--light-muted)] dark:text-[var(--dark-muted)]">
+            <p className="hidden truncate text-xs text-[var(--light-muted)] sm:block dark:text-[var(--dark-muted)]">
               28 States &amp; 8 Union Territories · State GK, Education, Compare &amp; Map Quiz
             </p>
           </div>
@@ -125,12 +141,21 @@ export const IndiaMapPage: React.FC = () => {
               const win = iframeRef.current?.contentWindow;
               win?.postMessage({ type: 'tg-theme', theme: state.theme }, '*');
               win?.postMessage({ type: 'tg-lang', lang: state.language }, '*');
+              win?.postMessage(
+                {
+                  type: 'tg-state-extras',
+                  extras: (state.atlasStateExtras || []).filter((x) => x.published),
+                },
+                '*'
+              );
             } catch {
               // Ignore cross-window messaging restrictions
             }
           }}
           className={`w-full border-0 ${
-            isFullscreen ? 'h-screen' : 'h-[calc(100vh-215px)] min-h-[580px] sm:min-h-[680px]'
+            isFullscreen
+              ? 'h-screen'
+              : 'h-[calc(100dvh-188px)] min-h-[430px] sm:h-[calc(100vh-215px)] sm:min-h-[660px]'
           }`}
           allowFullScreen
         />

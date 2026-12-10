@@ -576,6 +576,31 @@
         "uid", "testId", "lastDateKey", "lastMonthKey",
         "attemptCount", "createdAt", "updatedAt"
       ]
+    },
+    "IndiaStateExtra": {
+      "title": "IndiaStateExtra",
+      "description": "Admin-managed extra study notes, facts, schemes, and official links per Indian State or Union Territory displayed in the India Interactive Atlas.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "stateKey": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "stateCode": { "type": "string", "minLength": 2, "maxLength": 6, "pattern": "^[A-Z]{2,4}$" },
+        "category": { "type": "string", "enum": ["extra", "basics", "demographics", "education", "economy", "geography", "culture", "tourism", "facts"] },
+        "title": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "content": { "type": "string", "minLength": 1, "maxLength": 1200 },
+        "titleBn": { "type": "string", "maxLength": 180 },
+        "titleHi": { "type": "string", "maxLength": 180 },
+        "contentBn": { "type": "string", "maxLength": 1200 },
+        "contentHi": { "type": "string", "maxLength": 1200 },
+        "linkUrl": { "type": "string", "maxLength": 512 },
+        "sortOrder": { "type": "number" },
+        "published": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id", "stateKey", "stateCode", "category",
+        "title", "content", "published", "updatedAt"
+      ]
     }
   },
   "firestore": {
@@ -702,6 +727,10 @@
     "/siteTheme/{docId}": {
       "schema": { "$ref": "#/entities/SiteTheme" },
       "description": "Admin-managed site-wide color palette synced across the entire website."
+    },
+    "/atlasStateExtras/{extraId}": {
+      "schema": { "$ref": "#/entities/IndiaStateExtra" },
+      "description": "Admin-managed extra details, notes, and official links per Indian State or Union Territory for the India Interactive Atlas."
     }
   }
 }

@@ -79,10 +79,14 @@ import {
   type BannerItem,
   type CourseItem,
   type CurrentAffairItem,
+  ATLAS_EXTRA_SECTION_OPTIONS,
+  type AtlasExtraSectionKey,
   DEFAULT_PDF_BRANDING,
   DEFAULT_SITE_COMMUNITY,
   DEFAULT_VIDEO_CATEGORIES,
   type FlashcardItem,
+  INDIA_STATES_AND_UTS,
+  type IndiaStateExtraItem,
   type JobUpdateItem,
   LOGO_URL,
   type NotificationItem,
@@ -118,6 +122,7 @@ type SectionKey =
   | 'mocks'
   | 'analytics'
   | 'flashcards'
+  | 'atlas'
   | 'materials'
   | 'courses'
   | 'videos'
@@ -199,6 +204,7 @@ const SECTION_GUIDE: Record<SectionKey, string> = {
   mocks: 'Manage full-length Mock Tests, Sectional Tests, Previous-Year Papers, and scheduled Mega Live Mocks.',
   analytics: 'Analyze how many times each Mock Test or Quiz was taken (CBT vs OMR) and spot the most missed questions.',
   flashcards: 'Create and edit one-tap Quick Revision Flashcards for GK, Polity, History, Science, and Computer.',
+  atlas: 'Add, edit, or publish extra facts, schemes, exam notes, and official links for each Indian State & UT in the India Atlas.',
   materials: 'Upload PDF study notes or attach external PDF links for students to read and save.',
   courses: 'Create free video/lesson courses and manage their lesson checklists.',
   videos: 'Publish educational YouTube classes & Shorts with live URL parsing, thumbnails, categories, and featured flags.',
@@ -239,6 +245,9 @@ export const AdminPage: React.FC = () => {
     saveFlashcardDoc,
     deleteFlashcardDoc,
     flashcardsRulePending,
+    saveAtlasExtraDoc,
+    deleteAtlasExtraDoc,
+    atlasExtrasRulePending,
     saveMaterialDoc,
     deleteMaterialDoc,
     saveCourseDoc,
@@ -453,6 +462,12 @@ export const AdminPage: React.FC = () => {
   const [newSubName, setNewSubName] = useState('');
   const [newSubBusy, setNewSubBusy] = useState(false);
   const [flashcardModal, setFlashcardModal] = useState<{ mode: 'add' | 'edit'; item: FlashcardItem } | null>(null);
+  const [atlasStateFilter, setAtlasStateFilter] = useState<string>('all');
+  const [atlasExtraModal, setAtlasExtraModal] = useState<{
+    mode: 'add' | 'edit';
+    item: IndiaStateExtraItem;
+    showTranslations?: boolean;
+  } | null>(null);
   const [megaPickerId, setMegaPickerId] = useState<string>('');
   const [megaScheduleInput, setMegaScheduleInput] = useState<string>(() => {
     const d = new Date(Date.now() + 24 * 60 * 60 * 1000);
@@ -612,6 +627,31 @@ export const AdminPage: React.FC = () => {
           fc.category.toLowerCase().includes(q))
     );
   }, [state.flashcards, searchTerm, statusFilter]);
+
+  const atlasExtraCountsByState = useMemo(() => {
+    const map: Record<string, number> = {};
+    for (const item of state.atlasStateExtras || []) {
+      map[item.stateKey] = (map[item.stateKey] || 0) + 1;
+    }
+    return map;
+  }, [state.atlasStateExtras]);
+
+  const atlasExtraFiltered = useMemo(() => {
+    const q = searchTerm.trim().toLowerCase();
+    return (state.atlasStateExtras || []).filter((item) => {
+      if (!matchesStatus(item.published)) return false;
+      if (atlasStateFilter !== 'all' && item.stateKey !== atlasStateFilter) return false;
+      if (!q) return true;
+      return (
+        item.stateKey.toLowerCase().includes(q) ||
+        item.stateCode.toLowerCase().includes(q) ||
+        item.title.toLowerCase().includes(q) ||
+        item.content.toLowerCase().includes(q) ||
+        (item.titleBn && item.titleBn.toLowerCase().includes(q)) ||
+        (item.titleHi && item.titleHi.toLowerCase().includes(q))
+      );
+    });
+  }, [state.atlasStateExtras, searchTerm, statusFilter, atlasStateFilter]);
 
   const courseFiltered = useMemo(() => {
     const q = searchTerm.trim().toLowerCase();
@@ -997,6 +1037,12 @@ export const AdminPage: React.FC = () => {
           count: state.flashcards.length,
         },
         {
+          key: 'atlas',
+          label: t.admin.sections.atlas,
+          icon: <Globe className="h-4 w-4" />,
+          count: (state.atlasStateExtras || []).length,
+        },
+        {
           key: 'materials',
           label: t.admin.sections.materials,
           icon: <FileText className="h-4 w-4" />,
@@ -1139,6 +1185,7 @@ export const AdminPage: React.FC = () => {
     setSearchTerm('');
     setStatusFilter('all');
     setVideoCategoryFilter('all');
+    setAtlasStateFilter('all');
     setPage(1);
   };
 
@@ -1222,6 +1269,7 @@ export const AdminPage: React.FC = () => {
       if (kind === 'qb') await deleteQuestionDoc(id);
       else if (kind === 'quizzes' || kind === 'mocks') await deleteTestDoc(id);
       else if (kind === 'flashcards') await deleteFlashcardDoc(id);
+      else if (kind === 'atlas') await deleteAtlasExtraDoc(id);
       else if (kind === 'materials') await deleteMaterialDoc(id);
       else if (kind === 'courses') await deleteCourseDoc(id);
       else if (kind === 'videos') await deleteVideoDoc(id);
@@ -1253,6 +1301,9 @@ export const AdminPage: React.FC = () => {
       } else if (kind === 'flashcards') {
         const fc = state.flashcards.find((item) => item.id === id);
         if (fc) await saveFlashcardDoc({ ...fc, published: false }, 'unpublish');
+      } else if (kind === 'atlas') {
+        const item = (state.atlasStateExtras || []).find((x) => x.id === id);
+        if (item) await saveAtlasExtraDoc({ ...item, published: false }, 'unpublish');
       } else if (kind === 'courses') {
         const crs = state.courses.find((item) => item.id === id);
         if (crs) await saveCourseDoc({ ...crs, published: false }, 'unpublish');
@@ -1859,6 +1910,12 @@ export const AdminPage: React.FC = () => {
                         dashboardCounts !== null
                           ? `${dashboardCounts.coursesPublished}/${dashboardCounts.coursesTotal} live`
                           : `${state.courses.length} items`,
+                    },
+                    {
+                      key: 'atlas' as SectionKey,
+                      title: 'India Atlas Details',
+                      hint: 'Extra info per State & UT',
+                      stat: `${(state.atlasStateExtras || []).length} entries`,
                     },
                     {
                       key: 'videos' as SectionKey,
@@ -3255,6 +3312,219 @@ export const AdminPage: React.FC = () => {
                             </td>
                           </tr>
                         ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+
+                <PaginationBar page={safePage} totalPages={totalPages} totalCount={totalCount} onPageChange={setPage} />
+              </div>
+            );
+          })()}
+
+          {/* 4C. INDIA ATLAS EXTRA STATE DETAILS */}
+          {section === 'atlas' && (() => {
+            const { slice, totalPages, safePage, totalCount } = paginate(atlasExtraFiltered);
+            const defaultSelectedState =
+              atlasStateFilter !== 'all'
+                ? INDIA_STATES_AND_UTS.find((s) => s.key === atlasStateFilter) || INDIA_STATES_AND_UTS[27]
+                : INDIA_STATES_AND_UTS[27]; // West Bengal default
+            return (
+              <div className="space-y-4">
+                {atlasExtrasRulePending && (
+                  <div className="flex items-start gap-2.5 rounded-xl border border-amber-300 bg-amber-50 p-3.5 text-xs font-medium text-amber-900 dark:border-amber-700/60 dark:bg-amber-950/40 dark:text-amber-200">
+                    <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
+                    <div>
+                      <strong>Firestore rule publish pending:</strong> Publish the updated{' '}
+                      <code className="rounded bg-amber-100 px-1 py-0.5 font-mono text-[11px] dark:bg-amber-900/50">
+                        atlasStateExtras
+                      </code>{' '}
+                      rule in Firebase Console so state details sync across all devices. Saved entries still appear in India Atlas on this browser right now.
+                    </div>
+                  </div>
+                )}
+
+                <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+                  <div className="flex flex-wrap items-center gap-2.5">
+                    <select
+                      value={atlasStateFilter}
+                      onChange={(e) => {
+                        setAtlasStateFilter(e.target.value);
+                        setPage(1);
+                      }}
+                      className="h-10 max-w-[260px] rounded-xl border border-slate-200 bg-white px-3 text-sm font-medium text-slate-800 dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)] dark:text-white"
+                    >
+                      <option value="all">
+                        All 36 States &amp; UTs ({(state.atlasStateExtras || []).length})
+                      </option>
+                      {INDIA_STATES_AND_UTS.map((st) => {
+                        const cnt = atlasExtraCountsByState[st.key] || 0;
+                        return (
+                          <option key={st.key} value={st.key}>
+                            {st.name.en} ({st.code}){cnt > 0 ? ` — ${cnt}` : ''}
+                          </option>
+                        );
+                      })}
+                    </select>
+                    <SearchBar value={searchTerm} onChange={(v) => { setSearchTerm(v); setPage(1); }} />
+                    <StatusFilter
+                      value={statusFilter}
+                      onChange={(v) => { setStatusFilter(v); setPage(1); }}
+                    />
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Link
+                      to="/india-map"
+                      className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)] dark:text-slate-200 dark:hover:bg-[var(--dark-soft)]"
+                    >
+                      <ExternalLink className="h-3.5 w-3.5" />
+                      <span>Preview Atlas</span>
+                    </Link>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setAtlasExtraModal({
+                          mode: 'add',
+                          item: {
+                            id: `ase_${Date.now()}`,
+                            stateKey: defaultSelectedState.key,
+                            stateCode: defaultSelectedState.code,
+                            category: 'extra',
+                            title: '',
+                            content: '',
+                            titleBn: '',
+                            titleHi: '',
+                            contentBn: '',
+                            contentHi: '',
+                            linkUrl: '',
+                            sortOrder: 100,
+                            published: true,
+                          },
+                          showTranslations: false,
+                        })
+                      }
+                      className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-[var(--navy)] px-4 text-sm font-bold text-white hover:bg-[var(--navy-soft)] dark:bg-[var(--yellow)] dark:text-[var(--accent-ink)]"
+                    >
+                      <Plus className="h-4 w-4" />
+                      <span>Add State Detail</span>
+                    </button>
+                  </div>
+                </div>
+
+                {slice.length === 0 ? (
+                  <EmptyState
+                    onReset={
+                      searchTerm || statusFilter !== 'all' || atlasStateFilter !== 'all'
+                        ? resetFilters
+                        : undefined
+                    }
+                  />
+                ) : (
+                  <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)]">
+                    <table className="w-full text-left text-sm">
+                      <thead className="border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase text-slate-500 dark:border-[var(--dark-line)] dark:bg-[var(--dark-soft)] dark:text-[var(--dark-muted)]">
+                        <tr>
+                          <th className="px-4 py-3">State / UT</th>
+                          <th className="px-4 py-3">Section</th>
+                          <th className="px-4 py-3">Title &amp; Details</th>
+                          <th className="px-4 py-3">Last updated</th>
+                          <th className="px-4 py-3">{t.common.status}</th>
+                          <th className="px-4 py-3 text-right">{t.common.actions}</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-200 dark:divide-[var(--dark-line)]">
+                        {slice.map((item) => {
+                          const secOpt = ATLAS_EXTRA_SECTION_OPTIONS.find(
+                            (o) => o.key === item.category
+                          );
+                          const hasBn = Boolean(item.titleBn || item.contentBn);
+                          const hasHi = Boolean(item.titleHi || item.contentHi);
+                          return (
+                            <tr key={item.id}>
+                              <td className="px-4 py-3 whitespace-nowrap">
+                                <div className="flex items-center gap-2">
+                                  <span className="inline-flex h-6 min-w-[28px] items-center justify-center rounded-md bg-[var(--soft-tint)] px-1.5 font-mono text-[11px] font-bold text-[var(--navy)] dark:bg-[var(--dark-soft)] dark:text-[var(--yellow)]">
+                                    {item.stateCode}
+                                  </span>
+                                  <span className="font-semibold text-slate-900 dark:text-white">
+                                    {item.stateKey}
+                                  </span>
+                                </div>
+                              </td>
+                              <td className="px-4 py-3 whitespace-nowrap">
+                                <span className="inline-block rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-xs font-semibold text-slate-700 dark:border-[var(--dark-line)] dark:bg-[var(--dark-soft)] dark:text-slate-200">
+                                  {secOpt ? secOpt.label : item.category}
+                                </span>
+                              </td>
+                              <td className="max-w-md px-4 py-3">
+                                <div className="font-semibold text-slate-900 dark:text-white">
+                                  {item.title}
+                                </div>
+                                <div className="mt-0.5 line-clamp-2 text-xs text-slate-600 dark:text-[var(--dark-muted)]">
+                                  {item.content}
+                                </div>
+                                <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                                  {item.linkUrl && (
+                                    <a
+                                      href={item.linkUrl}
+                                      target="_blank"
+                                      rel="noopener noreferrer"
+                                      className="inline-flex items-center gap-1 text-[11px] font-semibold text-teal-700 hover:underline dark:text-teal-300"
+                                    >
+                                      <ExternalLink className="h-3 w-3" />
+                                      <span>Link</span>
+                                    </a>
+                                  )}
+                                  {hasBn && (
+                                    <span className="rounded bg-emerald-50 px-1.5 py-0.5 text-[10px] font-bold text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300">
+                                      বাং
+                                    </span>
+                                  )}
+                                  {hasHi && (
+                                    <span className="rounded bg-indigo-50 px-1.5 py-0.5 text-[10px] font-bold text-indigo-700 dark:bg-indigo-950/50 dark:text-indigo-300">
+                                      हिं
+                                    </span>
+                                  )}
+                                </div>
+                              </td>
+                              <td className="px-4 py-3 font-mono-num text-xs text-slate-500 dark:text-[var(--dark-muted)]">
+                                {item.updatedAt || '—'}
+                              </td>
+                              <td className="px-4 py-3">
+                                <PublishToggleButton
+                                  published={item.published}
+                                  onToggle={() =>
+                                    void saveAtlasExtraDoc(
+                                      { ...item, published: !item.published },
+                                      item.published ? 'unpublish' : 'publish'
+                                    )
+                                  }
+                                />
+                              </td>
+                              <td className="px-4 py-3 text-right">
+                                <ActionButtons
+                                  onEdit={() =>
+                                    setAtlasExtraModal({
+                                      mode: 'edit',
+                                      item: { ...item },
+                                      showTranslations: Boolean(
+                                        item.titleBn || item.contentBn || item.titleHi || item.contentHi
+                                      ),
+                                    })
+                                  }
+                                  onDelete={() =>
+                                    setDeleteTarget({
+                                      kind: 'atlas',
+                                      id: item.id,
+                                      label: `${item.stateKey}: ${item.title.slice(0, 50)}`,
+                                      isPublished: item.published,
+                                    })
+                                  }
+                                />
+                              </td>
+                            </tr>
+                          );
+                        })}
                       </tbody>
                     </table>
                   </div>
@@ -5962,6 +6232,7 @@ export const AdminPage: React.FC = () => {
           deleteTarget.kind === 'qb' ||
           deleteTarget.kind === 'quizzes' ||
           deleteTarget.kind === 'mocks' ||
+          deleteTarget.kind === 'atlas' ||
           deleteTarget.kind === 'courses' ||
           deleteTarget.kind === 'videos';
         return (
@@ -7700,6 +7971,293 @@ export const AdminPage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setFlashcardModal(null)}
+                className="rounded-xl border border-slate-200 px-4 py-2 text-sm font-semibold dark:border-[var(--dark-line)]"
+              >
+                {t.common.cancel}
+              </button>
+              <button
+                type="submit"
+                disabled={savingBusy}
+                className="rounded-xl bg-[var(--navy)] px-4 py-2 text-sm font-bold text-white disabled:opacity-60 dark:bg-[var(--yellow)] dark:text-[var(--accent-ink)]"
+              >
+                {savingBusy ? 'Saving…' : t.common.save}
+              </button>
+            </div>
+          </form>
+        </ModalShell>
+      )}
+
+      {/* India Atlas State Extra Details Modal */}
+      {atlasExtraModal && (
+        <ModalShell
+          title={
+            atlasExtraModal.mode === 'add'
+              ? 'Add State / UT Extra Detail'
+              : 'Edit State / UT Extra Detail'
+          }
+          onClose={() => setAtlasExtraModal(null)}
+        >
+          <form
+            onSubmit={async (e) => {
+              e.preventDefault();
+              if (!atlasExtraModal.item.title.trim() || !atlasExtraModal.item.content.trim()) return;
+              setSavingBusy(true);
+              try {
+                await saveAtlasExtraDoc(
+                  atlasExtraModal.item,
+                  atlasExtraModal.mode === 'add' ? 'create' : 'update'
+                );
+                setAtlasExtraModal(null);
+                showToast('State extra detail saved!');
+              } finally {
+                setSavingBusy(false);
+              }
+            }}
+            className="space-y-3"
+          >
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div>
+                <label className="mb-1 block text-xs font-semibold">State / Union Territory *</label>
+                <select
+                  value={atlasExtraModal.item.stateKey}
+                  onChange={(e) => {
+                    const st = INDIA_STATES_AND_UTS.find((s) => s.key === e.target.value);
+                    setAtlasExtraModal({
+                      ...atlasExtraModal,
+                      item: {
+                        ...atlasExtraModal.item,
+                        stateKey: e.target.value,
+                        stateCode: st ? st.code : atlasExtraModal.item.stateCode,
+                      },
+                    });
+                  }}
+                  className="h-9 w-full rounded-lg border border-slate-200 bg-white px-2.5 text-sm dark:border-[var(--dark-line)] dark:bg-[var(--dark-soft)] dark:text-white"
+                >
+                  {INDIA_STATES_AND_UTS.map((st) => (
+                    <option key={st.key} value={st.key}>
+                      {st.name.en} ({st.code}) · {st.type}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label className="mb-1 block text-xs font-semibold">Atlas Section *</label>
+                <select
+                  value={atlasExtraModal.item.category}
+                  onChange={(e) =>
+                    setAtlasExtraModal({
+                      ...atlasExtraModal,
+                      item: {
+                        ...atlasExtraModal.item,
+                        category: e.target.value as AtlasExtraSectionKey,
+                      },
+                    })
+                  }
+                  className="h-9 w-full rounded-lg border border-slate-200 bg-white px-2.5 text-sm dark:border-[var(--dark-line)] dark:bg-[var(--dark-soft)] dark:text-white"
+                >
+                  {ATLAS_EXTRA_SECTION_OPTIONS.map((opt) => (
+                    <option key={opt.key} value={opt.key}>
+                      {opt.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+
+            <div>
+              <label className="mb-1 block text-xs font-semibold">Heading / Label *</label>
+              <input
+                type="text"
+                required
+                maxLength={160}
+                placeholder="e.g. WBCS Special Scheme / New Airport / GI Tag 2026"
+                value={atlasExtraModal.item.title}
+                onChange={(e) =>
+                  setAtlasExtraModal({
+                    ...atlasExtraModal,
+                    item: { ...atlasExtraModal.item, title: e.target.value },
+                  })
+                }
+                className="h-9 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm dark:border-[var(--dark-line)] dark:bg-[var(--dark-soft)] dark:text-white"
+              />
+            </div>
+
+            <div>
+              <label className="mb-1 block text-xs font-semibold">Details / Information *</label>
+              <textarea
+                rows={4}
+                required
+                maxLength={1200}
+                placeholder="Write important exam facts, extra notes, statistics, or updates for students..."
+                value={atlasExtraModal.item.content}
+                onChange={(e) =>
+                  setAtlasExtraModal({
+                    ...atlasExtraModal,
+                    item: { ...atlasExtraModal.item, content: e.target.value },
+                  })
+                }
+                className="w-full rounded-lg border border-slate-200 bg-white p-2.5 text-sm dark:border-[var(--dark-line)] dark:bg-[var(--dark-soft)] dark:text-white"
+              />
+            </div>
+
+            <div className="grid gap-3 sm:grid-cols-3">
+              <div className="sm:col-span-2">
+                <label className="mb-1 block text-xs font-semibold">
+                  Reference / Official Link (Optional)
+                </label>
+                <input
+                  type="url"
+                  maxLength={512}
+                  placeholder="https://wb.gov.in/..."
+                  value={atlasExtraModal.item.linkUrl || ''}
+                  onChange={(e) =>
+                    setAtlasExtraModal({
+                      ...atlasExtraModal,
+                      item: { ...atlasExtraModal.item, linkUrl: e.target.value },
+                    })
+                  }
+                  className="h-9 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm dark:border-[var(--dark-line)] dark:bg-[var(--dark-soft)] dark:text-white"
+                />
+              </div>
+
+              <div>
+                <label className="mb-1 block text-xs font-semibold">Display Order</label>
+                <input
+                  type="number"
+                  min={0}
+                  max={10000}
+                  value={atlasExtraModal.item.sortOrder ?? 100}
+                  onChange={(e) =>
+                    setAtlasExtraModal({
+                      ...atlasExtraModal,
+                      item: {
+                        ...atlasExtraModal.item,
+                        sortOrder: Number(e.target.value || 100),
+                      },
+                    })
+                  }
+                  className="h-9 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm dark:border-[var(--dark-line)] dark:bg-[var(--dark-soft)] dark:text-white"
+                />
+              </div>
+            </div>
+
+            <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-2.5 dark:border-[var(--dark-line)] dark:bg-[var(--dark-soft)]/40">
+              <button
+                type="button"
+                onClick={() =>
+                  setAtlasExtraModal({
+                    ...atlasExtraModal,
+                    showTranslations: !atlasExtraModal.showTranslations,
+                  })
+                }
+                className="flex w-full items-center justify-between text-xs font-bold text-slate-700 dark:text-slate-200"
+              >
+                <span>বাংলা ও हिन्दी অনুবাদ (ঐচ্ছিক / Optional Translations)</span>
+                <ChevronDown
+                  className={`h-4 w-4 transition-transform ${
+                    atlasExtraModal.showTranslations ? 'rotate-180' : ''
+                  }`}
+                />
+              </button>
+
+              {atlasExtraModal.showTranslations && (
+                <div className="mt-3 space-y-2.5 border-t border-slate-200 pt-2.5 dark:border-[var(--dark-line)]">
+                  <div>
+                    <label className="mb-1 block text-[11px] font-semibold">
+                      বাংলা শিরোনাম (Bengali Title)
+                    </label>
+                    <input
+                      type="text"
+                      maxLength={180}
+                      value={atlasExtraModal.item.titleBn || ''}
+                      onChange={(e) =>
+                        setAtlasExtraModal({
+                          ...atlasExtraModal,
+                          item: { ...atlasExtraModal.item, titleBn: e.target.value },
+                        })
+                      }
+                      placeholder="বাংলা শিরোনাম লিখুন (খালি রাখলে ইংরেজি দেখাবে)"
+                      className="h-8 w-full rounded-lg border border-slate-200 bg-white px-2.5 text-xs dark:border-[var(--dark-line)] dark:bg-[var(--dark-soft)] dark:text-white"
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-[11px] font-semibold">
+                      বাংলা বিবরণ (Bengali Details)
+                    </label>
+                    <textarea
+                      rows={2}
+                      maxLength={1200}
+                      value={atlasExtraModal.item.contentBn || ''}
+                      onChange={(e) =>
+                        setAtlasExtraModal({
+                          ...atlasExtraModal,
+                          item: { ...atlasExtraModal.item, contentBn: e.target.value },
+                        })
+                      }
+                      placeholder="বাংলায় অতিরিক্ত তথ্য লিখুন..."
+                      className="w-full rounded-lg border border-slate-200 bg-white p-2 text-xs dark:border-[var(--dark-line)] dark:bg-[var(--dark-soft)] dark:text-white"
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-[11px] font-semibold">
+                      हिन्दी शीर्षक (Hindi Title)
+                    </label>
+                    <input
+                      type="text"
+                      maxLength={180}
+                      value={atlasExtraModal.item.titleHi || ''}
+                      onChange={(e) =>
+                        setAtlasExtraModal({
+                          ...atlasExtraModal,
+                          item: { ...atlasExtraModal.item, titleHi: e.target.value },
+                        })
+                      }
+                      placeholder="हिन्दी शीर्षक दर्ज करें (खाली छोड़ने पर अंग्रेज़ी दिखेगा)"
+                      className="h-8 w-full rounded-lg border border-slate-200 bg-white px-2.5 text-xs dark:border-[var(--dark-line)] dark:bg-[var(--dark-soft)] dark:text-white"
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-[11px] font-semibold">
+                      हिन्दी विवरण (Hindi Details)
+                    </label>
+                    <textarea
+                      rows={2}
+                      maxLength={1200}
+                      value={atlasExtraModal.item.contentHi || ''}
+                      onChange={(e) =>
+                        setAtlasExtraModal({
+                          ...atlasExtraModal,
+                          item: { ...atlasExtraModal.item, contentHi: e.target.value },
+                        })
+                      }
+                      placeholder="हिन्दी में अतिरिक्त जानकारी लिखें..."
+                      className="w-full rounded-lg border border-slate-200 bg-white p-2 text-xs dark:border-[var(--dark-line)] dark:bg-[var(--dark-soft)] dark:text-white"
+                    />
+                  </div>
+                </div>
+              )}
+            </div>
+
+            <label className="flex items-center gap-2 text-sm font-medium">
+              <input
+                type="checkbox"
+                checked={atlasExtraModal.item.published}
+                onChange={(e) =>
+                  setAtlasExtraModal({
+                    ...atlasExtraModal,
+                    item: { ...atlasExtraModal.item, published: e.target.checked },
+                  })
+                }
+                className="h-4 w-4 accent-[var(--navy)]"
+              />
+              <span>{t.common.published}</span>
+            </label>
+
+            <div className="flex justify-end gap-2 pt-2">
+              <button
+                type="button"
+                onClick={() => setAtlasExtraModal(null)}
                 className="rounded-xl border border-slate-200 px-4 py-2 text-sm font-semibold dark:border-[var(--dark-line)]"
               >
                 {t.common.cancel}

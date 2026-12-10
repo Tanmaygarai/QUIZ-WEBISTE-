@@ -406,6 +406,7 @@ export const bn: TranslationSchema = {
       mocks: 'মক টেস্ট',
       analytics: 'টেস্ট অ্যানালিটিক্স',
       flashcards: 'ফ্ল্যাশকার্ড',
+      atlas: 'ইন্ডিয়া অ্যাটলাস তথ্য',
       materials: 'স্টাডি ম্যাটেরিয়াল',
       courses: 'কোর্স',
       videos: 'ভিডিও',

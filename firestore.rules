@@ -615,6 +615,37 @@ service cloud.firestore {
         && data.updatedAt is timestamp;
     }
 
+    function isValidAtlasStateExtra(data) {
+      return data.keys().hasAll([
+          'id', 'stateKey', 'stateCode', 'category',
+          'title', 'content', 'published', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'stateKey', 'stateCode', 'category',
+          'title', 'content', 'titleBn', 'titleHi',
+          'contentBn', 'contentHi', 'linkUrl', 'sortOrder',
+          'published', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && data.stateKey is string && data.stateKey.size() >= 2 && data.stateKey.size() <= 80
+        && data.stateCode is string && data.stateCode.size() >= 2 && data.stateCode.size() <= 6 && data.stateCode.matches('^[A-Z]{2,4}$')
+        && (
+          data.category == 'extra' || data.category == 'basics' || data.category == 'demographics' ||
+          data.category == 'education' || data.category == 'economy' || data.category == 'geography' ||
+          data.category == 'culture' || data.category == 'tourism' || data.category == 'facts'
+        )
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 160
+        && data.content is string && data.content.size() >= 1 && data.content.size() <= 1200
+        && isOptString(data, 'titleBn', 180)
+        && isOptString(data, 'titleHi', 180)
+        && isOptString(data, 'contentBn', 1200)
+        && isOptString(data, 'contentHi', 1200)
+        && isOptHttpUrl(data, 'linkUrl', 512)
+        && (!('sortOrder' in data) || (data.sortOrder is int && data.sortOrder >= 0 && data.sortOrder <= 10000))
+        && data.published is bool
+        && data.updatedAt is timestamp;
+    }
+
     function isValidTestPracticeStats(data) {
       return data.keys().hasAll([
           'testId', 'published', 'totalAttempts', 'uniqueLearners',
@@ -1340,6 +1371,26 @@ service cloud.firestore {
           'published', 'updatedAt'
         ]);
       allow delete: if isValidId(docId) && isAdmin();
+    }
+
+    // India Atlas Admin Extra State Details (Published readable publicly, Admin CRUD)
+    match /atlasStateExtras/{extraId} {
+      allow get: if isValidId(extraId) && (existing().published == true || isAdmin());
+      allow list: if existing().published == true || isAdmin();
+      allow create: if isValidId(extraId) && isAdmin()
+        && isValidAtlasStateExtra(incoming())
+        && incoming().id == extraId
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(extraId) && isAdmin()
+        && isValidAtlasStateExtra(incoming())
+        && incoming().id == existing().id
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'stateKey', 'stateCode', 'category', 'title', 'content',
+          'titleBn', 'titleHi', 'contentBn', 'contentHi',
+          'linkUrl', 'sortOrder', 'published', 'updatedAt'
+        ]);
+      allow delete: if isValidId(extraId) && isAdmin();
     }
   }
 }

@@ -67,6 +67,7 @@
       color: var(--text);
       font-family: 'Inter', 'Noto Sans Bengali', 'Noto Sans Devanagari', system-ui, -apple-system, sans-serif;
       line-height: 1.5;
+      overflow-x: hidden;
       -webkit-font-smoothing: antialiased;
     }
 
@@ -745,12 +746,14 @@
       right: 0;
       bottom: 0;
       width: min(530px, 100vw);
+      max-width: 100vw;
       background: var(--surface);
       border-left: 1px solid var(--border);
       box-shadow: var(--shadow-lg);
       z-index: 50;
       display: flex;
       flex-direction: column;
+      overflow: hidden;
       transform: translateX(100%);
       transition: transform var(--transition);
     }
@@ -766,6 +769,7 @@
       justify-content: space-between;
       gap: 12px;
       background: var(--surface-alt);
+      flex-shrink: 0;
     }
 
     .drawer-identity {
@@ -816,12 +820,20 @@
     .drawer-close:hover { background: var(--bg); }
 
     .drawer-body {
-      flex: 1;
+      flex: 1 1 auto;
+      min-height: 0;
       overflow-y: auto;
+      overflow-x: hidden;
+      -webkit-overflow-scrolling: touch;
       padding: 14px 18px 28px;
       display: flex;
       flex-direction: column;
       gap: 13px;
+    }
+
+    .drawer-body > * {
+      flex-shrink: 0;
+      min-width: 0;
     }
 
     /* Action Toolbar + Speech Bar + Share */
@@ -1009,6 +1021,27 @@
       gap: 4px;
     }
     .portal-link:hover { text-decoration: underline; }
+
+    .extra-detail-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--primary);
+      border-radius: 9px;
+      padding: 10px 12px;
+    }
+    .extra-detail-title {
+      font-size: 12.5px;
+      font-weight: 800;
+      color: var(--primary);
+      margin-bottom: 4px;
+    }
+    .extra-detail-body {
+      font-size: 13px;
+      line-height: 1.5;
+      color: var(--text);
+      white-space: pre-line;
+      word-break: break-word;
+    }
 
     /* Verify "!" Badge + Tooltip */
     .verify-badge {
@@ -1363,8 +1396,8 @@
       .search-wrap { width: 100%; }
 
       .map-card {
-        min-height: 440px;
-        height: 68vh;
+        min-height: 360px;
+        height: calc(100vh - 115px);
       }
 
       .legend-card {
@@ -1375,12 +1408,13 @@
       }
 
       .detail-drawer, .detail-drawer.wide {
-        top: auto;
+        top: 6px;
         left: 0;
         right: 0;
         bottom: 0;
         width: 100%;
-        height: 85vh;
+        height: auto;
+        max-height: calc(100vh - 6px);
         border-left: none;
         border-top: 1px solid var(--border);
         border-radius: 16px 16px 0 0;
@@ -1388,6 +1422,26 @@
       }
 
       .detail-drawer.open { transform: translateY(0); }
+      .drawer-header { padding: 10px 14px; }
+      .drawer-title { font-size: 16.5px; }
+      .drawer-body { padding: 12px 14px 24px; gap: 11px; }
+      .drawer-actions {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 7px;
+      }
+      .drawer-actions .btn {
+        min-width: 0 !important;
+        width: 100%;
+        justify-content: center;
+        white-space: normal;
+        line-height: 1.2;
+        text-align: center;
+        height: auto;
+        min-height: 36px;
+        padding: 6px 8px;
+        font-size: 12px;
+      }
       .kv-grid { grid-template-columns: 1fr; }
     }
 
@@ -1731,6 +1785,8 @@
         secTourism: "7. Tourism",
         secFacts: "8. Did You Know?",
         secAiNotes: "9. AI Notes & Sources",
+        secExtra: "✨ Extra Details & Updates",
+        officialLinkLbl: "Reference Link ↗",
         lblType: "Type & Code",
         lblCapital: "Capital",
         lblFormed: "Formation Date",
@@ -1878,6 +1934,8 @@
         secTourism: "৭. পর্যটন ও প্রকৃতি",
         secFacts: "৮. আপনি কি জানতেন?",
         secAiNotes: "৯. এআই নোট ও সূত্র",
+        secExtra: "✨ অতিরিক্ত তথ্য ও আপডেট",
+        officialLinkLbl: "অফিসিয়াল / রেফারেন্স লিংক ↗",
         lblType: "ধরন ও কোড",
         lblCapital: "রাজধানী",
         lblFormed: "গঠন তারিখ",
@@ -2025,6 +2083,8 @@
         secTourism: "7. पर्यटन एवं वन्यजीव",
         secFacts: "8. क्या आप जानते हैं?",
         secAiNotes: "9. AI नोट्स और स्रोत",
+        secExtra: "✨ अतिरिक्त जानकारी और अपडेट",
+        officialLinkLbl: "आधिकारिक / संदर्भ लिंक ↗",
         lblType: "प्रकार और कोड",
         lblCapital: "राजधानी",
         lblFormed: "गठन तिथि",
@@ -74709,7 +74769,8 @@
       economy: { updated: "2023–24 / 2024–25", source: { en: "MoSPI State Accounts & RBI Handbook", bn: "MoSPI রাজ্য পরিসংখ্যান ও RBI", hi: "MoSPI राज्य खाते एवं RBI हैंडबुक" } },
       geography: { updated: "2024–25", source: { en: "Survey of India & IMD Climate Data", bn: "Survey of India ও আবহাওয়া দপ্তর", hi: "भारतीय सर्वेक्षण विभाग एवं IMD" } },
       culture: { updated: "2024–25", source: { en: "Ministry of Culture & Sahitya Akademi", bn: "কেন্দ্রীয় সংস্কৃতি মন্ত্রক ও রাজ্য পোর্টাল", hi: "संस्कृति मंत्रालय एवं राज्य पोर्टल" } },
-      tourism: { updated: "2024–25", source: { en: "Incredible India, AAI, WII & UNESCO", bn: "Incredible India, AAI, WII ও UNESCO", hi: "अतुल्य भारत, AAI, WII एवं यूनेस्को" } }
+      tourism: { updated: "2024–25", source: { en: "Incredible India, AAI, WII & UNESCO", bn: "Incredible India, AAI, WII ও UNESCO", hi: "अतुल्य भारत, AAI, WII एवं यूनेस्को" } },
+      extra: { updated: "2026", source: { en: "Learn with TG Admin Curated", bn: "Learn with TG অ্যাডমিন সংকলিত", hi: "Learn with TG एडमिन संकलित" } }
     };
 
     const TINY_UT_MARKERS = new Set([
@@ -74909,8 +74970,96 @@
       chatHistory: [],
       pendingPdfRequest: null,
       speechState: "idle", // 'idle' | 'speaking' | 'paused'
+      stateExtras: [],
       isTouch: window.matchMedia("(pointer: coarse)").matches
     };
+
+    function sanitizeExtraUrl(url) {
+      if (!url || typeof url !== "string") return "";
+      const s = url.trim();
+      return /^https?:\/\/.+/i.test(s) ? s : "";
+    }
+
+    function normalizeExtrasArray(raw) {
+      if (!Array.isArray(raw)) return [];
+      return raw
+        .filter((x) => x && typeof x.stateKey === "string" && x.published !== false && x.title && x.content)
+        .map((x) => ({
+          id: String(x.id || ""),
+          stateKey: String(x.stateKey || "").trim(),
+          stateCode: String(x.stateCode || "").trim(),
+          category: String(x.category || "extra").trim(),
+          title: String(x.title || "").trim(),
+          content: String(x.content || "").trim(),
+          titleBn: x.titleBn ? String(x.titleBn).trim() : "",
+          titleHi: x.titleHi ? String(x.titleHi).trim() : "",
+          contentBn: x.contentBn ? String(x.contentBn).trim() : "",
+          contentHi: x.contentHi ? String(x.contentHi).trim() : "",
+          linkUrl: sanitizeExtraUrl(x.linkUrl),
+          sortOrder: Number.isFinite(Number(x.sortOrder)) ? Number(x.sortOrder) : 100
+        }))
+        .sort((a, b) => a.sortOrder - b.sortOrder);
+    }
+
+    function loadStateExtrasFromStorage() {
+      try {
+        const raw = localStorage.getItem("tg_atlas_state_extras_v1");
+        if (!raw) return;
+        state.stateExtras = normalizeExtrasArray(JSON.parse(raw));
+      } catch {
+        // Ignore storage read errors
+      }
+    }
+
+    function getExtrasForState(stateName) {
+      return (state.stateExtras || []).filter((x) => x.stateKey === stateName);
+    }
+
+    function getExtraLocalized(item, lng) {
+      const l = lng || state.lang || "en";
+      const title =
+        l === "bn" && item.titleBn
+          ? item.titleBn
+          : l === "hi" && item.titleHi
+            ? item.titleHi
+            : item.title;
+      const content =
+        l === "bn" && item.contentBn
+          ? item.contentBn
+          : l === "hi" && item.contentHi
+            ? item.contentHi
+            : item.content;
+      return {
+        title: toNativeDigits(title, l),
+        content: toNativeDigits(content, l)
+      };
+    }
+
+    function renderExtraKvRowsHtml(items, lng) {
+      if (!items || !items.length) return "";
+      return items
+        .map((item) => {
+          const { title, content } = getExtraLocalized(item, lng);
+          const linkHtml = item.linkUrl
+            ? `<div style="margin-top:4px;"><a class="portal-link" href="${escapeHtml(item.linkUrl)}" target="_blank" rel="noopener noreferrer">${escapeHtml(t("officialLinkLbl", lng))}</a></div>`
+            : "";
+          return `<div class="kv-item full"><div class="kv-label">${escapeHtml(title)}</div><div class="kv-value" style="white-space:pre-line;font-weight:500;">${escapeHtml(content)}</div>${linkHtml}</div>`;
+        })
+        .join("");
+    }
+
+    function renderExtraStandaloneHtml(items, lng) {
+      if (!items || !items.length) return "";
+      return `<div style="display:flex;flex-direction:column;gap:8px;">${items
+        .map((item) => {
+          const { title, content } = getExtraLocalized(item, lng);
+          const linkHtml = item.linkUrl
+            ? `<div style="margin-top:6px;"><a class="portal-link" style="font-size:12px;" href="${escapeHtml(item.linkUrl)}" target="_blank" rel="noopener noreferrer">${escapeHtml(t("officialLinkLbl", lng))}</a></div>`
+            : "";
+          return `<div class="extra-detail-card"><div class="extra-detail-title">${escapeHtml(title)}</div><div class="extra-detail-body">${escapeHtml(content)}</div>${linkHtml}</div>`;
+        })
+        .join("")}</div>`;
+    }
 
     const dom = {
       brandLink: document.getElementById("brandLink"),
@@ -75382,12 +75531,18 @@
       const rivers = loc(d.rivers, lng);
       const econ = loc(d.economy, lng);
       const factsTxt = (d.facts?.[lng] || d.facts?.en || []).join(" ");
+      const extrasTxt = getExtrasForState(stateName)
+        .map((item) => {
+          const locItem = getExtraLocalized(item, lng);
+          return `${locItem.title}. ${locItem.content}`;
+        })
+        .join(" ");
       const script =
         lng === "bn"
-          ? `${sName}। রাজধানী ${cap}। সরকারি ভাষা ${langNames}। আয়তন ${d.area} বর্গ কিলোমিটার। জনসংখ্যা ${formatIndianNumber(d.population2011, "bn", false)}। সাক্ষরতার হার ${d.literacy} শতাংশ। প্রধান নদী ${rivers}। প্রধান অর্থনীতি ${econ}। ${factsTxt}`
+          ? `${sName}। রাজধানী ${cap}। সরকারি ভাষা ${langNames}। আয়তন ${d.area} বর্গ কিলোমিটার। জনসংখ্যা ${formatIndianNumber(d.population2011, "bn", false)}। সাক্ষরতার হার ${d.literacy} শতাংশ। প্রধান নদী ${rivers}। প্রধান অর্থনীতি ${econ}। ${factsTxt} ${extrasTxt}`
           : lng === "hi"
-          ? `${sName}। राजधानी ${cap}। आधिकारिक भाषाएं ${langNames}। क्षेत्रफल ${d.area} वर्ग किलोमीटर। जनसंख्या ${formatIndianNumber(d.population2011, "hi", false)}। साक्षरता दर ${d.literacy} प्रतिशत। प्रमुख नदियाँ ${rivers}। मुख्य अर्थव्यवस्था ${econ}। ${factsTxt}`
-          : `${sName}. Capital: ${cap}. Official languages: ${langNames}. Area: ${d.area} square kilometers. Population: ${formatIndianNumber(d.population2011, "en", false)}. Literacy rate: ${d.literacy} percent. Major rivers: ${rivers}. Main economy: ${econ}. ${factsTxt}`;
+          ? `${sName}। राजधानी ${cap}। आधिकारिक भाषाएं ${langNames}। क्षेत्रफल ${d.area} वर्ग किलोमीटर। जनसंख्या ${formatIndianNumber(d.population2011, "hi", false)}। साक्षरता दर ${d.literacy} प्रतिशत। प्रमुख नदियाँ ${rivers}। मुख्य अर्थव्यवस्था ${econ}। ${factsTxt} ${extrasTxt}`
+          : `${sName}. Capital: ${cap}. Official languages: ${langNames}. Area: ${d.area} square kilometers. Population: ${formatIndianNumber(d.population2011, "en", false)}. Literacy rate: ${d.literacy} percent. Major rivers: ${rivers}. Main economy: ${econ}. ${factsTxt} ${extrasTxt}`;
 
       const utter = new SpeechSynthesisUtterance(script);
       utter.lang = lng === "bn" ? "bn-IN" : lng === "hi" ? "hi-IN" : "en-IN";
@@ -75441,12 +75596,16 @@
         </div>
       `;
 
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 10000);
       fetch("/api/atlas/ai-summary", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(requestPayload)
+        body: JSON.stringify(requestPayload),
+        signal: controller.signal
       })
         .then(async (res) => {
+          clearTimeout(timeoutId);
           const data = await res.json().catch(() => ({}));
           if (!res.ok || !data.summary) throw new Error(data.error || `HTTP ${res.status}`);
           state.aiSummaryCache[cacheKey] = data;
@@ -75458,16 +75617,18 @@
           }
           renderAiSummarySlot(cacheKey, requestPayload, targetStateForNotes);
         })
-        .catch(() => {
+        .catch((err) => {
+          clearTimeout(timeoutId);
           const stillHere = document.getElementById("aiSummaryHost");
           if (!stillHere) return;
+          const detailMsg = err?.name === "AbortError" ? t("aiErrorFallback") : (err?.message || t("aiErrorFallback"));
           stillHere.innerHTML = `
             <div class="ai-summary-card">
               <div class="ai-summary-head">
                 <span class="ai-badge">✨ ${escapeHtml(t("aiSummaryTitle"))}</span>
                 <button type="button" id="retryAiSummaryBtn" class="btn btn-sm">${escapeHtml(t("aiRetry"))}</button>
               </div>
-              <p class="ai-summary-text" style="color:var(--text-muted);">${escapeHtml(t("aiErrorFallback"))}</p>
+              <p class="ai-summary-text" style="color:var(--text-muted);">${escapeHtml(detailMsg)}</p>
             </div>
           `;
           document.getElementById("retryAiSummaryBtn")?.addEventListener("click", () => {
@@ -75505,6 +75666,15 @@
       const perCapText = d.perCapitaLabel ? toNativeDigits(loc(d.perCapitaLabel)) : (d.perCapitaInr ? `₹${formatIndianLocaleNumber(d.perCapitaInr)}` : "—");
       const factsList = d.facts?.[state.lang] || d.facts?.en || [];
       const aiNoteData = d.aiNotes || state.aiNotes?.[stateName] || null;
+      const allExtras = getExtrasForState(stateName);
+      const extrasByCat = {
+        extra: [], basics: [], demographics: [], education: [], economy: [],
+        geography: [], culture: [], tourism: [], facts: []
+      };
+      allExtras.forEach((item) => {
+        const key = extrasByCat[item.category] ? item.category : "extra";
+        extrasByCat[key].push(item);
+      });
 
       const basicsHtml = `
         <div class="kv-grid">
@@ -75516,6 +75686,7 @@
             <div class="kv-label">${escapeHtml(t("lblSymbols"))} ${verifyBadgeHtml(isFieldVerified(d, "symbols"))}</div>
             <div class="kv-value">${escapeHtml(t("animalLbl"))}: ${escapeHtml(loc(d.symbols.animal))} · ${escapeHtml(t("birdLbl"))}: ${escapeHtml(loc(d.symbols.bird))} · ${escapeHtml(t("flowerLbl"))}: ${escapeHtml(loc(d.symbols.flower))}</div>
           </div>
+          ${renderExtraKvRowsHtml(extrasByCat.basics, state.lang)}
         </div>
       `;
 
@@ -75525,6 +75696,7 @@
           <div class="kv-item"><div class="kv-label">${escapeHtml(t("lblPopLatest"))} ${verifyBadgeHtml(isFieldVerified(d, "populationLatest"))}</div><div class="kv-value">${escapeHtml(toNativeDigits(loc(d.populationLatest)))}</div></div>
           <div class="kv-item"><div class="kv-label">${escapeHtml(t("lblDensity"))} ${verifyBadgeHtml(isFieldVerified(d, "density"))}</div><div class="kv-value">${formatIndianLocaleNumber(d.density)} ${escapeHtml(t("perSqKmUnit"))}</div></div>
           <div class="kv-item"><div class="kv-label">${escapeHtml(t("lblSexRatio"))} ${verifyBadgeHtml(isFieldVerified(d, "sexRatio"))}</div><div class="kv-value">${formatIndianLocaleNumber(d.sexRatio)}</div></div>
+          ${renderExtraKvRowsHtml(extrasByCat.demographics, state.lang)}
         </div>
       `;
 
@@ -75539,6 +75711,7 @@
           <div class="kv-item full"><div class="kv-label">${escapeHtml(t("lblScholarships"))}</div><div class="kv-value">${escapeHtml(loc(d.scholarships))}</div></div>
           <div class="kv-item full"><div class="kv-label">${escapeHtml(t("lblInstitutions"))}</div><div class="kv-value">${escapeHtml(loc(d.institutions))}</div></div>
           ${d.portal ? `<div class="kv-item full"><div class="kv-label">${escapeHtml(t("lblPortal"))}</div><div class="kv-value"><a class="portal-link" href="${escapeHtml(d.portal)}" target="_blank" rel="noopener noreferrer">${escapeHtml(t("visitPortal"))}</a></div></div>` : ""}
+          ${renderExtraKvRowsHtml(extrasByCat.education, state.lang)}
         </div>
       `;
 
@@ -75547,6 +75720,7 @@
           <div class="kv-item"><div class="kv-label">${escapeHtml(t("lblGdp"))} ${verifyBadgeHtml(isFieldVerified(d, "gdp"))}</div><div class="kv-value">${escapeHtml(gdpText)}</div></div>
           <div class="kv-item"><div class="kv-label">${escapeHtml(t("lblPerCapita"))} ${verifyBadgeHtml(isFieldVerified(d, "perCapitaIncome"))}</div><div class="kv-value">${escapeHtml(perCapText)}</div></div>
           <div class="kv-item full"><div class="kv-label">${escapeHtml(t("lblEconomy"))}</div><div class="kv-value">${escapeHtml(loc(d.economy))}</div></div>
+          ${renderExtraKvRowsHtml(extrasByCat.economy, state.lang)}
         </div>
       `;
 
@@ -75557,6 +75731,7 @@
           <div class="kv-item full"><div class="kv-label">${escapeHtml(t("lblBorders"))}</div><div class="kv-value">${escapeHtml(loc(d.borders))}</div></div>
           <div class="kv-item full"><div class="kv-label">${escapeHtml(t("lblRivers"))}</div><div class="kv-value">${escapeHtml(loc(d.rivers))}</div></div>
           <div class="kv-item full"><div class="kv-label">${escapeHtml(t("lblClimate"))}</div><div class="kv-value">${escapeHtml(loc(d.climate))}</div></div>
+          ${renderExtraKvRowsHtml(extrasByCat.geography, state.lang)}
         </div>
       `;
 
@@ -75564,6 +75739,7 @@
         <div class="kv-grid">
           <div class="kv-item full"><div class="kv-label">${escapeHtml(t("lblFestivals"))}</div><div class="kv-value">${escapeHtml(loc(d.festivals))}</div></div>
           <div class="kv-item full"><div class="kv-label">${escapeHtml(t("lblCulture"))}</div><div class="kv-value">${escapeHtml(loc(d.culture))}</div></div>
+          ${renderExtraKvRowsHtml(extrasByCat.culture, state.lang)}
         </div>
       `;
 
@@ -75573,10 +75749,21 @@
           <div class="kv-item full"><div class="kv-label">${escapeHtml(t("lblAirports"))}</div><div class="kv-value">${escapeHtml(loc(d.airports))}</div></div>
           <div class="kv-item full"><div class="kv-label">${escapeHtml(t("lblParks"))}</div><div class="kv-value">${escapeHtml(loc(d.parks))}</div></div>
           <div class="kv-item full"><div class="kv-label">${escapeHtml(t("lblUnesco"))}</div><div class="kv-value">${escapeHtml(loc(d.unesco))}</div></div>
+          ${renderExtraKvRowsHtml(extrasByCat.tourism, state.lang)}
         </div>
       `;
 
-      const factsHtml = `<ul class="facts-list">${factsList.map((f) => `<li>${escapeHtml(toNativeDigits(f))}</li>`).join("")}</ul>`;
+      const extraFactsItems = extrasByCat.facts.map((item) => {
+        const { title, content } = getExtraLocalized(item, state.lang);
+        const linkPart = item.linkUrl
+          ? ` <a class="portal-link" href="${escapeHtml(item.linkUrl)}" target="_blank" rel="noopener noreferrer">${escapeHtml(t("officialLinkLbl"))}</a>`
+          : "";
+        return `<li><strong>${escapeHtml(title)}:</strong> ${escapeHtml(content)}${linkPart}</li>`;
+      });
+      const factsHtml = `<ul class="facts-list">${factsList.map((f) => `<li>${escapeHtml(toNativeDigits(f))}</li>`).join("")}${extraFactsItems.join("")}</ul>`;
+      const extraStandaloneSection = extrasByCat.extra.length
+        ? sectionWrapperHtml("extra", t("secExtra"), renderExtraStandaloneHtml(extrasByCat.extra, state.lang), false)
+        : "";
 
       dom.drawerBody.innerHTML = `
         <div class="drawer-actions">
@@ -75612,6 +75799,7 @@
         <div id="aiSummaryHost"></div>
         <div id="miniQuizHost"></div>
 
+        ${extraStandaloneSection}
         ${sectionWrapperHtml("basics", t("secBasics"), basicsHtml, false)}
         ${sectionWrapperHtml("demographics", t("secDemographics"), demoHtml, false)}
         ${sectionWrapperHtml("education", t("secEducation"), eduHtml, false)}
@@ -76307,6 +76495,8 @@
       dom.aiChatSendBtn.disabled = true;
       const pendingNode = appendChatMessage("bot", "…");
 
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 12000);
       try {
         const res = await fetch("/api/atlas/ai-chat", {
           method: "POST",
@@ -76316,7 +76506,8 @@
             stateName: state.selectedState || null,
             compareStates: state.compareMode ? state.compareStates : [],
             lang: state.lang
-          })
+          }),
+          signal: controller.signal
         });
         const data = await res.json().catch(() => ({}));
         if (!res.ok || !data.answer) throw new Error(data.error || `HTTP ${res.status}`);
@@ -76328,9 +76519,10 @@
             sources: data.sources || []
           };
         }
-      } catch {
-        if (pendingNode) pendingNode.textContent = t("aiErrorFallback");
+      } catch (err) {
+        if (pendingNode) pendingNode.textContent = err?.message || t("aiErrorFallback");
       } finally {
+        clearTimeout(timeoutId);
         dom.aiChatSendBtn.disabled = false;
       }
     }
@@ -76451,6 +76643,26 @@
         }
         if (event?.data?.type === "tg-lang" && ["en", "bn", "hi"].includes(event.data.lang)) {
           applyLanguage(event.data.lang);
+        }
+        if (event?.data?.type === "tg-state-extras" && Array.isArray(event.data.extras)) {
+          state.stateExtras = normalizeExtrasArray(event.data.extras);
+          try {
+            localStorage.setItem("tg_atlas_state_extras_v1", JSON.stringify(state.stateExtras));
+          } catch {
+            // Ignore storage errors
+          }
+          if (state.drawerMode === "single" && state.selectedState && !dom.drawer.classList.contains("hidden")) {
+            openDetailDrawer(state.selectedState);
+          }
+        }
+      });
+
+      window.addEventListener("storage", (event) => {
+        if (event.key === "tg_atlas_state_extras_v1") {
+          loadStateExtrasFromStorage();
+          if (state.drawerMode === "single" && state.selectedState && !dom.drawer.classList.contains("hidden")) {
+            openDetailDrawer(state.selectedState);
+          }
         }
       });
     }
@@ -77034,7 +77246,31 @@
         [t("lblGdp", pdfLang), markVal(gdpText, "gdp")]
       ];
 
-      const sections = [
+      const extrasAll = getExtrasForState(stateName);
+      const extrasByCatPdf = {
+        extra: [], basics: [], demographics: [], education: [], economy: [],
+        geography: [], culture: [], tourism: [], facts: []
+      };
+      extrasAll.forEach((item) => {
+        const key = extrasByCatPdf[item.category] ? item.category : "extra";
+        extrasByCatPdf[key].push(item);
+      });
+      const toPdfExtraRows = (cat) =>
+        (extrasByCatPdf[cat] || []).map((item) => {
+          const locItem = getExtraLocalized(item, pdfLang);
+          const contentWithLink = item.linkUrl ? `${locItem.content}\n${item.linkUrl}` : locItem.content;
+          return [locItem.title, toNativeDigits(contentWithLink, pdfLang, useNative)];
+        });
+
+      const sections = [];
+      if (extrasByCatPdf.extra.length) {
+        sections.push({
+          secKey: "extra",
+          title: t("secExtra", pdfLang),
+          rows: toPdfExtraRows("extra")
+        });
+      }
+      sections.push(
         {
           secKey: "basics",
           title: t("secBasics", pdfLang),
@@ -77050,7 +77286,8 @@
                 `${t("animalLbl", pdfLang)}: ${loc(d.symbols.animal, pdfLang)} | ${t("birdLbl", pdfLang)}: ${loc(d.symbols.bird, pdfLang)} | ${t("flowerLbl", pdfLang)}: ${loc(d.symbols.flower, pdfLang)}`,
                 "symbols"
               )
-            ]
+            ],
+            ...toPdfExtraRows("basics")
           ]
         },
         {
@@ -77060,10 +77297,11 @@
             [t("lblPop2011", pdfLang), markVal(formatIndianLocaleNumber(d.population2011, pdfLang, useNative), "population2011")],
             [t("lblPopLatest", pdfLang), markVal(toNativeDigits(loc(d.populationLatest, pdfLang), pdfLang, useNative), "populationLatest")],
             [t("lblDensity", pdfLang), markVal(`${formatIndianLocaleNumber(d.density, pdfLang, useNative)} ${t("perSqKmUnit", pdfLang)}`, "density")],
-            [t("lblSexRatio", pdfLang), markVal(`${formatIndianLocaleNumber(d.sexRatio, pdfLang, useNative)} ${t("sexRatioUnit", pdfLang)}`, "sexRatio")]
+            [t("lblSexRatio", pdfLang), markVal(`${formatIndianLocaleNumber(d.sexRatio, pdfLang, useNative)} ${t("sexRatioUnit", pdfLang)}`, "sexRatio")],
+            ...toPdfExtraRows("demographics")
           ]
         }
-      ];
+      );
 
       if (scope !== "basic") {
         sections.push(
@@ -77079,7 +77317,8 @@
               [t("lblExams", pdfLang), loc(d.exams, pdfLang)],
               [t("lblScholarships", pdfLang), loc(d.scholarships, pdfLang)],
               [t("lblInstitutions", pdfLang), loc(d.institutions, pdfLang)],
-              ...(d.portal ? [[t("lblPortal", pdfLang), d.portal]] : [])
+              ...(d.portal ? [[t("lblPortal", pdfLang), d.portal]] : []),
+              ...toPdfExtraRows("education")
             ]
           },
           {
@@ -77088,7 +77327,8 @@
             rows: [
               [t("lblGdp", pdfLang), markVal(gdpText, "gdp")],
               [t("lblPerCapita", pdfLang), markVal(perCapText, "perCapitaIncome")],
-              [t("lblEconomy", pdfLang), loc(d.economy, pdfLang)]
+              [t("lblEconomy", pdfLang), loc(d.economy, pdfLang)],
+              ...toPdfExtraRows("economy")
             ]
           },
           {
@@ -77099,7 +77339,8 @@
               [t("lblBorders", pdfLang), loc(d.borders, pdfLang)],
               [t("lblRivers", pdfLang), loc(d.rivers, pdfLang)],
               [t("lblHighest", pdfLang), toNativeDigits(loc(d.highestPoint, pdfLang), pdfLang, useNative)],
-              [t("lblClimate", pdfLang), loc(d.climate, pdfLang)]
+              [t("lblClimate", pdfLang), loc(d.climate, pdfLang)],
+              ...toPdfExtraRows("geography")
             ]
           },
           {
@@ -77107,7 +77348,8 @@
             title: t("secCulture", pdfLang),
             rows: [
               [t("lblFestivals", pdfLang), loc(d.festivals, pdfLang)],
-              [t("lblCulture", pdfLang), loc(d.culture, pdfLang)]
+              [t("lblCulture", pdfLang), loc(d.culture, pdfLang)],
+              ...toPdfExtraRows("culture")
             ]
           },
           {
@@ -77117,13 +77359,17 @@
               [t("lblTourist", pdfLang), loc(d.tourist, pdfLang)],
               [t("lblAirports", pdfLang), loc(d.airports, pdfLang)],
               [t("lblParks", pdfLang), loc(d.parks, pdfLang)],
-              [t("lblUnesco", pdfLang), loc(d.unesco, pdfLang)]
+              [t("lblUnesco", pdfLang), loc(d.unesco, pdfLang)],
+              ...toPdfExtraRows("tourism")
             ]
           },
           {
             secKey: "facts",
             title: t("secFacts", pdfLang),
-            rows: factsList.map((fact, idx) => [`#${toNativeDigits(idx + 1, pdfLang, useNative)}`, toNativeDigits(fact, pdfLang, useNative)])
+            rows: [
+              ...factsList.map((fact, idx) => [`#${toNativeDigits(idx + 1, pdfLang, useNative)}`, toNativeDigits(fact, pdfLang, useNative)]),
+              ...toPdfExtraRows("facts")
+            ]
           }
         );
       }
@@ -77204,7 +77450,7 @@
 
         doc.setTextColor(71, 85, 105);
         doc.setFont("helvetica", "normal");
-        doc.setFontSize(8);
+        doc.setFontSize(8.8);
         doc.text(`${CHANNEL_NAME} · ${CHANNEL_LINK}`, 12, 288);
         doc.text(`Downloaded: ${dateStr}  |  Page ${i} of ${total}`, 198, 288, { align: "right" });
       }
@@ -77218,6 +77464,48 @@
       if (cssText) div.style.cssText = cssText;
       div.innerHTML = tagHtml;
       return div;
+    }
+
+    function cloneTableChunk(wrapperEl, rowsSubset, includeMeta, continuationSuffix) {
+      const tableEl = wrapperEl.querySelector("table");
+      if (!tableEl) return wrapperEl.cloneNode(true);
+      const container = tableEl.parentElement || wrapperEl;
+      const clone = container.cloneNode(false);
+      const children = Array.from(container.children);
+      let seenTable = false;
+      let headingEl = null;
+      let metaEl = null;
+
+      children.forEach((ch) => {
+        if (ch === tableEl) {
+          seenTable = true;
+        } else if (!seenTable && !headingEl) {
+          headingEl = ch;
+        } else if (seenTable) {
+          metaEl = ch;
+        }
+      });
+
+      if (headingEl) {
+        const hClone = headingEl.cloneNode(true);
+        if (continuationSuffix) {
+          hClone.textContent = `${hClone.textContent} ${continuationSuffix}`;
+        }
+        clone.appendChild(hClone);
+      }
+
+      const tClone = tableEl.cloneNode(false);
+      const thead = tableEl.querySelector("thead");
+      if (thead) tClone.appendChild(thead.cloneNode(true));
+      const tbody = document.createElement("tbody");
+      rowsSubset.forEach((tr) => tbody.appendChild(tr.cloneNode(true)));
+      tClone.appendChild(tbody);
+      clone.appendChild(tClone);
+
+      if (includeMeta && metaEl) {
+        clone.appendChild(metaEl.cloneNode(true));
+      }
+      return clone;
     }
 
     async function downloadIndicHtml2CanvasPdf({
@@ -77254,42 +77542,50 @@
         topAccent.style.cssText = "height:10px;background:#0f766e;width:100%;flex-shrink:0;";
 
         const innerWrap = document.createElement("div");
-        innerWrap.style.cssText = "flex:1;padding:18px 34px 10px;display:flex;flex-direction:column;gap:12px;overflow:hidden;";
+        innerWrap.style.cssText = "flex:1;min-height:0;padding:16px 34px 10px;overflow:hidden;box-sizing:border-box;";
+
+        const flowBox = document.createElement("div");
+        flowBox.style.cssText = "display:flex;flex-direction:column;gap:10px;width:100%;box-sizing:border-box;";
+        innerWrap.appendChild(flowBox);
 
         if (!isContinuation) {
-          innerWrap.insertAdjacentHTML(
+          flowBox.insertAdjacentHTML(
             "beforeend",
             `<div style="display:flex;align-items:center;justify-content:space-between;gap:14px;background:#f0fdfa;border:1.2px solid #94a3b8;border-radius:10px;padding:12px 16px;">
                <div style="display:flex;align-items:center;gap:12px;min-width:0;">
                  ${logoDataUrl ? `<img src="${logoDataUrl}" alt="${escapeHtml(CHANNEL_NAME)}" style="width:52px;height:52px;border-radius:50%;object-fit:cover;border:1.5px solid #0f766e;background:#ffffff;flex-shrink:0;" />` : ""}
                  <div style="min-width:0;">
-                   <div style="font-size:11px;font-weight:800;color:#0f766e;letter-spacing:.06em;text-transform:uppercase;">${escapeHtml(CHANNEL_NAME)}</div>
-                   <div style="font-size:21px;font-weight:800;color:#0f172a;line-height:1.25;margin-top:2px;">${escapeHtml(title)}</div>
-                   <div style="font-size:11.5px;color:#475569;margin-top:2px;">${escapeHtml(subtitle)}</div>
+                   <div style="font-size:12.5px;font-weight:800;color:#0f766e;letter-spacing:.06em;text-transform:uppercase;">${escapeHtml(CHANNEL_NAME)}</div>
+                   <div style="font-size:23px;font-weight:800;color:#0f172a;line-height:1.25;margin-top:2px;">${escapeHtml(title)}</div>
+                   <div style="font-size:13px;color:#475569;margin-top:3px;">${escapeHtml(subtitle)}</div>
                  </div>
                </div>
-               ${badge ? `<div style="padding:6px 12px;border:1.5px solid #0f766e;background:#ffffff;color:#0f766e;border-radius:8px;font-size:11px;font-weight:800;white-space:nowrap;">${escapeHtml(badge)}</div>` : ""}
+               ${badge ? `<div style="padding:7px 13px;border:1.5px solid #0f766e;background:#ffffff;color:#0f766e;border-radius:8px;font-size:12.5px;font-weight:800;white-space:nowrap;">${escapeHtml(badge)}</div>` : ""}
              </div>`
           );
         } else {
-          innerWrap.insertAdjacentHTML(
+          flowBox.insertAdjacentHTML(
             "beforeend",
             `<div style="display:flex;align-items:center;justify-content:space-between;border-bottom:1.5px solid #e2e8f0;padding-bottom:6px;">
-               <span style="font-size:12px;font-weight:800;color:#0f766e;">${escapeHtml(CHANNEL_NAME)} — ${escapeHtml(title)}</span>
-               <span style="font-size:11px;color:#64748b;">${escapeHtml(badge || "")}</span>
+               <span style="font-size:13.5px;font-weight:800;color:#0f766e;">${escapeHtml(CHANNEL_NAME)} — ${escapeHtml(title)}</span>
+               <span style="font-size:12px;color:#64748b;">${escapeHtml(badge || "")}</span>
              </div>`
           );
         }
 
         const footerEl = document.createElement("div");
         footerEl.className = "pdf-a4-footer";
-        footerEl.style.cssText = "padding:10px 34px 16px;border-top:1px solid #cbd5e1;display:flex;justify-content:space-between;align-items:center;font-size:10.5px;color:#475569;flex-shrink:0;background:#ffffff;";
+        footerEl.style.cssText = "padding:10px 34px 15px;border-top:1px solid #cbd5e1;display:flex;justify-content:space-between;align-items:center;font-size:12px;color:#475569;flex-shrink:0;background:#ffffff;";
         footerEl.innerHTML = `<span>${escapeHtml(CHANNEL_NAME)} · ${escapeHtml(CHANNEL_LINK)}</span><span class="pdf-page-num"></span>`;
 
         page.appendChild(topAccent);
         page.appendChild(innerWrap);
         page.appendChild(footerEl);
-        return { page, innerWrap, footerEl };
+        stage.appendChild(page);
+
+        // Measure natural available height inside innerWrap excluding its top+bottom padding (16 + 10 = 26px)
+        const maxBodyH = Math.max(820, innerWrap.clientHeight - 26);
+        return { page, innerWrap, flowBox, footerEl, maxBodyH };
       };
 
       try {
@@ -77297,7 +77593,7 @@
         if (hasVerifyMark) {
           allBlocks.push(
             buildIndicPdfBlockElement(
-              `<div style="font-size:11.5px;color:#b45309;font-style:italic;background:#fef3c7;border:1px solid #fcd34d;border-radius:6px;padding:7px 10px;">
+              `<div style="font-size:13px;color:#b45309;font-style:italic;background:#fef3c7;border:1px solid #fcd34d;border-radius:6px;padding:8px 12px;">
                  ${escapeHtml(t("verifyFootnote", pdfLang))}
                </div>`
             )
@@ -77305,21 +77601,96 @@
         }
 
         let current = createPageShell(false);
-        stage.appendChild(current.page);
         pages.push(current);
 
+        const contLabel = pdfLang === "bn" ? "(চলমান)" : "(क्रमशः)";
+
         for (const blk of allBlocks) {
-          current.innerWrap.appendChild(blk);
-          // Check whether innerWrap overflows available body height (~1020px)
-          const overflows = current.innerWrap.children.length > 1 && current.innerWrap.scrollHeight > 1018;
-          if (overflows) {
-            current.innerWrap.removeChild(blk);
+          current.flowBox.appendChild(blk);
+          const overflows = current.flowBox.children.length > 1 && current.flowBox.offsetHeight > current.maxBodyH;
+          if (!overflows) continue;
+
+          current.flowBox.removeChild(blk);
+
+          const tableRows = Array.from(blk.querySelectorAll("tbody > tr"));
+          if (tableRows.length >= 2) {
+            // Try placing the whole table cleanly on a fresh continuation page first if current page already has content
+            let remaining = tableRows;
+            let isFirstChunk = true;
+
+            // If current page still has generous space (>= 220px), split starting here; otherwise move to next page first
+            const usedH = current.flowBox.offsetHeight;
+            if (current.maxBodyH - usedH < 180 && current.flowBox.children.length > 1) {
+              current = createPageShell(true);
+              pages.push(current);
+            }
+
+            while (remaining.length > 0) {
+              // Binary/linear pack as many rows as fit cleanly in current page
+              let fitCount = 0;
+              let testEl = null;
+              for (let k = 1; k <= remaining.length; k++) {
+                const candidate = cloneTableChunk(
+                  blk,
+                  remaining.slice(0, k),
+                  k === remaining.length,
+                  isFirstChunk ? "" : contLabel
+                );
+                current.flowBox.appendChild(candidate);
+                const fits = current.flowBox.offsetHeight <= current.maxBodyH;
+                current.flowBox.removeChild(candidate);
+                if (fits) {
+                  fitCount = k;
+                  testEl = candidate;
+                } else {
+                  break;
+                }
+              }
+
+              if (fitCount === 0) {
+                if (current.flowBox.children.length > 1) {
+                  current = createPageShell(true);
+                  pages.push(current);
+                  continue;
+                }
+                // Even 1 giant row exceeds full page height: append it so it is never dropped
+                fitCount = 1;
+                testEl = cloneTableChunk(
+                  blk,
+                  remaining.slice(0, 1),
+                  remaining.length === 1,
+                  isFirstChunk ? "" : contLabel
+                );
+              }
+
+              current.flowBox.appendChild(testEl);
+              remaining = remaining.slice(fitCount);
+              isFirstChunk = false;
+              if (remaining.length > 0) {
+                current = createPageShell(true);
+                pages.push(current);
+              }
+            }
+          } else {
             current = createPageShell(true);
-            stage.appendChild(current.page);
             pages.push(current);
-            current.innerWrap.appendChild(blk);
+            current.flowBox.appendChild(blk);
           }
         }
+
+        // Wait for all embedded images (logo, map snapshot, comparison chart) to finish decoding
+        const imgs = Array.from(stage.querySelectorAll("img"));
+        await Promise.allSettled(
+          imgs.map((img) =>
+            img.complete
+              ? (typeof img.decode === "function" ? img.decode().catch(() => {}) : Promise.resolve())
+              : new Promise((res) => {
+                  img.onload = () => res();
+                  img.onerror = () => res();
+                  setTimeout(res, 2500);
+                })
+          )
+        );
 
         const totalPages = pages.length;
         const doc = new JsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
@@ -77335,6 +77706,12 @@
 
           const canvas = await html2canvas(p.page, {
             scale: 2,
+            width: 794,
+            height: 1122,
+            windowWidth: 794,
+            windowHeight: 1122,
+            scrollX: 0,
+            scrollY: 0,
             backgroundColor: "#ffffff",
             useCORS: true,
             logging: false
@@ -77402,37 +77779,37 @@
         if (pdfLang === "bn" || pdfLang === "hi") {
           const heroBlock = buildIndicPdfBlockElement(
             `<div style="display:flex;gap:14px;align-items:stretch;">
-               <div style="flex:1;background:#f8fafc;border:1px solid #cbd5e1;border-radius:8px;padding:10px 12px;display:flex;flex-direction:column;justify-content:center;gap:6px;">
+               <div style="flex:1;background:#f8fafc;border:1px solid #cbd5e1;border-radius:8px;padding:12px 14px;display:flex;flex-direction:column;justify-content:center;gap:6px;">
                  ${quickLines
                    .map(
                      ([k, v]) =>
-                       `<div style="display:flex;gap:8px;font-size:12px;line-height:1.45;">
-                          <span style="min-width:118px;font-weight:700;color:#0f766e;">${escapeHtml(k)}:</span>
+                       `<div style="display:flex;gap:8px;font-size:14.5px;line-height:1.45;">
+                          <span style="min-width:138px;font-weight:700;color:#0f766e;">${escapeHtml(k)}:</span>
                           <span style="color:#0f172a;font-weight:600;">${escapeHtml(v)}</span>
                         </div>`
                    )
                    .join("")}
                </div>
-               ${mapPng ? `<img src="${mapPng}" alt="${escapeHtml(sName)}" style="width:215px;height:190px;object-fit:contain;border:1px solid #cbd5e1;border-radius:8px;background:#ffffff;flex-shrink:0;" />` : ""}
+               ${mapPng ? `<img src="${mapPng}" alt="${escapeHtml(sName)}" style="width:205px;height:185px;object-fit:contain;border:1px solid #cbd5e1;border-radius:8px;background:#ffffff;flex-shrink:0;" />` : ""}
              </div>`
           );
 
           const sectionBlocks = sections.map((sec) => {
             const meta = SECTION_META[sec.secKey];
             const metaText = meta
-              ? `<div style="font-size:10px;color:#64748b;margin-top:3px;">${escapeHtml(t("lastUpdatedLbl", pdfLang))}: ${escapeHtml(toNativeDigits(meta.updated, pdfLang, useNative))} · ${escapeHtml(t("sourceLbl", pdfLang))}: ${escapeHtml(loc(meta.source, pdfLang))}</div>`
+              ? `<div style="font-size:12px;color:#64748b;margin-top:4px;">${escapeHtml(t("lastUpdatedLbl", pdfLang))}: ${escapeHtml(toNativeDigits(meta.updated, pdfLang, useNative))} · ${escapeHtml(t("sourceLbl", pdfLang))}: ${escapeHtml(loc(meta.source, pdfLang))}</div>`
               : "";
             return buildIndicPdfBlockElement(
               `<div>
-                 <div style="font-size:12.5px;font-weight:800;color:#0f766e;margin-bottom:4px;">${escapeHtml(sec.title)}</div>
-                 <table style="width:100%;border-collapse:collapse;font-size:11.5px;line-height:1.45;">
+                 <div style="font-size:16.5px;font-weight:800;color:#0f766e;margin-bottom:5px;">${escapeHtml(sec.title)}</div>
+                 <table style="width:100%;border-collapse:collapse;font-size:15.5px;line-height:1.48;">
                    <tbody>
                      ${sec.rows
                        .map(
                          ([k, v]) =>
                            `<tr>
-                              <th style="width:27%;text-align:left;padding:5px 8px;border:1px solid #cbd5e1;background:#f1f5f9;color:#1e293b;font-weight:700;vertical-align:top;">${escapeHtml(k)}</th>
-                              <td style="padding:5px 8px;border:1px solid #cbd5e1;background:#ffffff;color:#0f172a;white-space:pre-line;vertical-align:top;">${escapeHtml(v)}</td>
+                              <th style="width:29%;text-align:left;padding:6px 9px;border:1px solid #cbd5e1;background:#f1f5f9;color:#1e293b;font-weight:700;vertical-align:top;">${escapeHtml(k)}</th>
+                              <td style="padding:6px 9px;border:1px solid #cbd5e1;background:#ffffff;color:#0f172a;white-space:pre-line;vertical-align:top;">${escapeHtml(v)}</td>
                             </tr>`
                        )
                        .join("")}
@@ -77470,45 +77847,47 @@
         );
 
         let y = 39;
-        const mapW = 58;
-        const mapH = 51;
-        const heroLeftW = 123;
+        const mapW = 64;
+        const mapH = 57;
+        const heroLeftW = 117;
 
         doc.setFillColor(248, 250, 252);
         doc.setDrawColor(203, 213, 225);
         doc.setLineWidth(0.3);
         doc.roundedRect(12, y, heroLeftW, mapH, 2, 2, "FD");
 
-        let qy = y + 6.5;
+        let qy = y + 7;
         quickLines.forEach(([k, v]) => {
           doc.setFont("helvetica", "bold");
-          doc.setFontSize(8.3);
+          doc.setFontSize(9.8);
           doc.setTextColor(15, 118, 110);
-          doc.text(`${k}:`, 16, qy);
+          doc.text(`${k}:`, 15.5, qy);
 
           doc.setFont("helvetica", "normal");
+          doc.setFontSize(9.8);
           doc.setTextColor(15, 23, 42);
-          const clipped = doc.splitTextToSize(String(v), heroLeftW - 38)[0] || String(v);
-          doc.text(clipped, 48, qy);
-          qy += 6.6;
+          const wrapped = doc.splitTextToSize(String(v), heroLeftW - 44);
+          const lineText = wrapped.length > 1 ? `${wrapped[0]}…` : wrapped[0] || String(v);
+          doc.text(lineText, 54, qy);
+          qy += 7.3;
         });
 
         if (mapPng) {
-          doc.addImage(mapPng, "PNG", 140, y, mapW, mapH);
+          doc.addImage(mapPng, "PNG", 134, y, mapW, mapH);
         }
 
-        y += mapH + 5;
+        y += mapH + 6;
 
         sections.forEach((sec) => {
-          if (y > 246) {
+          if (y > 236) {
             doc.addPage();
             y = 14;
           }
           doc.setFont("helvetica", "bold");
-          doc.setFontSize(10);
+          doc.setFontSize(12);
           doc.setTextColor(15, 118, 110);
           doc.text(sec.title.toUpperCase(), 12, y);
-          y += 2;
+          y += 2.5;
 
           doc.autoTable({
             startY: y,
@@ -77516,20 +77895,34 @@
             theme: "grid",
             styles: {
               font: "helvetica",
-              fontSize: 8.6,
-              cellPadding: 2.5,
+              fontSize: 11,
+              cellPadding: 2.7,
               textColor: [15, 23, 42],
               lineColor: [203, 213, 225],
               lineWidth: 0.25,
               valign: "top"
             },
             columnStyles: {
-              0: { cellWidth: 48, fontStyle: "bold", fillColor: [241, 245, 249], textColor: [30, 41, 59] },
-              1: { cellWidth: 138, fillColor: [255, 255, 255] }
+              0: { cellWidth: 52, fontStyle: "bold", fillColor: [241, 245, 249], textColor: [30, 41, 59] },
+              1: { cellWidth: 134, fillColor: [255, 255, 255] }
             },
             body: sec.rows
           });
-          y = doc.lastAutoTable.finalY + 5.5;
+          y = doc.lastAutoTable.finalY + 3.8;
+          const meta = SECTION_META[sec.secKey];
+          if (meta) {
+            if (y > 274) {
+              doc.addPage();
+              y = 14;
+            }
+            doc.setFont("helvetica", "normal");
+            doc.setFontSize(8.5);
+            doc.setTextColor(100, 116, 139);
+            doc.text(`${t("lastUpdatedLbl", "en")}: ${meta.updated} · ${t("sourceLbl", "en")}: ${loc(meta.source, "en")}`, 12, y);
+            y += 5;
+          } else {
+            y += 2.5;
+          }
         });
 
         if (hasVerifyMark) {
@@ -77538,7 +77931,7 @@
             y = 16;
           }
           doc.setFont("helvetica", "italic");
-          doc.setFontSize(8.2);
+          doc.setFontSize(9.5);
           doc.setTextColor(180, 83, 9);
           doc.text(t("verifyFootnote", "en"), 12, y);
         }
@@ -77607,23 +78000,23 @@
         if (pdfLang === "bn" || pdfLang === "hi") {
           const heroBlock = buildIndicPdfBlockElement(
             `<div style="display:flex;gap:14px;align-items:stretch;">
-               ${mapPng ? `<img src="${mapPng}" alt="${escapeHtml(sA)} vs ${escapeHtml(sB)}" style="width:230px;height:204px;object-fit:contain;border:1px solid #cbd5e1;border-radius:8px;background:#ffffff;flex-shrink:0;" />` : ""}
-               <div style="flex:1;background:#f8fafc;border:1px solid #cbd5e1;border-radius:8px;padding:12px 14px;display:flex;flex-direction:column;justify-content:center;gap:12px;">
+               ${mapPng ? `<img src="${mapPng}" alt="${escapeHtml(sA)} vs ${escapeHtml(sB)}" style="width:225px;height:200px;object-fit:contain;border:1px solid #cbd5e1;border-radius:8px;background:#ffffff;flex-shrink:0;" />` : ""}
+               <div style="flex:1;background:#f8fafc;border:1px solid #cbd5e1;border-radius:8px;padding:14px 16px;display:flex;flex-direction:column;justify-content:center;gap:14px;">
                  <div>
                    <div style="display:flex;align-items:center;gap:8px;">
-                     <span style="width:12px;height:12px;border-radius:3px;background:#0f766e;display:inline-block;"></span>
-                     <strong style="font-size:15px;color:#0f172a;">${escapeHtml(sA)} (${escapeHtml(a.code)})</strong>
+                     <span style="width:13px;height:13px;border-radius:3px;background:#0f766e;display:inline-block;"></span>
+                     <strong style="font-size:17px;color:#0f172a;">${escapeHtml(sA)} (${escapeHtml(a.code)})</strong>
                    </div>
-                   <div style="font-size:12px;color:#475569;margin-top:3px;padding-left:20px;">
+                   <div style="font-size:14px;color:#475569;margin-top:4px;padding-left:21px;">
                      ${escapeHtml(t("lblCapital", pdfLang))}: ${escapeHtml(loc(a.capital, pdfLang))} · ${escapeHtml(t("lblLiteracy", pdfLang))}: ${escapeHtml(toNativeDigits(`${a.literacy.toFixed(1)}%`, pdfLang, useNative))}
                    </div>
                  </div>
                  <div>
                    <div style="display:flex;align-items:center;gap:8px;">
-                     <span style="width:12px;height:12px;border-radius:3px;background:#d97706;display:inline-block;"></span>
-                     <strong style="font-size:15px;color:#0f172a;">${escapeHtml(sB)} (${escapeHtml(b.code)})</strong>
+                     <span style="width:13px;height:13px;border-radius:3px;background:#d97706;display:inline-block;"></span>
+                     <strong style="font-size:17px;color:#0f172a;">${escapeHtml(sB)} (${escapeHtml(b.code)})</strong>
                    </div>
-                   <div style="font-size:12px;color:#475569;margin-top:3px;padding-left:20px;">
+                   <div style="font-size:14px;color:#475569;margin-top:4px;padding-left:21px;">
                      ${escapeHtml(t("lblCapital", pdfLang))}: ${escapeHtml(loc(b.capital, pdfLang))} · ${escapeHtml(t("lblLiteracy", pdfLang))}: ${escapeHtml(toNativeDigits(`${b.literacy.toFixed(1)}%`, pdfLang, useNative))}
                    </div>
                  </div>
@@ -77642,20 +78035,20 @@
               .map((row) => {
                 const win = determineWinner(row);
                 const noteHtml = row.better === "high"
-                  ? ` <span style="font-size:10px;color:#64748b;font-weight:500;">(${escapeHtml(t("higherBetter", pdfLang))})</span>`
+                  ? ` <span style="font-size:11.5px;color:#64748b;font-weight:500;">(${escapeHtml(t("higherBetter", pdfLang))})</span>`
                   : row.better === "low"
-                  ? ` <span style="font-size:10px;color:#64748b;font-weight:500;">(${escapeHtml(t("lowerBetter", pdfLang))})</span>`
+                  ? ` <span style="font-size:11.5px;color:#64748b;font-weight:500;">(${escapeHtml(t("lowerBetter", pdfLang))})</span>`
                   : "";
                 const txtA = markCell(row.va, row.vfKey, vSetA, a.symbols?.verify);
                 const txtB = markCell(row.vb, row.vfKey, vSetB, b.symbols?.verify);
                 const tdA = win === "A"
-                  ? `padding:5px 8px;border:1px solid #cbd5e1;background:#dcfce7;color:#15803d;font-weight:800;vertical-align:top;`
-                  : `padding:5px 8px;border:1px solid #cbd5e1;background:#ffffff;color:#0f172a;vertical-align:top;`;
+                  ? `padding:6px 8px;border:1px solid #cbd5e1;background:#dcfce7;color:#15803d;font-weight:800;vertical-align:top;`
+                  : `padding:6px 8px;border:1px solid #cbd5e1;background:#ffffff;color:#0f172a;vertical-align:top;`;
                 const tdB = win === "B"
-                  ? `padding:5px 8px;border:1px solid #cbd5e1;background:#dcfce7;color:#15803d;font-weight:800;vertical-align:top;`
-                  : `padding:5px 8px;border:1px solid #cbd5e1;background:#ffffff;color:#0f172a;vertical-align:top;`;
+                  ? `padding:6px 8px;border:1px solid #cbd5e1;background:#dcfce7;color:#15803d;font-weight:800;vertical-align:top;`
+                  : `padding:6px 8px;border:1px solid #cbd5e1;background:#ffffff;color:#0f172a;vertical-align:top;`;
                 return `<tr>
-                  <th style="width:26%;text-align:left;padding:5px 8px;border:1px solid #cbd5e1;background:#f1f5f9;color:#1e293b;font-weight:700;vertical-align:top;">${escapeHtml(row.label)}${noteHtml}</th>
+                  <th style="width:27%;text-align:left;padding:6px 8px;border:1px solid #cbd5e1;background:#f1f5f9;color:#1e293b;font-weight:700;vertical-align:top;">${escapeHtml(row.label)}${noteHtml}</th>
                   <td style="${tdA}">${win === "A" ? "▲ " : ""}${escapeHtml(txtA)}</td>
                   <td style="${tdB}">${win === "B" ? "▲ " : ""}${escapeHtml(txtB)}</td>
                 </tr>`;
@@ -77664,13 +78057,13 @@
 
             return buildIndicPdfBlockElement(
               `<div>
-                 <div style="font-size:12.5px;font-weight:800;color:#0f766e;margin-bottom:4px;">${escapeHtml(sec.title)}</div>
-                 <table style="width:100%;border-collapse:collapse;font-size:11.2px;line-height:1.4;">
+                 <div style="font-size:16.5px;font-weight:800;color:#0f766e;margin-bottom:5px;">${escapeHtml(sec.title)}</div>
+                 <table style="width:100%;border-collapse:collapse;font-size:14.5px;line-height:1.45;">
                    <thead>
                      <tr>
-                       <th style="text-align:left;padding:5px 8px;border:1px solid #0f766e;background:#0f766e;color:#ffffff;">${escapeHtml(t("attributeCol", pdfLang))}</th>
-                       <th style="text-align:left;padding:5px 8px;border:1px solid #0f766e;background:#0f766e;color:#ffffff;">${escapeHtml(sA)}</th>
-                       <th style="text-align:left;padding:5px 8px;border:1px solid #0f766e;background:#0f766e;color:#ffffff;">${escapeHtml(sB)}</th>
+                       <th style="text-align:left;padding:6px 8px;border:1px solid #0f766e;background:#0f766e;color:#ffffff;">${escapeHtml(t("attributeCol", pdfLang))}</th>
+                       <th style="text-align:left;padding:6px 8px;border:1px solid #0f766e;background:#0f766e;color:#ffffff;">${escapeHtml(sA)}</th>
+                       <th style="text-align:left;padding:6px 8px;border:1px solid #0f766e;background:#0f766e;color:#ffffff;">${escapeHtml(sB)}</th>
                      </tr>
                    </thead>
                    <tbody>${rowsHtml}</tbody>
@@ -77683,10 +78076,10 @@
           if (scope === "withAi" && aiData) {
             blocks.push(
               buildIndicPdfBlockElement(
-                `<div style="background:#f5f3ff;border:1px solid #ddd6fe;border-radius:8px;padding:10px 12px;">
-                   <div style="font-size:12px;font-weight:800;color:#6d28d9;margin-bottom:4px;">${escapeHtml(t("secAiNotes", pdfLang))}</div>
-                   ${aiData.text ? `<div style="font-size:11.5px;color:#0f172a;white-space:pre-line;">${escapeHtml(aiData.text)}</div>` : ""}
-                   ${aiData.sources?.length ? `<div style="font-size:10.5px;color:#475569;margin-top:6px;"><strong>${escapeHtml(t("sourcesHeading", pdfLang))}:</strong> ${escapeHtml(aiData.sources.map((s) => s.label).join(" · "))}</div>` : ""}
+                `<div style="background:#f5f3ff;border:1px solid #ddd6fe;border-radius:8px;padding:12px 14px;">
+                   <div style="font-size:15.5px;font-weight:800;color:#6d28d9;margin-bottom:5px;">${escapeHtml(t("secAiNotes", pdfLang))}</div>
+                   ${aiData.text ? `<div style="font-size:14.5px;line-height:1.48;color:#0f172a;white-space:pre-line;">${escapeHtml(aiData.text)}</div>` : ""}
+                   ${aiData.sources?.length ? `<div style="font-size:12.5px;color:#475569;margin-top:7px;"><strong>${escapeHtml(t("sourcesHeading", pdfLang))}:</strong> ${escapeHtml(aiData.sources.map((s) => s.label).join(" · "))}</div>` : ""}
                  </div>`
               )
             );
@@ -77731,26 +78124,26 @@
           doc.setFillColor(15, 118, 110);
           doc.rect(85, y + 8, 4, 4, "F");
           doc.setFont("helvetica", "bold");
-          doc.setFontSize(10);
+          doc.setFontSize(11);
           doc.setTextColor(15, 23, 42);
           doc.text(`${sA} (${a.code})`, 92, y + 11.4);
           doc.setFont("helvetica", "normal");
-          doc.setFontSize(8.5);
+          doc.setFontSize(9.5);
           doc.setTextColor(71, 85, 105);
-          doc.text(`Capital: ${loc(a.capital, "en")} · Literacy: ${a.literacy.toFixed(1)}%`, 92, y + 16.5);
+          doc.text(`Capital: ${loc(a.capital, "en")} · Literacy: ${a.literacy.toFixed(1)}%`, 92, y + 17);
 
           doc.setFillColor(217, 119, 6);
           doc.rect(85, y + 25, 4, 4, "F");
           doc.setFont("helvetica", "bold");
-          doc.setFontSize(10);
+          doc.setFontSize(11);
           doc.setTextColor(15, 23, 42);
           doc.text(`${sB} (${b.code})`, 92, y + 28.4);
           doc.setFont("helvetica", "normal");
-          doc.setFontSize(8.5);
+          doc.setFontSize(9.5);
           doc.setTextColor(71, 85, 105);
-          doc.text(`Capital: ${loc(b.capital, "en")} · Literacy: ${b.literacy.toFixed(1)}%`, 92, y + 33.5);
+          doc.text(`Capital: ${loc(b.capital, "en")} · Literacy: ${b.literacy.toFixed(1)}%`, 92, y + 34);
 
-          doc.setFontSize(8);
+          doc.setFontSize(8.8);
           doc.setTextColor(100, 116, 139);
           doc.text("Objective highlights (green + up-arrow) mark strictly comparable indicators.", 85, y + 48);
 
@@ -77770,15 +78163,15 @@
         y += chartH + 6;
 
         sections.forEach((sec) => {
-          if (y > 246) {
+          if (y > 236) {
             doc.addPage();
             y = 14;
           }
           doc.setFont("helvetica", "bold");
-          doc.setFontSize(9.8);
+          doc.setFontSize(11.8);
           doc.setTextColor(15, 118, 110);
           doc.text(sec.title.toUpperCase(), 12, y);
-          y += 2;
+          y += 2.5;
 
           const winners = [];
           const bodyRows = sec.rows.map((row) => {
@@ -77807,21 +78200,21 @@
               fillColor: [15, 118, 110],
               textColor: [255, 255, 255],
               fontStyle: "bold",
-              fontSize: 8.6
+              fontSize: 10.5
             },
             styles: {
               font: "helvetica",
-              fontSize: 8.2,
-              cellPadding: 2.3,
+              fontSize: 10,
+              cellPadding: 2.5,
               textColor: [15, 23, 42],
               lineColor: [203, 213, 225],
               lineWidth: 0.25,
               valign: "top"
             },
             columnStyles: {
-              0: { cellWidth: 44, fontStyle: "bold", fillColor: [241, 245, 249], textColor: [30, 41, 59] },
-              1: { cellWidth: 71, fillColor: [255, 255, 255] },
-              2: { cellWidth: 71, fillColor: [255, 255, 255] }
+              0: { cellWidth: 46, fontStyle: "bold", fillColor: [241, 245, 249], textColor: [30, 41, 59] },
+              1: { cellWidth: 70, fillColor: [255, 255, 255] },
+              2: { cellWidth: 70, fillColor: [255, 255, 255] }
             },
             body: bodyRows,
             didParseCell(data) {
@@ -77835,11 +78228,11 @@
               }
             }
           });
-          y = doc.lastAutoTable.finalY + 5.5;
+          y = doc.lastAutoTable.finalY + 6;
         });
 
         if (scope === "withAi" && aiData) {
-          if (y > 246) {
+          if (y > 238) {
             doc.addPage();
             y = 14;
           }
@@ -77853,30 +78246,30 @@
           }
           if (aiRows.length) {
             doc.setFont("helvetica", "bold");
-            doc.setFontSize(9.8);
+            doc.setFontSize(11.8);
             doc.setTextColor(109, 40, 217);
             doc.text(t("secAiNotes", "en").toUpperCase(), 12, y);
-            y += 2;
+            y += 2.5;
             doc.autoTable({
               startY: y,
               margin: { left: 12, right: 12, bottom: 18 },
               theme: "grid",
               styles: {
                 font: "helvetica",
-                fontSize: 8.3,
-                cellPadding: 2.5,
+                fontSize: 10.5,
+                cellPadding: 2.7,
                 textColor: [15, 23, 42],
                 lineColor: [221, 214, 254],
                 lineWidth: 0.25,
                 valign: "top"
               },
               columnStyles: {
-                0: { cellWidth: 44, fontStyle: "bold", fillColor: [245, 243, 255], textColor: [91, 33, 182] },
-                1: { cellWidth: 142, fillColor: [255, 255, 255] }
+                0: { cellWidth: 46, fontStyle: "bold", fillColor: [245, 243, 255], textColor: [91, 33, 182] },
+                1: { cellWidth: 140, fillColor: [255, 255, 255] }
               },
               body: aiRows
             });
-            y = doc.lastAutoTable.finalY + 5;
+            y = doc.lastAutoTable.finalY + 5.5;
           }
         }
 
@@ -77886,7 +78279,7 @@
             y = 16;
           }
           doc.setFont("helvetica", "italic");
-          doc.setFontSize(8.2);
+          doc.setFontSize(9.5);
           doc.setTextColor(180, 83, 9);
           doc.text(t("verifyFootnote", "en"), 12, y);
         }
@@ -77926,6 +78319,7 @@
           savedLang = nav.startsWith("bn") ? "bn" : nav.startsWith("hi") ? "hi" : "en";
         }
 
+        loadStateExtrasFromStorage();
         applyTheme(savedTheme);
         applyLanguage(savedLang, false);
         bindEvents();

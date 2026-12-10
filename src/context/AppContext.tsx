@@ -52,6 +52,7 @@ import {
   type ExamCategory,
   type FlashcardItem,
   type HomepageSectionItem,
+  type IndiaStateExtraItem,
   type JobUpdateItem,
   type NotificationItem,
   type PdfBrandingConfig,
@@ -249,6 +250,7 @@ export interface PersistedState {
   tests: TestDefinition[];
   flashcards: FlashcardItem[];
   masteredFlashcards: string[];
+  atlasStateExtras: IndiaStateExtraItem[];
   banners: BannerItem[];
   homepageSections: HomepageSectionItem[];
   materials: StudyMaterialItem[];
@@ -354,6 +356,7 @@ const getInitialState = (): PersistedState => {
     tests: INITIAL_TESTS,
     flashcards: INITIAL_FLASHCARDS,
     masteredFlashcards: [],
+    atlasStateExtras: [],
     banners: INITIAL_BANNERS,
     homepageSections: INITIAL_HOMEPAGE_SECTIONS.map((s, idx) => ({ ...s, order: idx })),
     materials: INITIAL_MATERIALS,
@@ -385,6 +388,9 @@ const getInitialState = (): PersistedState => {
         ...base,
         ...parsed,
         videos: Array.isArray(parsed.videos) ? parsed.videos : base.videos,
+        atlasStateExtras: Array.isArray(parsed.atlasStateExtras)
+          ? parsed.atlasStateExtras
+          : base.atlasStateExtras,
         favoriteVideos: Array.isArray(parsed.favoriteVideos) ? parsed.favoriteVideos : base.favoriteVideos,
         recentVideos: Array.isArray(parsed.recentVideos) ? parsed.recentVideos : base.recentVideos,
         bookmarkedQuestionIds: Array.isArray(parsed.bookmarkedQuestionIds)
@@ -623,6 +629,9 @@ interface AppContextValue {
   saveFlashcardDoc: (item: FlashcardItem, actionHint?: AdminActionHint) => Promise<void>;
   deleteFlashcardDoc: (id: string, displayLabel?: string) => Promise<void>;
   flashcardsRulePending: boolean;
+  saveAtlasExtraDoc: (item: IndiaStateExtraItem, actionHint?: AdminActionHint) => Promise<void>;
+  deleteAtlasExtraDoc: (id: string, displayLabel?: string) => Promise<void>;
+  atlasExtrasRulePending: boolean;
   saveMaterialDoc: (item: StudyMaterialItem, actionHint?: AdminActionHint) => Promise<void>;
   deleteMaterialDoc: (id: string, displayLabel?: string) => Promise<void>;
   trackMaterialEngagement: (materialId: string, kind: 'view' | 'download') => Promise<void>;
@@ -835,6 +844,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [rawTotalVisits, setRawTotalVisits] = useState<number>(0);
   const [totalVisitsRulePending, setTotalVisitsRulePending] = useState(false);
   const [flashcardsRulePending, setFlashcardsRulePending] = useState(false);
+  const [atlasExtrasRulePending, setAtlasExtrasRulePending] = useState(false);
   const [siteThemeRulePending, setSiteThemeRulePending] = useState(false);
   const [videosSynced, setVideosSynced] = useState(!isFirebaseConfigured);
   const [videosLoading, setVideosLoading] = useState(isFirebaseConfigured);
@@ -988,6 +998,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         localStorage.setItem(
           STORAGE_KEY,
           JSON.stringify({ ...state, materials: slimMaterials })
+        );
+        localStorage.setItem(
+          'tg_atlas_state_extras_v1',
+          JSON.stringify((state.atlasStateExtras || []).filter((x) => x.published))
         );
       } catch {
         // Ignore quota errors
@@ -1628,6 +1642,48 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             return;
           }
           handleFirestoreError(err, OperationType.LIST, 'flashcards');
+        }
+      )
+    );
+
+    // India Atlas Admin Extra State Details (graceful fallback if rule not yet published)
+    unsubs.push(
+      onSnapshot(
+        makePublicOrAdminQuery('atlasStateExtras'),
+        (snap) => {
+          setAtlasExtrasRulePending(false);
+          const list = snap.docs
+            .map((d) => {
+              const data = d.data() as IndiaStateExtraItem & { updatedAt?: unknown };
+              return {
+                id: String(data.id || d.id),
+                stateKey: String(data.stateKey || ''),
+                stateCode: String(data.stateCode || ''),
+                category: (data.category || 'extra') as IndiaStateExtraItem['category'],
+                title: String(data.title || ''),
+                content: String(data.content || ''),
+                titleBn: data.titleBn ? String(data.titleBn) : undefined,
+                titleHi: data.titleHi ? String(data.titleHi) : undefined,
+                contentBn: data.contentBn ? String(data.contentBn) : undefined,
+                contentHi: data.contentHi ? String(data.contentHi) : undefined,
+                linkUrl: data.linkUrl ? String(data.linkUrl) : undefined,
+                sortOrder: typeof data.sortOrder === 'number' ? data.sortOrder : 100,
+                published: data.published !== false,
+                updatedAt: extractTimestampInfo(data.updatedAt).formatted,
+              };
+            })
+            .sort((a, b) => (a.sortOrder ?? 100) - (b.sortOrder ?? 100));
+          if (list.length > 0) {
+            setState((prev) => ({ ...prev, atlasStateExtras: list }));
+          }
+        },
+        (err) => {
+          const code = (err as { code?: string })?.code;
+          if (code === 'permission-denied') {
+            setAtlasExtrasRulePending(true);
+            return;
+          }
+          handleFirestoreError(err, OperationType.LIST, 'atlasStateExtras');
         }
       )
     );
@@ -3664,6 +3720,132 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
   };
 
+  const saveAtlasExtraDoc = async (item: IndiaStateExtraItem, actionHint?: AdminActionHint) => {
+    const id = cleanId(item.id, 'ase');
+    const path = `atlasStateExtras/${id}`;
+    const exists = state.atlasStateExtras.some((x) => x.id === id);
+    const todayStr = new Date().toISOString().slice(0, 10);
+    const rawLink = (item.linkUrl || '').trim();
+    const safeLink =
+      rawLink && !/^https?:\/\//i.test(rawLink) ? `https://${rawLink}` : rawLink;
+    const validLink =
+      safeLink && /^https?:\/\/.+/.test(safeLink) ? safeLink.slice(0, 512) : '';
+
+    const normalized: IndiaStateExtraItem = {
+      id,
+      stateKey: item.stateKey.trim().slice(0, 80),
+      stateCode: item.stateCode.trim().toUpperCase().slice(0, 6),
+      category: item.category || 'extra',
+      title: item.title.trim().slice(0, 160),
+      content: item.content.trim().slice(0, 1200),
+      titleBn: item.titleBn?.trim() ? item.titleBn.trim().slice(0, 180) : undefined,
+      titleHi: item.titleHi?.trim() ? item.titleHi.trim().slice(0, 180) : undefined,
+      contentBn: item.contentBn?.trim() ? item.contentBn.trim().slice(0, 1200) : undefined,
+      contentHi: item.contentHi?.trim() ? item.contentHi.trim().slice(0, 1200) : undefined,
+      linkUrl: validLink || undefined,
+      sortOrder: Math.max(0, Math.min(10000, Math.round(Number(item.sortOrder ?? 100) || 0))),
+      published: Boolean(item.published),
+      updatedAt: todayStr,
+    };
+
+    // Always update local state immediately so Atlas reflects changes right away
+    setState((prev) => {
+      const others = prev.atlasStateExtras.filter((x) => x.id !== id);
+      const nextList = [normalized, ...others].sort(
+        (a, b) => (a.sortOrder ?? 100) - (b.sortOrder ?? 100)
+      );
+      try {
+        localStorage.setItem(
+          'tg_atlas_state_extras_v1',
+          JSON.stringify(nextList.filter((x) => x.published))
+        );
+      } catch {
+        // Ignore storage errors
+      }
+      return { ...prev, atlasStateExtras: nextList };
+    });
+
+    if (!isFirebaseConfigured || !db) return;
+
+    try {
+      const payload: Record<string, unknown> = {
+        id,
+        stateKey: normalized.stateKey,
+        stateCode: normalized.stateCode,
+        category: normalized.category,
+        title: normalized.title,
+        content: normalized.content,
+        titleBn: normalized.titleBn || '',
+        titleHi: normalized.titleHi || '',
+        contentBn: normalized.contentBn || '',
+        contentHi: normalized.contentHi || '',
+        linkUrl: validLink,
+        sortOrder: normalized.sortOrder ?? 100,
+        published: normalized.published,
+        updatedAt: serverTimestamp(),
+      };
+      await setDoc(doc(db, 'atlasStateExtras', id), payload);
+      setAtlasExtrasRulePending(false);
+      await logAdminActivity(
+        describeAdminAction(
+          actionHint,
+          exists,
+          'atlas detail',
+          `${normalized.stateKey}: ${normalized.title.slice(0, 45)}`
+        )
+      );
+    } catch (err) {
+      const code = (err as { code?: string })?.code;
+      if (code === 'permission-denied') {
+        setAtlasExtrasRulePending(true);
+        showToast('Saved locally. Publish updated Firestore rules in Firebase Console to sync to all users.');
+        return;
+      }
+      handleFirestoreError(err, OperationType.WRITE, path);
+    }
+  };
+
+  const deleteAtlasExtraDoc = async (id: string, displayLabel?: string) => {
+    const path = `atlasStateExtras/${id}`;
+    const existingItem = state.atlasStateExtras.find((x) => x.id === id);
+    const readable = (
+      displayLabel ||
+      (existingItem ? `${existingItem.stateKey}: ${existingItem.title}` : 'Atlas detail')
+    ).slice(0, 80);
+
+    setState((prev) => {
+      const nextList = prev.atlasStateExtras.filter((x) => x.id !== id);
+      try {
+        localStorage.setItem(
+          'tg_atlas_state_extras_v1',
+          JSON.stringify(nextList.filter((x) => x.published))
+        );
+      } catch {
+        // Ignore storage errors
+      }
+      return { ...prev, atlasStateExtras: nextList };
+    });
+
+    if (!isFirebaseConfigured || !db) return;
+
+    const docRef = doc(db, 'atlasStateExtras', id);
+    try {
+      const snap = await getDoc(docRef);
+      if (!snap.exists()) return;
+      await deleteDoc(docRef);
+      setAtlasExtrasRulePending(false);
+      await logAdminActivity(`Deleted atlas detail: ${readable}`);
+    } catch (err) {
+      const code = (err as { code?: string })?.code;
+      if (code === 'permission-denied') {
+        setAtlasExtrasRulePending(true);
+        showToast('Removed locally. Publish updated Firestore rules in Firebase Console to sync deletion.');
+        return;
+      }
+      handleFirestoreError(err, OperationType.DELETE, path);
+    }
+  };
+
   const savePdfBrandingDoc = async (config: PdfBrandingConfig) => {
     const path = 'siteBranding/pdf';
     try {
@@ -5563,6 +5745,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         saveFlashcardDoc,
         deleteFlashcardDoc,
         flashcardsRulePending,
+        saveAtlasExtraDoc,
+        deleteAtlasExtraDoc,
+        atlasExtrasRulePending,
         saveMaterialDoc,
         deleteMaterialDoc,
         trackMaterialEngagement,

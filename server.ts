@@ -65,6 +65,38 @@ function extractGroundingSources(
   return out;
 }
 
+function formatGeminiError(err: unknown): { status: number; message: string } {
+  const raw = err instanceof Error ? err.message : String(err || 'Gemini request failed.');
+  let status = 500;
+  let message = raw;
+  try {
+    const parsed = JSON.parse(raw) as { error?: { code?: number; message?: string } };
+    if (parsed?.error?.code && Number.isFinite(parsed.error.code)) {
+      status = parsed.error.code;
+    }
+    if (parsed?.error?.message) {
+      message = parsed.error.message;
+    }
+  } catch {
+    if (/403|PERMISSION_DENIED|billing/i.test(raw)) status = 403;
+    else if (/400|API_KEY_INVALID/i.test(raw)) status = 400;
+    else if (/429|RESOURCE_EXHAUSTED/i.test(raw)) status = 429;
+  }
+  if (status === 403 || /billing|free tier/i.test(message)) {
+    return {
+      status: 403,
+      message: 'Gemini API requires a billing-enabled key in Settings > Secrets.',
+    };
+  }
+  if (status === 400 && /API_KEY/i.test(message)) {
+    return {
+      status: 400,
+      message: 'Invalid Gemini API key. Please check Settings > Secrets.',
+    };
+  }
+  return { status, message };
+}
+
 async function startServer() {
   const app = express();
   app.use(express.json({ limit: '1mb' }));
@@ -117,8 +149,8 @@ async function startServer() {
 
       res.json({ summary, sources });
     } catch (err) {
-      const msg = err instanceof Error ? err.message : 'Failed to generate AI summary.';
-      res.status(500).json({ error: msg });
+      const { status, message } = formatGeminiError(err);
+      res.status(status).json({ error: message });
     }
   });
 
@@ -174,8 +206,8 @@ async function startServer() {
 
       res.json({ answer, sources });
     } catch (err) {
-      const msg = err instanceof Error ? err.message : 'Failed to get AI response.';
-      res.status(500).json({ error: msg });
+      const { status, message } = formatGeminiError(err);
+      res.status(status).json({ error: message });
     }
   });
 
