@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { AnimatePresence, LayoutGroup, motion } from 'motion/react';
 import {
   ArrowRight,
   BookOpen,
@@ -413,8 +414,6 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({ open, onCl
     }
   }, [highlightedIndex]);
 
-  if (!open) return null;
-
   const tabs: Array<{ key: SearchTabKey; label: string }> = [
     { key: 'all', label: t.globalSearch.tabs.all },
     { key: 'tests', label: t.globalSearch.tabs.tests },
@@ -458,19 +457,31 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({ open, onCl
   };
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-start justify-center p-3 pt-4 sm:p-6 sm:pt-14"
-      role="dialog"
-      aria-modal="true"
-      aria-label={t.common.search}
-    >
-      <div
-        className="fixed inset-0 bg-[var(--dark-bg)]/75 backdrop-blur-xs"
-        onClick={onClose}
-        aria-hidden="true"
-      />
+    <AnimatePresence>
+      {open && (
+        <div
+          className="fixed inset-0 z-50 flex items-start justify-center p-3 pt-4 sm:p-6 sm:pt-14"
+          role="dialog"
+          aria-modal="true"
+          aria-label={t.common.search}
+        >
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.18 }}
+            className="fixed inset-0 bg-[var(--dark-bg)]/75 backdrop-blur-xs"
+            onClick={onClose}
+            aria-hidden="true"
+          />
 
-      <div className="relative z-10 flex max-h-[85vh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-[var(--light-line)] bg-[var(--light-surface)] shadow-2xl dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)]">
+          <motion.div
+            initial={{ opacity: 0, y: -14, scale: 0.97 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: -10, scale: 0.98 }}
+            transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
+            className="relative z-10 flex max-h-[85vh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-[var(--light-line)] bg-[var(--light-surface)] shadow-2xl dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)]"
+          >
         {/* Search Input Header */}
         <div className="flex items-center gap-2 border-b border-[var(--light-line)] px-3.5 py-3 sm:px-4 dark:border-[var(--dark-line)]">
           <Search className="h-5 w-5 shrink-0 text-[var(--navy)] dark:text-[var(--yellow)]" />
@@ -507,28 +518,38 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({ open, onCl
 
         {/* Category Filter Tabs when searching */}
         {normalizedQuery && (
-          <div className="no-scrollbar flex items-center gap-1.5 overflow-x-auto border-b border-[var(--light-line)] bg-[var(--light-bg)] px-3.5 py-2 sm:px-4 dark:border-[var(--dark-line)] dark:bg-[var(--dark-bg)]">
-            {tabs.map((tab) => {
-              const count = tabCounts[tab.key];
-              if (tab.key !== 'all' && count === 0) return null;
-              const isSelected = activeTab === tab.key;
-              return (
-                <button
-                  key={tab.key}
-                  type="button"
-                  onClick={() => setActiveTab(tab.key)}
-                  className={`inline-flex shrink-0 items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-bold transition-colors ${
-                    isSelected
-                      ? 'border-[var(--navy)] bg-[var(--navy)] text-white dark:border-[var(--yellow)] dark:bg-[var(--yellow)] dark:text-[var(--accent-ink)]'
-                      : 'border-[var(--light-line)] bg-white text-[var(--light-muted)] hover:text-[var(--navy)] dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)] dark:text-[var(--dark-muted)] dark:hover:text-white'
-                  }`}
-                >
-                  <span>{tab.label}</span>
-                  <span className="font-mono-num opacity-80">({count})</span>
-                </button>
-              );
-            })}
-          </div>
+          <LayoutGroup id="global-search-tabs">
+            <div className="no-scrollbar flex items-center gap-1.5 overflow-x-auto border-b border-[var(--light-line)] bg-[var(--light-bg)] px-3.5 py-2 sm:px-4 dark:border-[var(--dark-line)] dark:bg-[var(--dark-bg)]">
+              {tabs.map((tab) => {
+                const count = tabCounts[tab.key];
+                if (tab.key !== 'all' && count === 0) return null;
+                const isSelected = activeTab === tab.key;
+                return (
+                  <button
+                    key={tab.key}
+                    type="button"
+                    onClick={() => setActiveTab(tab.key)}
+                    className={`relative inline-flex shrink-0 items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-bold transition-colors ${
+                      isSelected
+                        ? 'border-transparent text-white dark:text-[var(--accent-ink)]'
+                        : 'border-[var(--light-line)] bg-white text-[var(--light-muted)] hover:text-[var(--navy)] dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)] dark:text-[var(--dark-muted)] dark:hover:text-white'
+                    }`}
+                  >
+                    {isSelected && (
+                      <motion.span
+                        layoutId="globalSearchTabPill"
+                        transition={{ type: 'spring', stiffness: 460, damping: 34 }}
+                        aria-hidden="true"
+                        className="absolute inset-0 rounded-lg bg-[var(--navy)] dark:bg-[var(--yellow)]"
+                      />
+                    )}
+                    <span className="relative z-10">{tab.label}</span>
+                    <span className="relative z-10 font-mono-num opacity-80">({count})</span>
+                  </button>
+                );
+              })}
+            </div>
+          </LayoutGroup>
         )}
 
         {/* Body */}
@@ -708,7 +729,9 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({ open, onCl
             {allEntries.length.toLocaleString()} indexed items
           </span>
         </div>
-      </div>
-    </div>
+          </motion.div>
+        </div>
+      )}
+    </AnimatePresence>
   );
 };

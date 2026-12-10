@@ -1,6 +1,6 @@
 import React, { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { AnimatePresence, MotionConfig, motion } from 'motion/react';
+import { AnimatePresence, LayoutGroup, MotionConfig, motion } from 'motion/react';
 import {
   ArrowRight,
   Award,
@@ -88,6 +88,13 @@ const STUDENT_STORIES = [
       'Installed the PWA right onto my Android home screen—opening Daily GK every morning takes less than two seconds.',
   },
 ];
+
+const SECTION_REVEAL = {
+  initial: { opacity: 0, y: 20 },
+  whileInView: { opacity: 1, y: 0 },
+  viewport: { once: true, amount: 0.05 },
+  transition: { duration: 0.42, ease: [0.16, 1, 0.3, 1] as const },
+} as const;
 
 export const HomePage: React.FC = () => {
   const {
@@ -373,10 +380,10 @@ export const HomePage: React.FC = () => {
     : 10;
 
   return (
+    <MotionConfig reducedMotion="user">
     <div className="pb-14">
       {/* Section 1: Animated Multi-Theme Hero Showcase with Constant Metrics & Dots */}
       {isSectionVisible('hero') && (
-        <MotionConfig reducedMotion="user">
           <section
             ref={heroSectionWheelRef}
             onTouchStart={(e) => {
@@ -892,7 +899,6 @@ export const HomePage: React.FC = () => {
               </div>
             </div>
           </section>
-        </MotionConfig>
       )}
 
       {/* Extra Admin Promotional Banners */}
@@ -938,7 +944,11 @@ export const HomePage: React.FC = () => {
 
       {/* Section 2: Browse by Exam Category ("Shop by Category" Rhythm) */}
       {isSectionVisible('exams') && (
-        <section id="exam-categories" className="mx-auto max-w-[1280px] px-4 pt-12 sm:px-6 lg:px-8">
+        <motion.section
+          id="exam-categories"
+          {...SECTION_REVEAL}
+          className="mx-auto max-w-[1280px] px-4 pt-12 sm:px-6 lg:px-8"
+        >
           <div className="text-center">
             <div className="text-xs font-semibold tracking-wide text-[var(--navy)] dark:text-[var(--yellow)]">
               Exam Tracks
@@ -952,25 +962,39 @@ export const HomePage: React.FC = () => {
           </div>
 
           <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
-            <div
-              ref={examFilterWheel.setRef}
-              className="no-scrollbar flex max-w-full flex-nowrap items-center gap-1 overflow-x-auto rounded-xl border border-[var(--light-line)] bg-[var(--light-surface)] p-1 sm:inline-flex sm:flex-wrap dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)]"
-            >
-              {filterChips.map((chip) => (
-                <button
-                  key={chip.id}
-                  type="button"
-                  onClick={() => setExamFilter(chip.id)}
-                  className={`min-h-[40px] shrink-0 whitespace-nowrap rounded-lg px-3.5 py-1.5 text-xs font-semibold transition-colors sm:min-h-[36px] sm:text-sm ${
-                    examFilter === chip.id
-                      ? 'bg-[var(--navy)] text-white shadow-xs dark:bg-[var(--yellow)] dark:text-[var(--accent-ink)]'
-                      : 'text-[var(--light-muted)] hover:bg-[var(--light-soft)] hover:text-[var(--navy)] dark:text-[var(--dark-muted)] dark:hover:bg-[var(--dark-soft)] dark:hover:text-white'
-                  }`}
-                >
-                  {chip.label}
-                </button>
-              ))}
-            </div>
+            <LayoutGroup id="home-exam-filters">
+              <div
+                ref={examFilterWheel.setRef}
+                className="no-scrollbar flex max-w-full flex-nowrap items-center gap-1 overflow-x-auto rounded-xl border border-[var(--light-line)] bg-[var(--light-surface)] p-1 sm:inline-flex sm:flex-wrap dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)]"
+              >
+                {filterChips.map((chip) => {
+                  const isActiveChip = examFilter === chip.id;
+                  return (
+                    <button
+                      key={chip.id}
+                      type="button"
+                      onClick={() => setExamFilter(chip.id)}
+                      aria-pressed={isActiveChip}
+                      className={`relative min-h-[40px] shrink-0 whitespace-nowrap rounded-lg px-3.5 py-1.5 text-xs font-semibold transition-colors sm:min-h-[36px] sm:text-sm ${
+                        isActiveChip
+                          ? 'text-white dark:text-[var(--accent-ink)]'
+                          : 'text-[var(--light-muted)] hover:bg-[var(--light-soft)] hover:text-[var(--navy)] dark:text-[var(--dark-muted)] dark:hover:bg-[var(--dark-soft)] dark:hover:text-white'
+                      }`}
+                    >
+                      {isActiveChip && (
+                        <motion.span
+                          layoutId="homeExamFilterPill"
+                          transition={{ type: 'spring', stiffness: 460, damping: 34 }}
+                          aria-hidden="true"
+                          className="absolute inset-0 rounded-lg bg-[var(--navy)] shadow-xs dark:bg-[var(--yellow)]"
+                        />
+                      )}
+                      <span className="relative z-10">{chip.label}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </LayoutGroup>
 
             <div className="flex items-center gap-3">
               {targetExamId !== 'all' && (
@@ -1003,45 +1027,56 @@ export const HomePage: React.FC = () => {
               />
             ) : (
               <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
-                {filteredExams.map((exam) => (
-                  <Link
-                    key={exam.id}
-                    to={`/exams/${exam.id}`}
-                    className="group flex flex-col justify-between rounded-2xl border border-[var(--light-line)] bg-[var(--light-surface)] p-4 transition-all hover:-translate-y-0.5 hover:border-[var(--navy)]/50 hover:shadow-md dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)] dark:hover:border-[var(--yellow)]/60"
+                {filteredExams.map((exam, idx) => (
+                  <motion.div
+                    key={`${examFilter}-${exam.id}`}
+                    initial={{ opacity: 0, y: 10 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{
+                      duration: 0.28,
+                      delay: Math.min(idx * 0.03, 0.18),
+                      ease: [0.16, 1, 0.3, 1],
+                    }}
+                    className="h-full"
                   >
-                    <div>
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="grid h-10 w-10 place-items-center rounded-full border border-[var(--light-line)] bg-[var(--light-soft)] text-[var(--navy)] transition-colors group-hover:bg-[var(--navy)] group-hover:text-[var(--yellow)] dark:border-[var(--dark-line)] dark:bg-[var(--dark-soft)] dark:text-[var(--yellow)]">
-                          <BookOpen className="h-4 w-4" />
-                        </span>
-                        <span className="text-[11px] font-medium text-[var(--light-muted)] dark:text-[var(--dark-muted)]">
-                          {exam.group === 'State & WB' ? 'State / WB' : exam.group}
+                    <Link
+                      to={`/exams/${exam.id}`}
+                      className="group flex h-full flex-col justify-between rounded-2xl border border-[var(--light-line)] bg-[var(--light-surface)] p-4 transition-all duration-200 hover:-translate-y-1 hover:border-[var(--navy)]/50 hover:shadow-md dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)] dark:hover:border-[var(--yellow)]/60"
+                    >
+                      <div>
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="grid h-10 w-10 place-items-center rounded-full border border-[var(--light-line)] bg-[var(--light-soft)] text-[var(--navy)] transition-colors group-hover:bg-[var(--navy)] group-hover:text-[var(--yellow)] dark:border-[var(--dark-line)] dark:bg-[var(--dark-soft)] dark:text-[var(--yellow)]">
+                            <BookOpen className="h-4 w-4" />
+                          </span>
+                          <span className="text-[11px] font-medium text-[var(--light-muted)] dark:text-[var(--dark-muted)]">
+                            {exam.group === 'State & WB' ? 'State / WB' : exam.group}
+                          </span>
+                        </div>
+                        <h3 className="mt-3 font-display text-sm font-bold text-[var(--light-text)] sm:text-base dark:text-white">
+                          {exam.name}
+                        </h3>
+                        <p className="mt-1 line-clamp-2 text-xs text-[var(--light-muted)] dark:text-[var(--dark-muted)]">
+                          {exam.description}
+                        </p>
+                      </div>
+
+                      <div className="mt-4 flex items-center justify-between border-t border-[var(--light-line)]/70 pt-2.5 font-mono-num text-[11px] text-[var(--light-muted)] dark:border-[var(--dark-line)] dark:text-[var(--dark-muted)]">
+                        <span>{exam.mocksCount} Mocks</span>
+                        <span className="font-sans font-bold text-[var(--navy)] dark:text-[var(--yellow)]">
+                          Explore →
                         </span>
                       </div>
-                      <h3 className="mt-3 font-display text-sm font-bold text-[var(--light-text)] sm:text-base dark:text-white">
-                        {exam.name}
-                      </h3>
-                      <p className="mt-1 line-clamp-2 text-xs text-[var(--light-muted)] dark:text-[var(--dark-muted)]">
-                        {exam.description}
-                      </p>
-                    </div>
-
-                    <div className="mt-4 flex items-center justify-between border-t border-[var(--light-line)]/70 pt-2.5 font-mono-num text-[11px] text-[var(--light-muted)] dark:border-[var(--dark-line)] dark:text-[var(--dark-muted)]">
-                      <span>{exam.mocksCount} Mocks</span>
-                      <span className="font-sans font-bold text-[var(--navy)] dark:text-[var(--yellow)]">
-                        Explore →
-                      </span>
-                    </div>
-                  </Link>
+                    </Link>
+                  </motion.div>
                 ))}
               </div>
             )}
           </div>
-        </section>
+        </motion.section>
       )}
 
       {/* Section 3: Practice by Time & Format ("Shop by Price" 6-Card Strip Rhythm) */}
-      <section className="mx-auto max-w-[1280px] px-4 pt-12 sm:px-6 lg:px-8">
+      <motion.section {...SECTION_REVEAL} className="mx-auto max-w-[1280px] px-4 pt-12 sm:px-6 lg:px-8">
         <div className="text-center">
           <div className="text-xs font-semibold tracking-wide text-[var(--navy)] dark:text-[var(--yellow)]">
             Quick Study Modes
@@ -1062,30 +1097,38 @@ export const HomePage: React.FC = () => {
             { label: 'Digital OMR Sheet', sub: 'Bubble & Score', to: '/tests?mode=omr' },
             { label: 'Free PDF Notes', sub: 'Offline Capsules', to: '/materials' },
             { label: 'WPM Typing Test', sub: 'SSC & Clerkship', to: '/typing' },
-          ].map((slot) => (
-            <Link
+          ].map((slot, idx) => (
+            <motion.div
               key={slot.label}
-              to={slot.to}
-              className="group flex flex-col items-center justify-between rounded-2xl border border-[var(--light-line)] bg-[var(--light-surface)] px-3 py-5 text-center transition-all hover:-translate-y-0.5 hover:border-[var(--navy)] hover:shadow-md dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)] dark:hover:border-[var(--yellow)]"
+              initial={{ opacity: 0, y: 14 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, amount: 0.05 }}
+              transition={{ duration: 0.34, delay: idx * 0.04, ease: [0.16, 1, 0.3, 1] }}
+              className="h-full"
             >
-              <div>
-                <div className="text-[11px] font-medium text-[var(--light-muted)] dark:text-[var(--dark-muted)]">
-                  {slot.sub}
+              <Link
+                to={slot.to}
+                className="group flex h-full flex-col items-center justify-between rounded-2xl border border-[var(--light-line)] bg-[var(--light-surface)] px-3 py-5 text-center transition-all duration-200 hover:-translate-y-1 hover:border-[var(--navy)] hover:shadow-md dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)] dark:hover:border-[var(--yellow)]"
+              >
+                <div>
+                  <div className="text-[11px] font-medium text-[var(--light-muted)] dark:text-[var(--dark-muted)]">
+                    {slot.sub}
+                  </div>
+                  <div className="mt-1.5 font-editorial text-base font-bold text-[var(--navy)] dark:text-[var(--dark-text)]">
+                    {slot.label}
+                  </div>
                 </div>
-                <div className="mt-1.5 font-editorial text-base font-bold text-[var(--navy)] dark:text-[var(--dark-text)]">
-                  {slot.label}
-                </div>
-              </div>
-              <span className="mt-3 text-[11px] font-bold tracking-wide text-[var(--light-text)] group-hover:text-[var(--navy)] dark:text-[var(--yellow)]">
-                START NOW →
-              </span>
-            </Link>
+                <span className="mt-3 text-[11px] font-bold tracking-wide text-[var(--light-text)] group-hover:text-[var(--navy)] dark:text-[var(--yellow)]">
+                  START NOW →
+                </span>
+              </Link>
+            </motion.div>
           ))}
         </div>
-      </section>
+      </motion.section>
 
       {/* Section 4: Curated Study Collections (3 Showcase Cards) */}
-      <section className="mx-auto max-w-[1280px] px-4 pt-12 sm:px-6 lg:px-8">
+      <motion.section {...SECTION_REVEAL} className="mx-auto max-w-[1280px] px-4 pt-12 sm:px-6 lg:px-8">
         <div className="text-center">
           <div className="text-xs font-semibold tracking-wide text-[var(--navy)] dark:text-[var(--yellow)]">
             Focused Pathways
@@ -1127,42 +1170,50 @@ export const HomePage: React.FC = () => {
               gradient: 'from-[#3B0A15] via-[#5D1020] to-[#7D192E]',
               icon: Cpu,
             },
-          ].map((col) => {
+          ].map((col, idx) => {
             const Icon = col.icon;
             return (
-              <Link
+              <motion.div
                 key={col.title}
-                to={col.to}
-                className={`group relative flex min-h-[220px] flex-col justify-between overflow-hidden rounded-2xl border border-[var(--navy-soft)] bg-gradient-to-br ${col.gradient} p-6 text-[var(--dark-text)] shadow-sm transition-transform hover:-translate-y-0.5 hover:shadow-lg dark:border-[var(--dark-line)]`}
+                initial={{ opacity: 0, y: 16 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, amount: 0.05 }}
+                transition={{ duration: 0.36, delay: idx * 0.06, ease: [0.16, 1, 0.3, 1] }}
+                className="h-full"
               >
-                <div className="flex items-start justify-between gap-3">
-                  <span className="text-xs font-semibold text-[var(--yellow)]">{col.badge}</span>
-                  <span className="grid h-11 w-11 place-items-center rounded-2xl border border-white/15 bg-white/10 text-[var(--yellow)]">
-                    <Icon className="h-5 w-5" />
-                  </span>
-                </div>
-
-                <div className="mt-6">
-                  <h3 className="font-editorial text-xl font-bold text-white sm:text-2xl">
-                    {col.title}
-                  </h3>
-                  <p className="mt-1.5 text-xs leading-relaxed text-[var(--light-soft)]/90 sm:text-sm">
-                    {col.sub}
-                  </p>
-                  <div className="mt-4 inline-flex items-center gap-1.5 text-xs font-bold text-[var(--yellow)] group-hover:underline">
-                    <span>{col.cta}</span>
-                    <ArrowRight className="h-3.5 w-3.5" />
+                <Link
+                  to={col.to}
+                  className={`group relative flex h-full min-h-[220px] flex-col justify-between overflow-hidden rounded-2xl border border-[var(--navy-soft)] bg-gradient-to-br ${col.gradient} p-6 text-[var(--dark-text)] shadow-sm transition-all duration-200 hover:-translate-y-1 hover:shadow-lg dark:border-[var(--dark-line)]`}
+                >
+                  <div className="flex items-start justify-between gap-3">
+                    <span className="text-xs font-semibold text-[var(--yellow)]">{col.badge}</span>
+                    <span className="grid h-11 w-11 place-items-center rounded-2xl border border-white/15 bg-white/10 text-[var(--yellow)] transition-transform duration-200 group-hover:scale-105">
+                      <Icon className="h-5 w-5" />
+                    </span>
                   </div>
-                </div>
-              </Link>
+
+                  <div className="mt-6">
+                    <h3 className="font-editorial text-xl font-bold text-white sm:text-2xl">
+                      {col.title}
+                    </h3>
+                    <p className="mt-1.5 text-xs leading-relaxed text-[var(--light-soft)]/90 sm:text-sm">
+                      {col.sub}
+                    </p>
+                    <div className="mt-4 inline-flex items-center gap-1.5 text-xs font-bold text-[var(--yellow)] group-hover:underline">
+                      <span>{col.cta}</span>
+                      <ArrowRight className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-0.5" />
+                    </div>
+                  </div>
+                </Link>
+              </motion.div>
             );
           })}
         </div>
-      </section>
+      </motion.section>
 
       {/* Section 5: Trending Tests Carousel ("Trending Now" Rhythm) */}
       {isSectionVisible('mocks') && (
-        <section className="mx-auto max-w-[1280px] px-4 pt-12 sm:px-6 lg:px-8">
+        <motion.section {...SECTION_REVEAL} className="mx-auto max-w-[1280px] px-4 pt-12 sm:px-6 lg:px-8">
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div>
               <div className="text-xs font-semibold text-[var(--navy)] dark:text-[var(--yellow)]">
@@ -1204,7 +1255,7 @@ export const HomePage: React.FC = () => {
 
           <div
             ref={trendingScroll.setRef}
-            className="no-scrollbar mt-5 flex gap-4 overflow-x-auto pb-2"
+            className="no-scrollbar mt-5 flex gap-4 overflow-x-auto pb-2 pt-1"
           >
             {prioritizedTests.map((test) => {
               const count =
@@ -1225,7 +1276,7 @@ export const HomePage: React.FC = () => {
               return (
                 <div
                   key={test.id}
-                  className="flex w-[275px] shrink-0 snap-start flex-col justify-between rounded-2xl border border-[var(--light-line)] bg-[var(--light-surface)] p-5 shadow-xs transition-all hover:border-[var(--navy)]/50 hover:shadow-md sm:w-[295px] dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)]"
+                  className="flex w-[275px] shrink-0 snap-start flex-col justify-between rounded-2xl border border-[var(--light-line)] bg-[var(--light-surface)] p-5 shadow-xs transition-all duration-200 hover:-translate-y-1 hover:border-[var(--navy)]/50 hover:shadow-md sm:w-[295px] dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)]"
                 >
                   <div>
                     <div className="flex items-center justify-between gap-2 text-xs font-semibold text-[var(--navy)] dark:text-[var(--yellow)]">
@@ -1263,11 +1314,11 @@ export const HomePage: React.FC = () => {
               );
             })}
           </div>
-        </section>
+        </motion.section>
       )}
 
       {/* Section 6: Watch & Learn — Full 16:9 Thumbnail Video Carousel */}
-      <section className="mx-auto max-w-[1280px] px-4 pt-12 sm:px-6 lg:px-8">
+      <motion.section {...SECTION_REVEAL} className="mx-auto max-w-[1280px] px-4 pt-12 sm:px-6 lg:px-8">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
             <div className="text-xs font-semibold tracking-wide text-[var(--navy)] dark:text-[var(--yellow)]">
@@ -1385,13 +1436,13 @@ export const HomePage: React.FC = () => {
             </Link>
           </div>
         )}
-      </section>
+      </motion.section>
 
       {/* Section 7: Scheduled / Live Mega Mock Highlight Banner ("Best Sellers" Banner Rhythm) */}
       <MegaMockBanner />
 
       {/* Section 8: Daily GK Quiz Challenge Strip */}
-      <section className="mx-auto max-w-[1280px] px-4 pt-8 sm:px-6 lg:px-8">
+      <motion.section {...SECTION_REVEAL} className="mx-auto max-w-[1280px] px-4 pt-8 sm:px-6 lg:px-8">
         <div className="flex flex-col justify-between gap-5 rounded-2xl border border-[var(--yellow)]/50 bg-[var(--light-soft)] p-6 sm:flex-row sm:items-center dark:border-[var(--yellow)]/30 dark:bg-[var(--dark-surface)]">
           <div className="flex items-start gap-4">
             <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-[var(--navy)] text-[var(--yellow)] shadow-xs">
@@ -1431,10 +1482,10 @@ export const HomePage: React.FC = () => {
             <span>Take the Quiz</span>
           </Link>
         </div>
-      </section>
+      </motion.section>
 
       {/* Section 9: Study Materials Carousel + Learning Hub */}
-      <section className="mx-auto max-w-[1280px] px-4 pt-12 sm:px-6 lg:px-8">
+      <motion.section {...SECTION_REVEAL} className="mx-auto max-w-[1280px] px-4 pt-12 sm:px-6 lg:px-8">
         <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[var(--light-line)] pb-4 dark:border-[var(--dark-line)]">
           <div>
             <div className="text-xs font-semibold text-[var(--navy)] dark:text-[var(--yellow)]">
@@ -1587,34 +1638,42 @@ export const HomePage: React.FC = () => {
               desc: `${publishedCoursesCount} curated playlists for Maths, Reasoning, English & GK.`,
               icon: Video,
             },
-          ].map((hub) => {
+          ].map((hub, idx) => {
             const Icon = hub.icon;
             return (
-              <Link
+              <motion.div
                 key={hub.title}
-                to={hub.to}
-                className="group flex items-start gap-3.5 rounded-2xl border border-[var(--light-line)] bg-[var(--light-surface)] p-5 transition-all hover:border-[var(--navy)]/50 hover:shadow-md dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)] dark:hover:border-[var(--yellow)]/50"
+                initial={{ opacity: 0, y: 14 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, amount: 0.05 }}
+                transition={{ duration: 0.34, delay: Math.min(idx * 0.04, 0.24), ease: [0.16, 1, 0.3, 1] }}
+                className="h-full"
               >
-                <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[var(--light-soft)] text-[var(--navy)] transition-colors group-hover:bg-[var(--navy)] group-hover:text-[var(--yellow)] dark:bg-[var(--dark-soft)] dark:text-[var(--yellow)]">
-                  <Icon className="h-5 w-5" />
-                </span>
-                <div className="min-w-0">
-                  <h3 className="font-display text-base font-bold text-[var(--navy)] dark:text-white">
-                    {hub.title}
-                  </h3>
-                  <p className="mt-1 text-xs leading-relaxed text-[var(--light-muted)] dark:text-[var(--dark-muted)]">
-                    {hub.desc}
-                  </p>
-                </div>
-              </Link>
+                <Link
+                  to={hub.to}
+                  className="group flex h-full items-start gap-3.5 rounded-2xl border border-[var(--light-line)] bg-[var(--light-surface)] p-5 transition-all duration-200 hover:-translate-y-1 hover:border-[var(--navy)]/50 hover:shadow-md dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)] dark:hover:border-[var(--yellow)]/50"
+                >
+                  <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[var(--light-soft)] text-[var(--navy)] transition-colors group-hover:bg-[var(--navy)] group-hover:text-[var(--yellow)] dark:bg-[var(--dark-soft)] dark:text-[var(--yellow)]">
+                    <Icon className="h-5 w-5" />
+                  </span>
+                  <div className="min-w-0">
+                    <h3 className="font-display text-base font-bold text-[var(--navy)] dark:text-white">
+                      {hub.title}
+                    </h3>
+                    <p className="mt-1 text-xs leading-relaxed text-[var(--light-muted)] dark:text-[var(--dark-muted)]">
+                      {hub.desc}
+                    </p>
+                  </div>
+                </Link>
+              </motion.div>
             );
           })}
         </div>
-      </section>
+      </motion.section>
 
       {/* Section 10: Daily GK Question & Leaderboard Preview */}
       {isSectionVisible('quiz') && (
-        <section className="mx-auto max-w-[1280px] px-4 pt-12 sm:px-6 lg:px-8">
+        <motion.section {...SECTION_REVEAL} className="mx-auto max-w-[1280px] px-4 pt-12 sm:px-6 lg:px-8">
           <div className="grid grid-cols-1 items-stretch gap-6 lg:grid-cols-2">
             {/* Daily GK Question */}
             <div className="flex flex-col">
@@ -1784,12 +1843,12 @@ export const HomePage: React.FC = () => {
               </p>
             </div>
           </div>
-        </section>
+        </motion.section>
       )}
 
       {/* Section 11: Job Updates, Why Learn With TG, Student Reviews & Trust Pillars */}
       {(isSectionVisible('jobs') || isSectionVisible('why') || isSectionVisible('faq')) && (
-        <section className="mx-auto max-w-[1280px] px-4 pt-12 sm:px-6 lg:px-8">
+        <motion.section {...SECTION_REVEAL} className="mx-auto max-w-[1280px] px-4 pt-12 sm:px-6 lg:px-8">
           {isSectionVisible('jobs') && (
             <div>
               <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[var(--light-line)] pb-3 dark:border-[var(--dark-line)]">
@@ -1855,10 +1914,14 @@ export const HomePage: React.FC = () => {
             </div>
 
             <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {STUDENT_STORIES.map((story) => (
-                <div
+              {STUDENT_STORIES.map((story, idx) => (
+                <motion.div
                   key={story.name}
-                  className="flex flex-col justify-between rounded-2xl border border-[var(--light-line)] bg-[var(--light-surface)] p-5 shadow-xs dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)]"
+                  initial={{ opacity: 0, y: 14 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true, amount: 0.05 }}
+                  transition={{ duration: 0.35, delay: Math.min(idx * 0.05, 0.25), ease: [0.16, 1, 0.3, 1] }}
+                  className="flex flex-col justify-between rounded-2xl border border-[var(--light-line)] bg-[var(--light-surface)] p-5 shadow-xs transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)]"
                 >
                   <div>
                     <div className="flex items-center justify-between text-xs text-[var(--light-muted)] dark:text-[var(--dark-muted)]">
@@ -1885,7 +1948,7 @@ export const HomePage: React.FC = () => {
                       <span>Learner</span>
                     </span>
                   </div>
-                </div>
+                </motion.div>
               ))}
             </div>
           </div>
@@ -1958,7 +2021,7 @@ export const HomePage: React.FC = () => {
               );
             })}
           </div>
-        </section>
+        </motion.section>
       )}
 
       {/* Inline Video Reel Modal */}
@@ -1978,5 +2041,6 @@ export const HomePage: React.FC = () => {
         </Suspense>
       )}
     </div>
+    </MotionConfig>
   );
 };

@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
+import { AnimatePresence, LayoutGroup, MotionConfig, motion } from 'motion/react';
 import {
   Bell,
   Bookmark,
@@ -243,6 +244,7 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
   }
 
   return (
+    <MotionConfig reducedMotion="user">
     <div className="flex min-h-screen flex-col overflow-x-clip bg-[var(--light-bg)] text-[var(--light-text)] dark:bg-[var(--dark-bg)] dark:text-[var(--dark-text)]">
       <SeoHead />
       <NavigationProgressBar />
@@ -283,92 +285,118 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
           </Link>
 
           {/* Desktop Primary Navigation Links */}
-          <nav
-            aria-label="Primary navigation"
-            className="hidden items-center gap-1 lg:flex"
-          >
-            {primaryLinks.map((item) => {
-              const active = isNavItemActive(item.to, item.end);
-              return (
-                <Link
-                  key={item.to}
-                  to={item.to}
-                  className={`relative inline-flex h-10 items-center whitespace-nowrap rounded-xl px-3 text-sm transition-colors ${
-                    active
-                      ? 'bg-[var(--light-soft)] font-bold text-[var(--navy)] dark:bg-[var(--dark-soft)] dark:text-[var(--yellow)]'
+          <LayoutGroup id="desktop-primary-nav">
+            <nav
+              aria-label="Primary navigation"
+              className="hidden items-center gap-1 lg:flex"
+            >
+              {primaryLinks.map((item) => {
+                const active = isNavItemActive(item.to, item.end);
+                return (
+                  <Link
+                    key={item.to}
+                    to={item.to}
+                    className={`relative inline-flex h-10 items-center whitespace-nowrap rounded-xl px-3 text-sm transition-colors ${
+                      active
+                        ? 'font-bold text-[var(--navy)] dark:text-[var(--yellow)]'
+                        : 'font-medium text-[var(--light-muted)] hover:bg-[var(--light-bg)] hover:text-[var(--navy)] dark:text-[var(--dark-muted)] dark:hover:bg-[var(--dark-surface)] dark:hover:text-white'
+                    }`}
+                  >
+                    {active && (
+                      <motion.span
+                        layoutId="desktopNavPill"
+                        transition={{ type: 'spring', stiffness: 460, damping: 34 }}
+                        aria-hidden="true"
+                        className="absolute inset-0 rounded-xl bg-[var(--light-soft)] dark:bg-[var(--dark-soft)]"
+                      />
+                    )}
+                    <span className="relative z-10">{item.label}</span>
+                    {active && (
+                      <motion.span
+                        layoutId="desktopNavUnderline"
+                        transition={{ type: 'spring', stiffness: 460, damping: 34 }}
+                        aria-hidden="true"
+                        className="absolute inset-x-3 bottom-0.5 z-10 h-0.5 rounded-full bg-[var(--navy)] dark:bg-[var(--yellow)]"
+                      />
+                    )}
+                  </Link>
+                );
+              })}
+
+              {/* More Dropdown */}
+              <div ref={moreDropdownRef} className="relative">
+                <button
+                  type="button"
+                  onClick={() => setMoreOpen((v) => !v)}
+                  aria-expanded={moreOpen}
+                  aria-haspopup="menu"
+                  className={`relative inline-flex h-10 items-center gap-1 whitespace-nowrap rounded-xl px-3 text-sm transition-colors ${
+                    moreOpen || isMoreActive
+                      ? 'font-bold text-[var(--navy)] dark:text-[var(--yellow)]'
                       : 'font-medium text-[var(--light-muted)] hover:bg-[var(--light-bg)] hover:text-[var(--navy)] dark:text-[var(--dark-muted)] dark:hover:bg-[var(--dark-surface)] dark:hover:text-white'
                   }`}
                 >
-                  <span>{item.label}</span>
-                  {active && (
-                    <span
+                  {(moreOpen || isMoreActive) && (
+                    <motion.span
+                      layoutId="desktopNavPill"
+                      transition={{ type: 'spring', stiffness: 460, damping: 34 }}
                       aria-hidden="true"
-                      className="absolute inset-x-3 bottom-0.5 h-0.5 rounded-full bg-[var(--navy)] dark:bg-[var(--yellow)]"
+                      className="absolute inset-0 rounded-xl bg-[var(--light-soft)] dark:bg-[var(--dark-soft)]"
                     />
                   )}
-                </Link>
-              );
-            })}
+                  <span className="relative z-10">More</span>
+                  <ChevronDown
+                    className={`relative z-10 h-4 w-4 transition-transform duration-200 ${moreOpen ? 'rotate-180' : ''}`}
+                  />
+                </button>
 
-            {/* More Dropdown */}
-            <div ref={moreDropdownRef} className="relative">
-              <button
-                type="button"
-                onClick={() => setMoreOpen((v) => !v)}
-                aria-expanded={moreOpen}
-                aria-haspopup="menu"
-                className={`inline-flex h-10 items-center gap-1 whitespace-nowrap rounded-xl px-3 text-sm transition-colors ${
-                  moreOpen || isMoreActive
-                    ? 'bg-[var(--light-soft)] font-bold text-[var(--navy)] dark:bg-[var(--dark-soft)] dark:text-[var(--yellow)]'
-                    : 'font-medium text-[var(--light-muted)] hover:bg-[var(--light-bg)] hover:text-[var(--navy)] dark:text-[var(--dark-muted)] dark:hover:bg-[var(--dark-surface)] dark:hover:text-white'
-                }`}
-              >
-                <span>More</span>
-                <ChevronDown
-                  className={`h-4 w-4 transition-transform ${moreOpen ? 'rotate-180' : ''}`}
-                />
-              </button>
-
-              {moreOpen && (
-                <div
-                  role="menu"
-                  className="absolute left-0 top-full z-50 mt-2 max-h-[calc(100vh-96px)] w-72 overflow-y-auto rounded-2xl border border-[var(--light-line)] bg-[var(--light-surface)] p-2 shadow-xl dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)]"
-                >
-                  <div className="space-y-0.5">
-                    {moreLinks.map((item) => {
-                      const Icon = item.icon;
-                      const active = isNavItemActive(item.to);
-                      return (
-                        <Link
-                          key={item.to}
-                          to={item.to}
-                          role="menuitem"
-                          onClick={() => setMoreOpen(false)}
-                          className={`flex items-start gap-3 rounded-xl px-3 py-2 text-sm transition-colors ${
-                            active
-                              ? 'bg-[var(--light-soft)] text-[var(--navy)] dark:bg-[var(--dark-soft)] dark:text-[var(--yellow)]'
-                              : 'text-[var(--light-text)] hover:bg-[var(--light-bg)] dark:text-[var(--dark-text)] dark:hover:bg-[var(--dark-soft)]'
-                          }`}
-                        >
-                          <Icon
-                            className={`mt-0.5 h-4 w-4 shrink-0 ${
-                              active ? 'text-[var(--navy)] dark:text-[var(--yellow)]' : 'text-[var(--light-muted)] dark:text-[var(--dark-muted)]'
-                            }`}
-                          />
-                          <div className="min-w-0">
-                            <div className="font-semibold leading-snug">{item.label}</div>
-                            <div className="text-[11px] text-[var(--light-muted)] dark:text-[var(--dark-muted)]">
-                              {item.desc}
-                            </div>
-                          </div>
-                        </Link>
-                      );
-                    })}
-                  </div>
-                </div>
-              )}
-            </div>
-          </nav>
+                <AnimatePresence>
+                  {moreOpen && (
+                    <motion.div
+                      role="menu"
+                      initial={{ opacity: 0, y: -8, scale: 0.97 }}
+                      animate={{ opacity: 1, y: 0, scale: 1 }}
+                      exit={{ opacity: 0, y: -6, scale: 0.98 }}
+                      transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
+                      className="absolute left-0 top-full z-50 mt-2 max-h-[calc(100vh-96px)] w-72 origin-top-left overflow-y-auto rounded-2xl border border-[var(--light-line)] bg-[var(--light-surface)] p-2 shadow-xl dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)]"
+                    >
+                      <div className="space-y-0.5">
+                        {moreLinks.map((item) => {
+                          const Icon = item.icon;
+                          const active = isNavItemActive(item.to);
+                          return (
+                            <Link
+                              key={item.to}
+                              to={item.to}
+                              role="menuitem"
+                              onClick={() => setMoreOpen(false)}
+                              className={`flex items-start gap-3 rounded-xl px-3 py-2 text-sm transition-colors ${
+                                active
+                                  ? 'bg-[var(--light-soft)] text-[var(--navy)] dark:bg-[var(--dark-soft)] dark:text-[var(--yellow)]'
+                                  : 'text-[var(--light-text)] hover:bg-[var(--light-bg)] dark:text-[var(--dark-text)] dark:hover:bg-[var(--dark-soft)]'
+                              }`}
+                            >
+                              <Icon
+                                className={`mt-0.5 h-4 w-4 shrink-0 ${
+                                  active ? 'text-[var(--navy)] dark:text-[var(--yellow)]' : 'text-[var(--light-muted)] dark:text-[var(--dark-muted)]'
+                                }`}
+                              />
+                              <div className="min-w-0">
+                                <div className="font-semibold leading-snug">{item.label}</div>
+                                <div className="text-[11px] text-[var(--light-muted)] dark:text-[var(--dark-muted)]">
+                                  {item.desc}
+                                </div>
+                              </div>
+                            </Link>
+                          );
+                        })}
+                      </div>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+              </div>
+            </nav>
+          </LayoutGroup>
 
           {/* Utility Controls & Profile */}
           <div className="flex shrink-0 items-center gap-1 sm:gap-2">
@@ -453,42 +481,72 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
       {/* Target Exam Slide Bar */}
       {!isAdminRoute && (
         <div className="border-b border-[var(--light-line)] bg-[var(--light-surface)] dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)]">
-          <div
-            ref={examSlideBarWheel.setRef}
-            className="no-scrollbar mx-auto flex max-w-[1280px] items-center gap-2 overflow-x-auto px-4 py-2 sm:px-6 lg:px-8"
-          >
-            <span className="shrink-0 text-xs font-bold text-[var(--navy)] dark:text-[var(--yellow)]">
-              Target Exam:
-            </span>
-            <Link
-              to="/exams"
-              className={`inline-flex min-h-[38px] shrink-0 items-center whitespace-nowrap rounded-xl px-3 py-1.5 text-xs font-semibold transition-colors ${
-                location.pathname === '/exams'
-                  ? 'bg-[var(--yellow)] font-bold text-[var(--accent-ink)]'
-                  : location.pathname === '/'
-                    ? 'bg-[var(--navy)] text-white dark:bg-[var(--yellow)] dark:text-[var(--accent-ink)]'
-                    : 'text-[var(--light-muted)] hover:bg-[var(--light-soft)] hover:text-[var(--navy)] dark:text-[var(--dark-muted)] dark:hover:bg-[var(--dark-soft)] dark:hover:text-white'
-              }`}
+          <LayoutGroup id="target-exam-strip">
+            <div
+              ref={examSlideBarWheel.setRef}
+              className="no-scrollbar mx-auto flex max-w-[1280px] items-center gap-2 overflow-x-auto px-4 py-2 sm:px-6 lg:px-8"
             >
-              All Exams
-            </Link>
-            {examCategories.map((ex) => {
-              const isSelectedExam = location.pathname === `/exams/${ex.id}`;
-              return (
-                <Link
-                  key={ex.id}
-                  to={`/exams/${ex.id}`}
-                  className={`inline-flex min-h-[38px] shrink-0 items-center whitespace-nowrap rounded-xl px-3 py-1.5 text-xs font-medium transition-colors ${
-                    isSelectedExam
-                      ? 'bg-[var(--yellow)] font-bold text-[var(--accent-ink)]'
-                      : 'text-[var(--light-muted)] hover:bg-[var(--light-soft)] hover:text-[var(--navy)] dark:text-[var(--dark-muted)] dark:hover:bg-[var(--dark-soft)] dark:hover:text-white'
-                  }`}
-                >
-                  {ex.name}
-                </Link>
-              );
-            })}
-          </div>
+              <span className="shrink-0 text-xs font-bold text-[var(--navy)] dark:text-[var(--yellow)]">
+                Target Exam:
+              </span>
+              {(() => {
+                const isAllExamsRoute = location.pathname === '/exams';
+                const isHomeRoute = location.pathname === '/';
+                const anyExamActive = examCategories.some((ex) => location.pathname === `/exams/${ex.id}`);
+                const highlightAll = isAllExamsRoute || (isHomeRoute && !anyExamActive);
+                return (
+                  <Link
+                    to="/exams"
+                    className={`relative inline-flex min-h-[38px] shrink-0 items-center whitespace-nowrap rounded-xl px-3 py-1.5 text-xs font-semibold transition-colors ${
+                      isAllExamsRoute
+                        ? 'font-bold text-[var(--accent-ink)]'
+                        : isHomeRoute && !anyExamActive
+                          ? 'text-white dark:text-[var(--accent-ink)]'
+                          : 'text-[var(--light-muted)] hover:bg-[var(--light-soft)] hover:text-[var(--navy)] dark:text-[var(--dark-muted)] dark:hover:bg-[var(--dark-soft)] dark:hover:text-white'
+                    }`}
+                  >
+                    {highlightAll && (
+                      <motion.span
+                        layoutId="targetExamActivePill"
+                        transition={{ type: 'spring', stiffness: 450, damping: 34 }}
+                        aria-hidden="true"
+                        className={`absolute inset-0 rounded-xl ${
+                          isAllExamsRoute
+                            ? 'bg-[var(--yellow)]'
+                            : 'bg-[var(--navy)] dark:bg-[var(--yellow)]'
+                        }`}
+                      />
+                    )}
+                    <span className="relative z-10">All Exams</span>
+                  </Link>
+                );
+              })()}
+              {examCategories.map((ex) => {
+                const isSelectedExam = location.pathname === `/exams/${ex.id}`;
+                return (
+                  <Link
+                    key={ex.id}
+                    to={`/exams/${ex.id}`}
+                    className={`relative inline-flex min-h-[38px] shrink-0 items-center whitespace-nowrap rounded-xl px-3 py-1.5 text-xs font-medium transition-colors ${
+                      isSelectedExam
+                        ? 'font-bold text-[var(--accent-ink)]'
+                        : 'text-[var(--light-muted)] hover:bg-[var(--light-soft)] hover:text-[var(--navy)] dark:text-[var(--dark-muted)] dark:hover:bg-[var(--dark-soft)] dark:hover:text-white'
+                    }`}
+                  >
+                    {isSelectedExam && (
+                      <motion.span
+                        layoutId="targetExamActivePill"
+                        transition={{ type: 'spring', stiffness: 450, damping: 34 }}
+                        aria-hidden="true"
+                        className="absolute inset-0 rounded-xl bg-[var(--yellow)]"
+                      />
+                    )}
+                    <span className="relative z-10">{ex.name}</span>
+                  </Link>
+                );
+              })}
+            </div>
+          </LayoutGroup>
         </div>
       )}
 
@@ -584,77 +642,94 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
       </footer>
 
       {/* Native-Style Mobile Bottom Tab Bar */}
-      <nav
-        aria-label="Mobile quick tabs"
-        className="pb-safe fixed inset-x-0 bottom-0 z-30 border-t border-[var(--light-line)] bg-[var(--light-surface)]/95 backdrop-blur-md lg:hidden dark:border-[var(--dark-line)] dark:bg-[var(--dark-bg)]/95"
-      >
-        <div className="grid h-14 grid-cols-6">
-          {[
-            { to: '/', label: t.nav.home, icon: Home, end: true },
-            { to: '/courses', label: t.nav.courses, icon: Video },
-            { to: '/tests?type=Mock+Test', label: 'Tests', icon: ClipboardList },
-            { to: '/videos', label: t.nav.videos, icon: YouTubePlayBadgeIcon },
-            { to: '/materials', label: 'Notes', icon: FileText },
-          ].map((tab) => {
-            const Icon = tab.icon;
-            const active = isNavItemActive(tab.to, tab.end);
-            return (
-              <Link
-                key={tab.to}
-                to={tab.to}
-                className={`relative flex min-h-[44px] flex-col items-center justify-center gap-0.5 px-0.5 text-[10px] tracking-tight transition-colors active:scale-[0.95] ${
-                  active
-                    ? 'font-bold text-[var(--navy)] dark:text-[var(--yellow)]'
-                    : 'font-medium text-[var(--light-muted)] hover:text-[var(--navy)] dark:text-[var(--dark-muted)] dark:hover:text-white'
-                }`}
-              >
-                {active && (
-                  <span
-                    aria-hidden="true"
-                    className="absolute top-0 h-0.5 w-6 rounded-b-full bg-[var(--navy)] dark:bg-[var(--yellow)]"
-                  />
-                )}
-                <Icon className="h-[19px] w-[19px] shrink-0" strokeWidth={active ? 2.4 : 1.9} />
-                <span className="max-w-[54px] truncate">{tab.label}</span>
-              </Link>
-            );
-          })}
-          <button
-            type="button"
-            onClick={() => setDrawerOpen(true)}
-            aria-expanded={drawerOpen}
-            className={`relative flex min-h-[44px] flex-col items-center justify-center gap-0.5 px-0.5 text-[10px] tracking-tight transition-colors active:scale-[0.95] ${
-              drawerOpen || isMoreActive
-                ? 'font-bold text-[var(--navy)] dark:text-[var(--yellow)]'
-                : 'font-medium text-[var(--light-muted)] hover:text-[var(--navy)] dark:text-[var(--dark-muted)] dark:hover:text-white'
-            }`}
-          >
-            {(drawerOpen || isMoreActive) && (
-              <span
-                aria-hidden="true"
-                className="absolute top-0 h-0.5 w-6 rounded-b-full bg-[var(--navy)] dark:bg-[var(--yellow)]"
-              />
-            )}
-            <Menu className="h-[19px] w-[19px] shrink-0" strokeWidth={drawerOpen || isMoreActive ? 2.4 : 1.9} />
-            <span className="max-w-[54px] truncate">{t.nav.more}</span>
-          </button>
-        </div>
-      </nav>
+      <LayoutGroup id="mobile-bottom-tabs">
+        <nav
+          aria-label="Mobile quick tabs"
+          className="pb-safe fixed inset-x-0 bottom-0 z-30 border-t border-[var(--light-line)] bg-[var(--light-surface)]/95 backdrop-blur-md lg:hidden dark:border-[var(--dark-line)] dark:bg-[var(--dark-bg)]/95"
+        >
+          <div className="grid h-14 grid-cols-6">
+            {[
+              { to: '/', label: t.nav.home, icon: Home, end: true },
+              { to: '/courses', label: t.nav.courses, icon: Video },
+              { to: '/tests?type=Mock+Test', label: 'Tests', icon: ClipboardList },
+              { to: '/videos', label: t.nav.videos, icon: YouTubePlayBadgeIcon },
+              { to: '/materials', label: 'Notes', icon: FileText },
+            ].map((tab) => {
+              const Icon = tab.icon;
+              const active = !drawerOpen && isNavItemActive(tab.to, tab.end);
+              return (
+                <Link
+                  key={tab.to}
+                  to={tab.to}
+                  className={`relative flex min-h-[44px] flex-col items-center justify-center gap-0.5 px-0.5 text-[10px] tracking-tight transition-colors active:scale-[0.95] ${
+                    active
+                      ? 'font-bold text-[var(--navy)] dark:text-[var(--yellow)]'
+                      : 'font-medium text-[var(--light-muted)] hover:text-[var(--navy)] dark:text-[var(--dark-muted)] dark:hover:text-white'
+                  }`}
+                >
+                  {active && (
+                    <motion.span
+                      layoutId="mobileBottomTabBar"
+                      transition={{ type: 'spring', stiffness: 480, damping: 34 }}
+                      aria-hidden="true"
+                      className="absolute top-0 h-0.5 w-6 rounded-b-full bg-[var(--navy)] dark:bg-[var(--yellow)]"
+                    />
+                  )}
+                  <Icon className="h-[19px] w-[19px] shrink-0" strokeWidth={active ? 2.4 : 1.9} />
+                  <span className="max-w-[54px] truncate">{tab.label}</span>
+                </Link>
+              );
+            })}
+            <button
+              type="button"
+              onClick={() => setDrawerOpen(true)}
+              aria-expanded={drawerOpen}
+              className={`relative flex min-h-[44px] flex-col items-center justify-center gap-0.5 px-0.5 text-[10px] tracking-tight transition-colors active:scale-[0.95] ${
+                drawerOpen || isMoreActive
+                  ? 'font-bold text-[var(--navy)] dark:text-[var(--yellow)]'
+                  : 'font-medium text-[var(--light-muted)] hover:text-[var(--navy)] dark:text-[var(--dark-muted)] dark:hover:text-white'
+              }`}
+            >
+              {(drawerOpen || isMoreActive) && (
+                <motion.span
+                  layoutId="mobileBottomTabBar"
+                  transition={{ type: 'spring', stiffness: 480, damping: 34 }}
+                  aria-hidden="true"
+                  className="absolute top-0 h-0.5 w-6 rounded-b-full bg-[var(--navy)] dark:bg-[var(--yellow)]"
+                />
+              )}
+              <Menu className="h-[19px] w-[19px] shrink-0" strokeWidth={drawerOpen || isMoreActive ? 2.4 : 1.9} />
+              <span className="max-w-[54px] truncate">{t.nav.more}</span>
+            </button>
+          </div>
+        </nav>
+      </LayoutGroup>
 
       {/* Mobile Slide-Up Bottom Action Sheet */}
-      {drawerOpen && (
-        <div
-          className="fixed inset-0 z-50 lg:hidden"
-          role="dialog"
-          aria-modal="true"
-          aria-label="Learn With TG Tools Menu"
-        >
+      <AnimatePresence>
+        {drawerOpen && (
           <div
-            className="fixed inset-0 bg-[var(--dark-bg)]/75 backdrop-blur-xs"
-            onClick={() => setDrawerOpen(false)}
-            aria-hidden="true"
-          />
-          <div className="pb-safe fixed inset-x-0 bottom-0 z-10 flex max-h-[86vh] flex-col rounded-t-3xl border-t border-[var(--light-line)] bg-[var(--light-surface)] shadow-2xl dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)]">
+            className="fixed inset-0 z-50 lg:hidden"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Learn With TG Tools Menu"
+          >
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.22 }}
+              className="fixed inset-0 bg-[var(--dark-bg)]/75 backdrop-blur-xs"
+              onClick={() => setDrawerOpen(false)}
+              aria-hidden="true"
+            />
+            <motion.div
+              initial={{ y: '100%' }}
+              animate={{ y: 0 }}
+              exit={{ y: '100%' }}
+              transition={{ type: 'spring', stiffness: 360, damping: 34, mass: 0.9 }}
+              className="pb-safe fixed inset-x-0 bottom-0 z-10 flex max-h-[86vh] flex-col rounded-t-3xl border-t border-[var(--light-line)] bg-[var(--light-surface)] shadow-2xl dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)]"
+            >
             {/* Sheet Drag Handle */}
             <div className="mx-auto my-2.5 h-1.5 w-10 shrink-0 rounded-full bg-[#D8C5B0] dark:bg-[var(--dark-line)]" />
 
@@ -767,21 +842,30 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
                 <span>{firebaseUser ? `${t.nav.account} · ${state.profile.name}` : `${t.nav.login} / ${t.nav.account}`}</span>
               </Link>
             </div>
+            </motion.div>
           </div>
-        </div>
-      )}
+        )}
+      </AnimatePresence>
 
       <WelcomeNotificationPopup open={welcomePopupOpen} onClose={dismissWelcomePopup} />
       <OfflineIndicator />
 
-      {toastMessage && (
-        <div
-          role="status"
-          className="fixed bottom-18 left-1/2 z-50 w-max max-w-[calc(100vw-2rem)] -translate-x-1/2 rounded-xl border border-[var(--yellow)]/50 bg-[var(--navy)] px-4 py-2.5 text-center text-sm font-semibold text-white shadow-lg lg:bottom-5"
-        >
-          {toastMessage}
-        </div>
-      )}
+      <AnimatePresence>
+        {toastMessage && (
+          <motion.div
+            key={toastMessage}
+            initial={{ opacity: 0, y: 14, scale: 0.96 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: 10, scale: 0.97 }}
+            transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
+            role="status"
+            className="fixed bottom-18 left-1/2 z-50 w-max max-w-[calc(100vw-2rem)] -translate-x-1/2 rounded-xl border border-[var(--yellow)]/50 bg-[var(--navy)] px-4 py-2.5 text-center text-sm font-semibold text-white shadow-lg lg:bottom-5"
+          >
+            {toastMessage}
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
+    </MotionConfig>
   );
 };

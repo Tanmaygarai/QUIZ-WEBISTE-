@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { MotionConfig, motion } from 'motion/react';
 import type * as pdfjsLib from 'pdfjs-dist';
 import {
   Download,
@@ -283,13 +284,22 @@ export const PdfViewerModal: React.FC<PdfViewerModalProps> = ({
   const isExternalHttpUrl = /^https?:\/\//i.test(src);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4">
-      <div
-        className="fixed inset-0 bg-[var(--dark-bg)]/80 backdrop-blur-xs"
-        onClick={onClose}
-        aria-hidden="true"
-      />
-      <div className="relative z-10 flex h-[90vh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl border border-[var(--light-line)] bg-white shadow-2xl dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)]">
+    <MotionConfig reducedMotion="user">
+      <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4">
+        <motion.div
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ duration: 0.2 }}
+          className="fixed inset-0 bg-[var(--dark-bg)]/80 backdrop-blur-xs"
+          onClick={onClose}
+          aria-hidden="true"
+        />
+        <motion.div
+          initial={{ opacity: 0, y: 18, scale: 0.97 }}
+          animate={{ opacity: 1, y: 0, scale: 1 }}
+          transition={{ duration: 0.24, ease: [0.16, 1, 0.3, 1] }}
+          className="relative z-10 flex h-[90vh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl border border-[var(--light-line)] bg-white shadow-2xl dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)]"
+        >
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--navy-soft)] bg-[var(--navy)] px-4 py-3 text-white sm:px-5">
           <div className="min-w-0 flex-1">
             <h3 className="truncate font-display text-sm font-bold sm:text-base">{title}</h3>
@@ -430,7 +440,8 @@ export const PdfViewerModal: React.FC<PdfViewerModalProps> = ({
             </div>
           )}
         </div>
+        </motion.div>
       </div>
-    </div>
+    </MotionConfig>
   );
 };
