@@ -149,7 +149,7 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
     }
     const timer = window.setTimeout(() => {
       setWelcomePopupOpen(true);
-    }, 12000);
+    }, 1400);
     return () => window.clearTimeout(timer);
   }, [isAdminRoute, state.communityConfig.popupEnabled]);
 
