@@ -270,8 +270,9 @@
       position: absolute;
       top: calc(100% + 4px);
       left: 0;
+      min-width: min(310px, 90vw);
       right: 0;
-      max-height: 280px;
+      max-height: 310px;
       overflow-y: auto;
       background: var(--surface);
       border: 1px solid var(--border);
@@ -283,6 +284,15 @@
     }
 
     .autocomplete-list.open { display: block; }
+
+    .autocomplete-section-lbl {
+      padding: 4px 10px 3px;
+      font-size: 10px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+    }
 
     .autocomplete-item {
       width: 100%;
@@ -692,6 +702,37 @@
       stroke: var(--accent);
     }
 
+    .district-poly.is-neighbor {
+      filter: brightness(1.06) saturate(1.08);
+      stroke: #f59e0b;
+    }
+
+    .district-poly.div-dimmed {
+      fill-opacity: 0.22 !important;
+    }
+
+    .district-label-group.div-dimmed {
+      opacity: 0.22 !important;
+    }
+
+    .district-poly.quiz-correct {
+      fill: var(--success) !important;
+      fill-opacity: 1 !important;
+    }
+
+    .district-poly.quiz-wrong {
+      fill: var(--danger) !important;
+      fill-opacity: 1 !important;
+    }
+
+    .district-labels-layer.quiz-hidden .district-label-group:not(.quiz-reveal-label) {
+      opacity: 0 !important;
+    }
+
+    .district-labels-layer.quiz-hidden .district-label-group.quiz-reveal-label {
+      opacity: 1 !important;
+    }
+
     .district-layer.muted-for-overlay .district-poly {
       fill-opacity: 0.44;
     }
@@ -1004,13 +1045,61 @@
       flex-shrink: 0;
     }
 
+    .pin-division-legend {
+      display: none;
+      align-items: center;
+      gap: 4px;
+      flex-wrap: wrap;
+      padding-top: 5px;
+      border-top: 1px dashed var(--border);
+      max-width: 560px;
+    }
+
+    .pin-division-legend.open {
+      display: flex;
+    }
+
+    .div-chip-btn {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      border-radius: 999px;
+      padding: 2px 8px;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: transform 120ms ease, border-color 140ms ease, background 140ms ease;
+    }
+
+    .div-chip-btn:hover {
+      border-color: var(--primary);
+      transform: translateY(-1px);
+    }
+
+    .div-chip-btn.active {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #ffffff;
+    }
+
+    .div-swatch {
+      width: 9px;
+      height: 9px;
+      border-radius: 3px;
+      flex-shrink: 0;
+      border: 1px solid rgba(15, 23, 42, 0.2);
+    }
+
     /* Floating Pin Info Card */
     .pin-info-card {
       position: absolute;
       right: 12px;
       bottom: 12px;
       z-index: 19;
-      width: min(330px, calc(100% - 24px));
+      width: min(345px, calc(100% - 24px));
       background: var(--surface);
       border: 1px solid var(--primary);
       border-radius: 12px;
@@ -1049,6 +1138,49 @@
       font-size: 12.5px;
       line-height: 1.48;
       color: var(--text);
+    }
+
+    .pin-info-neighbors {
+      display: none;
+      flex-direction: column;
+      gap: 4px;
+      padding-top: 5px;
+      border-top: 1px dashed var(--border);
+    }
+
+    .pin-info-neighbors.open {
+      display: flex;
+    }
+
+    .pin-info-neighbors-lbl {
+      font-size: 10.5px;
+      font-weight: 700;
+      color: var(--text-muted);
+    }
+
+    .pin-neighbor-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      max-height: 62px;
+      overflow-y: auto;
+    }
+
+    .pin-neighbor-chip {
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      border-radius: 6px;
+      padding: 2px 7px;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: border-color 140ms ease, background 140ms ease;
+    }
+
+    .pin-neighbor-chip:hover {
+      border-color: var(--warn);
+      background: var(--warn-bg);
     }
 
     .pin-info-foot {
@@ -2387,6 +2519,8 @@
             <div class="pin-explorer-head">
               <div id="pinExplorerTitle" class="pin-explorer-title">Exploring State</div>
               <div class="pin-explorer-actions">
+                <button type="button" id="pinColorModeBtn" class="btn btn-sm" style="display:none;" title="Toggle political or administrative division colors">🎨 Political</button>
+                <button type="button" id="pinDistrictQuizBtn" class="btn btn-sm btn-purple" style="display:none;">🎯 Quiz</button>
                 <button type="button" id="pinDistrictsBtn" class="btn btn-sm" style="display:none;">🏛️ Districts</button>
                 <button type="button" id="pinOpenDrawerBtn" class="btn btn-sm active" style="display:none;">State Details</button>
                 <button type="button" id="pinExitFocusBtn" class="btn btn-sm">← All India</button>
@@ -2398,6 +2532,7 @@
               <button type="button" class="pin-filter-btn" data-pin-filter="rivers"><span class="pin-dot-sm" style="background:#0284c7;"></span><span>Rivers</span></button>
               <button type="button" class="pin-filter-btn" data-pin-filter="parks"><span class="pin-dot-sm" style="background:#15803d;"></span><span>National Parks</span></button>
             </div>
+            <div id="pinDivisionLegend" class="pin-division-legend" role="group" aria-label="Filter by administrative division"></div>
           </div>
 
           <!-- Selected Pin / River Details Card -->
@@ -2410,6 +2545,7 @@
               <button type="button" id="pinInfoCloseBtn" class="drawer-close" style="width:28px;height:28px;font-size:15px;" aria-label="Close pin details">×</button>
             </div>
             <div id="pinInfoBody" class="pin-info-body"></div>
+            <div id="pinInfoNeighbors" class="pin-info-neighbors"></div>
             <div class="pin-info-foot">
               <span id="pinInfoCoords"></span>
               <div style="display:flex;align-items:center;gap:6px;">
@@ -2525,8 +2661,8 @@
   <script src="/atlas/jspdf.umd.min.js"></script>
   <script src="/atlas/jspdf.plugin.autotable.min.js"></script>
   <script src="/atlas/html2canvas.min.js"></script>
-  <script src="/atlas/state-geo-pins.js?v=20261211d"></script>
-  <script src="/atlas/state-districts.js?v=20261211d"></script>
+  <script src="/atlas/state-geo-pins.js?v=20261211e"></script>
+  <script src="/atlas/state-districts.js?v=20261211e"></script>
 
   <script>
     /* =========================================================================
@@ -2718,7 +2854,14 @@
         tapDistrictHint: "Select any district below to inspect HQ & details",
         noDistrictMatch: "No matching district found",
         capitalTag: "Capital",
-        viewInListBtn: "🏛️ Details"
+        viewInListBtn: "🏛️ Details",
+        colorModePolitical: "🎨 Political",
+        colorModeDivision: "🗺️ Divisions",
+        districtQuizBtn: "🎯 District Quiz",
+        borderingDistrictsLbl: "Bordering Districts",
+        allDivisionsLbl: "All Divisions",
+        searchGroupStates: "States & UTs",
+        searchGroupDistricts: "Districts"
       },
       bn: {
         appTitle: "Learn with TG - ভারত অ্যাটলাস",
@@ -2895,7 +3038,14 @@
         tapDistrictHint: "সদর শহর ও বিশেষ তথ্য দেখতে নিচের যেকোনো জেলায় ক্লিক করুন",
         noDistrictMatch: "কোনো জেলা পাওয়া যায়নি",
         capitalTag: "রাজধানী",
-        viewInListBtn: "🏛️ বিস্তারিত"
+        viewInListBtn: "🏛️ বিস্তারিত",
+        colorModePolitical: "🎨 রাজনৈতিক রঙ",
+        colorModeDivision: "🗺️ বিভাগ অনুযায়ী",
+        districtQuizBtn: "🎯 জেলা কুইজ",
+        borderingDistrictsLbl: "সীমান্তবর্তী জেলা",
+        allDivisionsLbl: "সব বিভাগ",
+        searchGroupStates: "রাজ্য ও কেন্দ্রশাসিত অঞ্চল",
+        searchGroupDistricts: "জেলাসমূহ"
       },
       hi: {
         appTitle: "Learn with TG - भारत एटलस",
@@ -3072,7 +3222,14 @@
         tapDistrictHint: "मुख्यालय व तथ्य देखने के लिए नीचे किसी ज़िले पर क्लिक करें",
         noDistrictMatch: "कोई ज़िला नहीं मिला",
         capitalTag: "राजधानी",
-        viewInListBtn: "🏛️ विवरण"
+        viewInListBtn: "🏛️ विवरण",
+        colorModePolitical: "🎨 राजनीतिक रंग",
+        colorModeDivision: "🗺️ संभाग अनुसार",
+        districtQuizBtn: "🎯 ज़िला क्विज़",
+        borderingDistrictsLbl: "सीमावर्ती ज़िले",
+        allDivisionsLbl: "सभी संभाग",
+        searchGroupStates: "राज्य और केंद्र शासित प्रदेश",
+        searchGroupDistricts: "ज़िले"
       }
     };
 
@@ -75888,6 +76045,13 @@
       pinLayerG: null,
       districtFeatures: [],
       districtByState: {},
+      districtByPolyId: {},
+      divisionColorMapByState: {},
+      districtColorMode: "political", // 'political' | 'division'
+      activeDivisionFilter: null,
+      districtQuizState: null,
+      districtQuizTarget: null,
+      districtQuizPool: [],
       focusedState: null,
       pinFilter: "all", // 'all' | 'districts' | 'rivers' | 'parks'
       activePin: null,  // { stateName, category, item }
@@ -76065,14 +76229,18 @@
       mapStage: document.querySelector(".map-stage"),
       pinExplorerBar: document.getElementById("pinExplorerBar"),
       pinExplorerTitle: document.getElementById("pinExplorerTitle"),
+      pinColorModeBtn: document.getElementById("pinColorModeBtn"),
+      pinDistrictQuizBtn: document.getElementById("pinDistrictQuizBtn"),
       pinDistrictsBtn: document.getElementById("pinDistrictsBtn"),
       pinOpenDrawerBtn: document.getElementById("pinOpenDrawerBtn"),
       pinExitFocusBtn: document.getElementById("pinExitFocusBtn"),
       pinFilterRow: document.getElementById("pinFilterRow"),
+      pinDivisionLegend: document.getElementById("pinDivisionLegend"),
       pinInfoCard: document.getElementById("pinInfoCard"),
       pinInfoKicker: document.getElementById("pinInfoKicker"),
       pinInfoTitle: document.getElementById("pinInfoTitle"),
       pinInfoBody: document.getElementById("pinInfoBody"),
+      pinInfoNeighbors: document.getElementById("pinInfoNeighbors"),
       pinInfoCoords: document.getElementById("pinInfoCoords"),
       pinInfoCloseBtn: document.getElementById("pinInfoCloseBtn"),
       pinInfoViewListBtn: document.getElementById("pinInfoViewListBtn"),
@@ -76225,6 +76393,8 @@
     function initDistrictTopology(topology) {
       state.districtFeatures = [];
       state.districtByState = {};
+      state.districtByPolyId = {};
+      state.divisionColorMapByState = {};
       if (!topology?.objects?.districts?.geometries?.length) return;
 
       const geoms = topology.objects.districts.geometries;
@@ -76252,6 +76422,8 @@
         colorAssignment[idx] = chosen;
       });
 
+      const polyIdsByGeomIdx = new Array(geoms.length);
+
       distGeo.features.forEach((feat, idx) => {
         const stNm = feat.properties?.st_nm;
         const topoDist = feat.properties?.district || "";
@@ -76267,13 +76439,17 @@
 
         const catItem = catIdx >= 0 ? catalog[catIdx] : null;
         const distId = `poly-${stNm.toLowerCase().replace(/[^a-z0-9]+/g, "-")}-${idx}`;
+        polyIdsByGeomIdx[idx] = distId;
 
+        feat._geomIdx = idx;
         feat._polyId = distId;
         feat._colorIdx = colorAssignment[idx] >= 0 ? colorAssignment[idx] : (idx % numColors);
         feat._stateName = stNm;
         feat._topoName = topoDist;
         feat._catalogIdx = catIdx >= 0 ? catIdx : null;
         feat._catItem = catItem;
+        feat._divisionKey = (catItem?.r || stNm).trim();
+        feat._neighborPolyIds = [];
         feat._pinItem = {
           id: distId,
           name: {
@@ -76299,8 +76475,39 @@
         };
 
         state.districtFeatures.push(feat);
+        state.districtByPolyId[distId] = feat;
         if (!state.districtByState[stNm]) state.districtByState[stNm] = [];
         state.districtByState[stNm].push(feat);
+      });
+
+      // Populate same-state bordering district neighbor references
+      state.districtFeatures.forEach((feat) => {
+        const seenNames = new Set([normDistKey(feat._topoName)]);
+        const nList = [];
+        (neighbors[feat._geomIdx] || []).forEach((nIdx) => {
+          const nPolyId = polyIdsByGeomIdx[nIdx];
+          const nFeat = nPolyId ? state.districtByPolyId[nPolyId] : null;
+          if (!nFeat || nFeat._stateName !== feat._stateName) return;
+          const nKey = normDistKey(nFeat._topoName);
+          if (seenNames.has(nKey)) return;
+          seenNames.add(nKey);
+          nList.push(nPolyId);
+        });
+        feat._neighborPolyIds = nList;
+      });
+
+      // Build division color index map per state
+      Object.entries(state.districtByState).forEach(([stNm, feats]) => {
+        const divMap = {};
+        let cIdx = 0;
+        feats.forEach((f) => {
+          const dk = f._divisionKey || stNm;
+          if (!(dk in divMap)) {
+            divMap[dk] = cIdx % numColors;
+            cIdx++;
+          }
+        });
+        state.divisionColorMapByState[stNm] = divMap;
       });
     }
 
@@ -76308,6 +76515,16 @@
       const theme = document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light";
       const pal = DISTRICT_PALETTES[theme];
       return pal[(colorIdx || 0) % pal.length];
+    }
+
+    function getDistrictFillColor(feat) {
+      if (!feat) return "#cbd5e1";
+      if (state.districtColorMode === "division") {
+        const divMap = state.divisionColorMapByState?.[feat._stateName] || {};
+        const cIdx = divMap[feat._divisionKey] ?? feat._colorIdx;
+        return getDistrictPaletteColor(cIdx);
+      }
+      return getDistrictPaletteColor(feat._colorIdx);
     }
 
     function updateMapLabelsLanguage() {
@@ -76454,14 +76671,19 @@
         state.districtLayerG.selectAll(".district-poly")
           .style("stroke-width", (d) => {
             const isAct = d && state.activePin?.item?.polyId === d._polyId;
-            return `${((isAct ? 2.4 : 1.05) / Math.pow(safeK, 0.65)).toFixed(2)}px`;
+            const activeNeighbors = state.activePin?.item?.polyId
+              ? state.districtByPolyId?.[state.activePin.item.polyId]?._neighborPolyIds || []
+              : [];
+            const isNeigh = d && activeNeighbors.includes(d._polyId);
+            const w = isAct ? 2.5 : isNeigh ? 1.85 : 1.05;
+            return `${(w / Math.pow(safeK, 0.65)).toFixed(2)}px`;
           });
       }
       if (state.stateOutlinePath) {
         state.stateOutlinePath.style("stroke-width", `${(2.0 / Math.pow(safeK, 0.65)).toFixed(2)}px`);
       }
 
-      if (state.focusedState && state.districtLabelLayerG && !state.quizMode && !state.compareMode) {
+      if (state.focusedState && state.districtLabelLayerG && !(state.quizMode && !state.districtQuizState) && !state.compareMode) {
         const prevK = state._lastLabelLayoutK || 1;
         if (Math.abs(safeK - prevK) / prevK > 0.22) {
           renderDistrictLabels(state.focusedState, safeK);
@@ -76649,13 +76871,18 @@
 
     function updatePinExplorerBarUi() {
       if (!dom.pinExplorerBar) return;
-      if (!state.focusedState || state.quizMode || state.compareMode) {
+      if (!state.focusedState || (state.quizMode && !state.districtQuizState) || state.compareMode) {
+        dom.pinExplorerBar.classList.remove("open");
+        return;
+      }
+      if (state.districtQuizState) {
         dom.pinExplorerBar.classList.remove("open");
         return;
       }
       dom.pinExplorerBar.classList.add("open");
       const pins = getStateGeoPins(state.focusedState);
-      const polyCnt = state.districtByState?.[state.focusedState]?.length || 0;
+      const polyList = state.districtByState?.[state.focusedState] || [];
+      const polyCnt = polyList.length;
       const dCnt = Math.max(polyCnt, pins.districts?.length || 0);
       const rCnt = pins.rivers?.length || 0;
       const pCnt = pins.parks?.length || 0;
@@ -76663,6 +76890,21 @@
       if (dom.pinExplorerTitle) {
         dom.pinExplorerTitle.textContent = getStateName(state.focusedState);
       }
+
+      const divMap = state.divisionColorMapByState?.[state.focusedState] || {};
+      const divKeys = Object.keys(divMap);
+      if (dom.pinColorModeBtn) {
+        const showModeToggle = divKeys.length >= 2;
+        dom.pinColorModeBtn.style.display = showModeToggle ? "inline-flex" : "none";
+        dom.pinColorModeBtn.classList.toggle("active", state.districtColorMode === "division");
+        dom.pinColorModeBtn.textContent = state.districtColorMode === "division" ? t("colorModeDivision") : t("colorModePolitical");
+      }
+
+      if (dom.pinDistrictQuizBtn) {
+        dom.pinDistrictQuizBtn.style.display = polyCnt >= 3 ? "inline-flex" : "none";
+        dom.pinDistrictQuizBtn.textContent = t("districtQuizBtn");
+      }
+
       if (dom.pinDistrictsBtn) {
         const distTotal = STATE_DATA[state.focusedState]?.districts ?? getStateDistricts(state.focusedState).length;
         dom.pinDistrictsBtn.textContent = `${t("districtsBtn")} (${formatIndianLocaleNumber(distTotal)})`;
@@ -76675,6 +76917,34 @@
       }
       if (dom.pinExitFocusBtn) {
         dom.pinExitFocusBtn.textContent = t("allIndiaBtn");
+      }
+
+      if (dom.pinDivisionLegend) {
+        const showDivLegend = state.districtColorMode === "division" && divKeys.length >= 2;
+        dom.pinDivisionLegend.classList.toggle("open", showDivLegend);
+        if (showDivLegend) {
+          const allActive = !state.activeDivisionFilter;
+          const chipsHtml = [
+            `<button type="button" class="div-chip-btn${allActive ? " active" : ""}" data-div-key="">${escapeHtml(t("allDivisionsLbl"))}</button>`,
+            ...divKeys.map((dk) => {
+              const swColor = getDistrictPaletteColor(divMap[dk]);
+              const isAct = state.activeDivisionFilter === dk;
+              const shortDiv = dk.replace(/\s+Division$/i, "");
+              return `<button type="button" class="div-chip-btn${isAct ? " active" : ""}" data-div-key="${escapeHtml(dk)}"><span class="div-swatch" style="background:${swColor};"></span><span>${escapeHtml(shortDiv)}</span></button>`;
+            })
+          ].join("");
+          dom.pinDivisionLegend.innerHTML = chipsHtml;
+          dom.pinDivisionLegend.querySelectorAll(".div-chip-btn").forEach((btn) => {
+            btn.addEventListener("click", () => {
+              const dk = btn.getAttribute("data-div-key") || null;
+              state.activeDivisionFilter = state.activeDivisionFilter === dk ? null : dk;
+              applyDivisionFilterVisuals();
+              updatePinExplorerBarUi();
+            });
+          });
+        } else {
+          dom.pinDivisionLegend.innerHTML = "";
+        }
       }
 
       const mapBtns = {
@@ -76696,9 +76966,24 @@
       });
     }
 
+    function applyDivisionFilterVisuals() {
+      const activeDiv = state.districtColorMode === "division" ? state.activeDivisionFilter : null;
+      state.districtLayerG?.selectAll(".district-poly")
+        .classed("div-dimmed", (d) => Boolean(activeDiv && d?._divisionKey !== activeDiv));
+      state.districtLabelLayerG?.selectAll(".district-label-group")
+        .classed("div-dimmed", (d) => Boolean(activeDiv && d?.feat?._divisionKey !== activeDiv));
+    }
+
     function syncActiveDistrictVisuals(activeItem) {
       const activePolyId = activeItem?.polyId || null;
       const activeCatIdx = Number.isInteger(activeItem?.catalogIdx) ? activeItem.catalogIdx : null;
+      const activeFeat = activePolyId
+        ? state.districtByPolyId?.[activePolyId]
+        : (activeCatIdx !== null && state.focusedState
+            ? (state.districtByState?.[state.focusedState] || []).find((f) => f._catalogIdx === activeCatIdx)
+            : null);
+      const neighborIds = new Set(activeFeat?._neighborPolyIds || []);
+
       const isMatch = (d) =>
         Boolean(d) &&
         ((activePolyId && d._polyId === activePolyId) ||
@@ -76706,7 +76991,8 @@
 
       state.districtLayerG?.selectAll(".district-poly")
         .classed("active", isMatch)
-        .filter(isMatch)
+        .classed("is-neighbor", (d) => Boolean(d && !isMatch(d) && neighborIds.has(d._polyId)))
+        .filter((d) => isMatch(d) || neighborIds.has(d?._polyId))
         .raise();
 
       state.districtLabelLayerG?.selectAll(".district-label-group")
@@ -76720,6 +77006,10 @@
       if (dom.pinInfoCard) {
         dom.pinInfoCard.classList.remove("open");
         dom.pinInfoCard.setAttribute("aria-hidden", "true");
+      }
+      if (dom.pinInfoNeighbors) {
+        dom.pinInfoNeighbors.classList.remove("open");
+        dom.pinInfoNeighbors.innerHTML = "";
       }
       dom.mapStage?.classList.remove("has-pin-card");
       state.pinLayerG?.selectAll(".geo-pin-group").classed("active", false);
@@ -76743,6 +77033,45 @@
       dom.pinInfoKicker.textContent = `${catLabel} · ${getStateName(stateName)}`;
       dom.pinInfoTitle.textContent = loc(item.name);
       dom.pinInfoBody.textContent = toNativeDigits(loc(item.info));
+
+      // Bordering Neighbor Districts clickable chips
+      if (dom.pinInfoNeighbors) {
+        const polyFeat = category === "district"
+          ? (item?.polyId
+              ? state.districtByPolyId?.[item.polyId]
+              : (Number.isInteger(item?.catalogIdx)
+                  ? (state.districtByState?.[stateName] || []).find((f) => f._catalogIdx === item.catalogIdx)
+                  : null))
+          : null;
+        const neighborFeats = (polyFeat?._neighborPolyIds || [])
+          .map((nid) => state.districtByPolyId?.[nid])
+          .filter(Boolean);
+
+        if (neighborFeats.length) {
+          dom.pinInfoNeighbors.classList.add("open");
+          dom.pinInfoNeighbors.innerHTML = `
+            <div class="pin-info-neighbors-lbl">${escapeHtml(t("borderingDistrictsLbl"))} (${formatIndianLocaleNumber(neighborFeats.length)})</div>
+            <div class="pin-neighbor-chips">
+              ${neighborFeats.map((nf) => `<button type="button" class="pin-neighbor-chip" data-npoly-id="${escapeHtml(nf._polyId)}">${escapeHtml(loc(nf._pinItem.name))}</button>`).join("")}
+            </div>
+          `;
+          dom.pinInfoNeighbors.querySelectorAll(".pin-neighbor-chip").forEach((btn) => {
+            btn.addEventListener("click", (e) => {
+              e.stopPropagation();
+              const targetPoly = state.districtByPolyId?.[btn.getAttribute("data-npoly-id")];
+              if (!targetPoly) return;
+              const anchor = computePolygonVisualAnchor(targetPoly);
+              if (!targetPoly._pinItem.coords && state.projection?.invert) {
+                targetPoly._pinItem.coords = state.projection.invert([anchor.ax, anchor.ay]);
+              }
+              showPinInfoCard(stateName, "district", targetPoly._pinItem);
+            });
+          });
+        } else {
+          dom.pinInfoNeighbors.classList.remove("open");
+          dom.pinInfoNeighbors.innerHTML = "";
+        }
+      }
 
       const coordPoint = Array.isArray(item.coords)
         ? item.coords
@@ -77095,7 +77424,9 @@
     function updateDistrictPolygonColors() {
       if (!state.districtLayerG) return;
       state.districtLayerG.selectAll(".district-poly")
-        .attr("fill", (d) => getDistrictPaletteColor(d._colorIdx));
+        .attr("fill", (d) => getDistrictFillColor(d));
+      applyDivisionFilterVisuals();
+      updatePinExplorerBarUi();
     }
 
     function renderStateDistricts(stateName) {
@@ -77105,7 +77436,8 @@
       state.districtLayerG.selectAll("*").remove();
       state.districtLabelLayerG?.selectAll("*").remove();
 
-      if (!stateName || state.quizMode || state.compareMode) {
+      const isIndiaQuiz = state.quizMode && !state.districtQuizState;
+      if (!stateName || isIndiaQuiz || state.compareMode) {
         state.stateOutlinePath?.classed("visible", false).attr("d", null);
         return matchedCatalogSet;
       }
@@ -77130,24 +77462,25 @@
       const mutedForOverlay = state.pinFilter === "rivers" || state.pinFilter === "parks";
       state.districtLayerG.classed("muted-for-overlay", mutedForOverlay);
       state.districtLabelLayerG?.classed("muted-for-overlay", mutedForOverlay);
+      state.districtLabelLayerG?.classed("quiz-hidden", state.districtQuizState === stateName);
 
       state.districtLayerG.selectAll("path.district-poly")
         .data(distFeatures, (d) => d._polyId)
         .join("path")
         .attr("class", (d) => `district-poly${state.activePin?.item?.polyId === d._polyId ? " active" : ""}`)
         .attr("d", state.pathGen)
-        .attr("fill", (d) => getDistrictPaletteColor(d._colorIdx))
+        .attr("fill", (d) => getDistrictFillColor(d))
         .attr("tabindex", 0)
         .attr("role", "button")
-        .attr("aria-label", (d) => loc(d._pinItem.name))
+        .attr("aria-label", (d) => state.districtQuizState ? getStateName(stateName) : loc(d._pinItem.name))
         .on("mouseenter", (event, d) => {
-          if (state.isTouch) return;
+          if (state.isTouch || state.districtQuizState) return;
           showPinTooltip(event, stateName, "district", d._pinItem);
           state.districtLabelLayerG?.selectAll(".district-label-group")
             .classed("hover-label", (ld) => ld?.feat?._polyId === d._polyId);
         })
         .on("mousemove", (event) => {
-          if (!state.isTouch) positionTooltip(event);
+          if (!state.isTouch && !state.districtQuizState) positionTooltip(event);
         })
         .on("mouseleave", () => {
           hideTooltip();
@@ -77156,6 +77489,10 @@
         .on("click", (event, d) => {
           event.stopPropagation();
           hideTooltip();
+          if (state.districtQuizState === stateName) {
+            handleDistrictQuizClick(d);
+            return;
+          }
           const anchor = computePolygonVisualAnchor(d);
           if (!d._pinItem.coords && state.projection?.invert) {
             d._pinItem.coords = state.projection.invert([anchor.ax, anchor.ay]);
@@ -77165,12 +77502,17 @@
         .on("keydown", (event, d) => {
           if (event.key === "Enter" || event.key === " ") {
             event.preventDefault();
+            if (state.districtQuizState === stateName) {
+              handleDistrictQuizClick(d);
+              return;
+            }
             showPinInfoCard(stateName, "district", d._pinItem);
           }
         });
 
       const layoutK = Math.max(state.currentZoomK, state.stateBaseZoomK || 1);
       renderDistrictLabels(stateName, layoutK);
+      applyDivisionFilterVisuals();
 
       return matchedCatalogSet;
     }
@@ -77182,13 +77524,19 @@
       state.gSel?.selectAll("text.state-label")
         .classed("hidden-for-focus", (d) => d.properties.st_nm === stateName);
 
-      if (!stateName || state.quizMode || state.compareMode) {
+      const isIndiaQuiz = state.quizMode && !state.districtQuizState;
+      if (!stateName || isIndiaQuiz || state.compareMode) {
         renderStateDistricts(null);
         updatePinExplorerBarUi();
         return;
       }
 
       const matchedPolyCatalogIdx = renderStateDistricts(stateName);
+      if (state.districtQuizState === stateName) {
+        applyPinZoomScale(state.currentZoomK);
+        updatePinExplorerBarUi();
+        return;
+      }
       const data = getStateGeoPins(stateName);
       const showRiv = state.pinFilter === "all" || state.pinFilter === "rivers";
       const showDist = state.pinFilter === "all" || state.pinFilter === "districts";
@@ -77313,6 +77661,14 @@
     function clearFocusedPins() {
       state.focusedState = null;
       state.pinFilter = "all";
+      state.districtColorMode = "political";
+      state.activeDivisionFilter = null;
+      if (state.districtQuizState) {
+        state.districtQuizState = null;
+        state.districtQuizTarget = null;
+        state.quizMode = false;
+        dom.quizBanner.classList.remove("open");
+      }
       closePinInfoCard();
       state.districtLayerG?.selectAll("*").remove();
       state.districtLabelLayerG?.selectAll("*").remove();
@@ -77354,7 +77710,8 @@
         return cfg.interpolator(Math.max(0.12, Math.min(0.96, tVal)));
       };
 
-      const hasFocus = Boolean(state.focusedState && !state.quizMode && !state.compareMode);
+      const isIndiaQuiz = state.quizMode && !state.districtQuizState;
+      const hasFocus = Boolean(state.focusedState && !isIndiaQuiz && !state.compareMode);
       const hasPolys = hasFocus && Boolean(state.districtByState?.[state.focusedState]?.length);
 
       state.gSel?.selectAll("path.state-path")
@@ -78577,10 +78934,13 @@
     }
 
     /* =========================================================================
-       8. MAP QUIZ MODE (LOCALIZED PROMPTS & SCORE COUNTER)
+       8. MAP QUIZ MODE (ALL-INDIA & STATE DISTRICT QUIZ)
        ========================================================================= */
     function toggleQuizMode(forceOn) {
       if (state.compareMode) toggleCompareMode(false);
+      const prevDistQuizState = state.districtQuizState;
+      state.districtQuizState = null;
+      state.districtQuizTarget = null;
       state.quizMode = typeof forceOn === "boolean" ? forceOn : !state.quizMode;
       dom.quizBtn.classList.toggle("active", state.quizMode);
       dom.quizBtn.setAttribute("aria-pressed", String(state.quizMode));
@@ -78588,7 +78948,7 @@
 
       if (state.quizMode) {
         clearFocusedPins();
-        closeDrawer();
+        closeDrawer(true);
         state.svgSel?.transition().duration(280).call(state.zoomBehavior.transform, d3.zoomIdentity);
         state.quizScore = 0;
         state.quizTotal = 0;
@@ -78596,12 +78956,67 @@
         nextQuizPrompt();
       } else {
         state.gSel?.selectAll("path.state-path").classed("quiz-correct", false).classed("quiz-wrong", false);
-        updateChoropleth();
+        state.districtLayerG?.selectAll(".district-poly").classed("quiz-correct", false).classed("quiz-wrong", false);
+        state.districtLabelLayerG?.classed("quiz-hidden", false);
+        state.districtLabelLayerG?.selectAll(".district-label-group").classed("quiz-reveal-label", false);
+        if (prevDistQuizState && state.focusedState === prevDistQuizState) {
+          renderStatePins(prevDistQuizState);
+        } else {
+          updateChoropleth();
+        }
       }
       updateQuizScoreUi();
     }
 
+    function startDistrictQuiz(stateName) {
+      const feats = state.districtByState?.[stateName] || [];
+      if (feats.length < 3) return;
+      if (state.compareMode) toggleCompareMode(false);
+      closePinInfoCard();
+      closeDrawer(true);
+
+      // Deduplicate split geometries for clean unique targets
+      const uniq = new Map();
+      feats.forEach((f) => {
+        const k = normDistKey(f._topoName);
+        if (!uniq.has(k)) uniq.set(k, f);
+      });
+      state.districtQuizPool = Array.from(uniq.values());
+      state.districtQuizState = stateName;
+      state.focusedState = stateName;
+      state.selectedState = stateName;
+      state.quizMode = true;
+      state.quizScore = 0;
+      state.quizTotal = 0;
+      state.quizStreak = 0;
+
+      dom.quizBtn.classList.remove("active");
+      dom.quizBtn.setAttribute("aria-pressed", "false");
+      dom.quizBanner.classList.add("open");
+
+      zoomToState(stateName, false);
+      renderStatePins(stateName);
+      nextQuizPrompt();
+      updateQuizScoreUi();
+    }
+
     function nextQuizPrompt() {
+      if (state.districtQuizState && state.districtQuizPool?.length) {
+        const pool = state.districtQuizPool;
+        let nextFeat = pool[Math.floor(Math.random() * pool.length)];
+        if (nextFeat?._polyId === state.districtQuizTarget?._polyId && pool.length > 1) {
+          nextFeat = pool[(pool.indexOf(nextFeat) + 3) % pool.length];
+        }
+        state.districtQuizTarget = nextFeat;
+        state.quizLocked = false;
+        dom.quizTargetName.textContent = `${loc(nextFeat._pinItem.name)} (${getStateName(state.districtQuizState)})`;
+        dom.quizFeedback.textContent = "";
+        dom.quizFeedback.className = "quiz-feedback";
+        state.districtLayerG?.selectAll(".district-poly").classed("quiz-correct", false).classed("quiz-wrong", false);
+        state.districtLabelLayerG?.selectAll(".district-label-group").classed("quiz-reveal-label", false);
+        return;
+      }
+
       const names = Object.keys(STATE_DATA);
       let next = names[Math.floor(Math.random() * names.length)];
       if (next === state.quizTarget && names.length > 1) {
@@ -78615,7 +79030,45 @@
       state.gSel?.selectAll("path.state-path").classed("quiz-correct", false).classed("quiz-wrong", false);
     }
 
+    function handleDistrictQuizClick(clickedFeat) {
+      if (state.quizLocked || !state.districtQuizTarget || !clickedFeat) return;
+      state.quizLocked = true;
+      state.quizTotal++;
+
+      const targetKey = normDistKey(state.districtQuizTarget._topoName);
+      const clickedKey = normDistKey(clickedFeat._topoName);
+      const isRight = clickedKey === targetKey;
+
+      if (isRight) {
+        state.quizScore++;
+        state.quizStreak++;
+        dom.quizFeedback.textContent = t("correctQuiz");
+        dom.quizFeedback.className = "quiz-feedback ok";
+      } else {
+        state.quizStreak = 0;
+        dom.quizFeedback.textContent = `${t("wrongQuiz")} ${loc(clickedFeat._pinItem.name)}`;
+        dom.quizFeedback.className = "quiz-feedback bad";
+        state.districtLayerG?.selectAll(".district-poly")
+          .filter((d) => normDistKey(d._topoName) === clickedKey)
+          .classed("quiz-wrong", true);
+      }
+
+      state.districtLayerG?.selectAll(".district-poly")
+        .filter((d) => normDistKey(d._topoName) === targetKey)
+        .classed("quiz-correct", true);
+
+      state.districtLabelLayerG?.selectAll(".district-label-group")
+        .filter((d) => normDistKey(d?.feat?._topoName) === targetKey)
+        .classed("quiz-reveal-label", true);
+
+      updateQuizScoreUi();
+      setTimeout(() => {
+        if (state.quizMode && state.districtQuizState) nextQuizPrompt();
+      }, 1150);
+    }
+
     function handleQuizClick(clickedName) {
+      if (state.districtQuizState) return;
       if (state.quizLocked || !state.quizTarget) return;
       state.quizLocked = true;
       state.quizTotal++;
@@ -78652,8 +79105,29 @@
     }
 
     /* =========================================================================
-       9. AUTOCOMPLETE (MULTILINGUAL), LANGUAGE SWITCHER, AI TUTOR CHAT & EVENTS
+       9. AUTOCOMPLETE (STATES + 786 DISTRICTS), LANGUAGE, AI TUTOR & EVENTS
        ========================================================================= */
+    function getDistrictSearchIndex() {
+      if (state._distSearchIdx) return state._distSearchIdx;
+      const cat = (typeof window.STATE_DISTRICTS_CATALOG === "object" && window.STATE_DISTRICTS_CATALOG)
+        ? window.STATE_DISTRICTS_CATALOG
+        : {};
+      const list = [];
+      Object.entries(cat).forEach(([stNm, dists]) => {
+        if (!Array.isArray(dists)) return;
+        dists.forEach((d, idx) => {
+          list.push({
+            stateName: stNm,
+            idx,
+            item: d,
+            haystack: `${d.n} ${d.bn || ""} ${d.h || ""} ${d.r || ""}`.toLowerCase()
+          });
+        });
+      });
+      state._distSearchIdx = list;
+      return list;
+    }
+
     function updateAutocomplete(query) {
       const q = query.trim().toLowerCase();
       dom.searchClear.classList.toggle("visible", q.length > 0);
@@ -78663,36 +79137,90 @@
         return;
       }
 
-      const matches = Object.entries(STATE_DATA)
+      const stateMatches = Object.entries(STATE_DATA)
         .filter(([key, d]) => {
           const allNames = [key, d.name?.en, d.name?.bn, d.name?.hi, d.capital?.en, d.capital?.bn, d.capital?.hi, d.code]
             .filter(Boolean)
             .map((v) => String(v).toLowerCase());
           return allNames.some((s) => s.includes(q));
         })
-        .slice(0, 8);
+        .slice(0, 4);
 
-      if (matches.length === 0) {
+      const distMatches = q.length >= 2
+        ? getDistrictSearchIndex()
+            .filter((entry) => entry.haystack.includes(q))
+            .slice(0, 7)
+        : [];
+
+      if (stateMatches.length === 0 && distMatches.length === 0) {
         dom.autocomplete.innerHTML = `<div style="padding:10px;font-size:12px;color:var(--text-muted);">${escapeHtml(t("noMatch"))}</div>`;
         dom.autocomplete.classList.add("open");
         return;
       }
 
-      dom.autocomplete.innerHTML = matches
-        .map(([key, d]) => `
-          <button type="button" class="autocomplete-item" role="option" data-name="${escapeHtml(key)}">
-            <span><strong>${escapeHtml(getStateName(key))}</strong></span>
-            <span class="autocomplete-sub">${escapeHtml(loc(d.capital).split("(")[0].trim())}</span>
-          </button>
-        `)
-        .join("");
+      let html = "";
+      if (stateMatches.length) {
+        html += `<div class="autocomplete-section-lbl">${escapeHtml(t("searchGroupStates"))}</div>`;
+        html += stateMatches
+          .map(([key, d]) => `
+            <button type="button" class="autocomplete-item" role="option" data-type="state" data-name="${escapeHtml(key)}">
+              <span><strong>${escapeHtml(getStateName(key))}</strong></span>
+              <span class="autocomplete-sub">${escapeHtml(loc(d.capital).split("(")[0].trim())}</span>
+            </button>
+          `)
+          .join("");
+      }
+      if (distMatches.length) {
+        html += `<div class="autocomplete-section-lbl">${escapeHtml(t("searchGroupDistricts"))}</div>`;
+        html += distMatches
+          .map((m) => {
+            const label = (state.lang === "bn" && m.item.bn) ? m.item.bn : m.item.n;
+            return `
+              <button type="button" class="autocomplete-item" role="option" data-type="district" data-state="${escapeHtml(m.stateName)}" data-dist-idx="${m.idx}">
+                <span><strong>${escapeHtml(label)}</strong></span>
+                <span class="autocomplete-sub">${escapeHtml(getStateName(m.stateName))}</span>
+              </button>
+            `;
+          })
+          .join("");
+      }
 
+      dom.autocomplete.innerHTML = html;
       dom.autocomplete.classList.add("open");
+
       dom.autocomplete.querySelectorAll(".autocomplete-item").forEach((btn) => {
         btn.addEventListener("click", () => {
+          const itemType = btn.getAttribute("data-type");
+          dom.autocomplete.classList.remove("open");
+
+          if (itemType === "district") {
+            const stNm = btn.getAttribute("data-state");
+            const dIdx = Number(btn.getAttribute("data-dist-idx"));
+            if (!stNm || !STATE_DATA[stNm]) return;
+            if (state.quizMode) toggleQuizMode(false);
+            if (state.compareMode) toggleCompareMode(false);
+            closeDrawer(true);
+            state.selectedState = stNm;
+            state.focusedState = stNm;
+            if (state.pinFilter === "rivers" || state.pinFilter === "parks") {
+              state.pinFilter = "all";
+            }
+            const polyFeat = (state.districtByState?.[stNm] || []).find((f) => f._catalogIdx === dIdx);
+            const pinItem = polyFeat?._pinItem || (getStateGeoPins(stNm).districts || []).find((p) => p.catalogIdx === dIdx);
+            dom.searchInput.value = pinItem ? loc(pinItem.name) : getStateName(stNm);
+            updateChoropleth();
+            zoomToState(stNm, false);
+            renderStatePins(stNm);
+            if (pinItem) {
+              zoomToDistrictPin(stNm, pinItem);
+              showPinInfoCard(stNm, "district", pinItem);
+            }
+            updateUrlHash();
+            return;
+          }
+
           const nm = btn.getAttribute("data-name");
           dom.searchInput.value = getStateName(nm);
-          dom.autocomplete.classList.remove("open");
           handleStateInteraction(nm);
         });
       });
@@ -78752,7 +79280,11 @@
       if (dom.quizStreakLabel) dom.quizStreakLabel.textContent = t("streakLbl");
       dom.quizSkipBtn.textContent = t("skip");
       dom.quizExitBtn.textContent = t("exit");
-      if (state.quizTarget) dom.quizTargetName.textContent = getStateName(state.quizTarget);
+      if (state.districtQuizState && state.districtQuizTarget) {
+        dom.quizTargetName.textContent = `${loc(state.districtQuizTarget._pinItem.name)} (${getStateName(state.districtQuizState)})`;
+      } else if (state.quizTarget) {
+        dom.quizTargetName.textContent = getStateName(state.quizTarget);
+      }
       updateQuizScoreUi();
 
       if (dom.compareBarLabel) dom.compareBarLabel.textContent = t("compareTitleBar");
@@ -78778,9 +79310,9 @@
       updateMapLabelsLanguage();
       updateChoropleth();
 
-      if (state.focusedState && !state.quizMode && !state.compareMode) {
+      if (state.focusedState && (!state.quizMode || state.districtQuizState) && !state.compareMode) {
         renderStatePins(state.focusedState);
-        if (state.activePin) {
+        if (state.activePin && !state.districtQuizState) {
           showPinInfoCard(state.activePin.stateName, state.activePin.category, state.activePin.item);
         }
       }
@@ -78940,6 +79472,18 @@
 
       dom.pinExitFocusBtn?.addEventListener("click", () => {
         resetToAllIndia();
+      });
+
+      dom.pinColorModeBtn?.addEventListener("click", () => {
+        state.districtColorMode = state.districtColorMode === "division" ? "political" : "division";
+        state.activeDivisionFilter = null;
+        updateDistrictPolygonColors();
+      });
+
+      dom.pinDistrictQuizBtn?.addEventListener("click", () => {
+        if (state.focusedState) {
+          startDistrictQuiz(state.focusedState);
+        }
       });
 
       dom.pinDistrictsBtn?.addEventListener("click", () => {
