@@ -10,7 +10,7 @@ export const IndiaMapPage: React.FC = () => {
   const [iframeLoaded, setIframeLoaded] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
 
-  const initialSrcRef = useRef(`/india-map.html?theme=${state.theme}&lang=${state.language}`);
+  const initialSrcRef = useRef(`/india-map.html?v=20261211c&theme=${state.theme}&lang=${state.language}`);
 
   useEffect(() => {
     const win = iframeRef.current?.contentWindow;
@@ -50,7 +50,13 @@ export const IndiaMapPage: React.FC = () => {
 
   useEffect(() => {
     const onFullscreenChange = () => {
-      setIsFullscreen(Boolean(document.fullscreenElement));
+      const active = Boolean(document.fullscreenElement);
+      setIsFullscreen(active);
+      try {
+        iframeRef.current?.contentWindow?.postMessage({ type: 'tg-fullscreen', fullscreen: active }, '*');
+      } catch {
+        // Ignore cross-window messaging restrictions
+      }
     };
     document.addEventListener('fullscreenchange', onFullscreenChange);
     return () => document.removeEventListener('fullscreenchange', onFullscreenChange);
@@ -105,7 +111,7 @@ export const IndiaMapPage: React.FC = () => {
           </button>
 
           <a
-            href={`/india-map.html?theme=${state.theme}&lang=${state.language}`}
+            href={`/india-map.html?v=20261211c&theme=${state.theme}&lang=${state.language}`}
             target="_blank"
             rel="noopener noreferrer"
             className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-[var(--navy)] px-3 text-xs font-semibold text-white transition-opacity hover:opacity-90 dark:bg-[var(--yellow)] dark:text-[var(--dark-bg)]"
@@ -118,7 +124,11 @@ export const IndiaMapPage: React.FC = () => {
 
       <div
         ref={containerRef}
-        className="relative overflow-hidden rounded-2xl border border-[var(--light-line)] bg-[var(--light-surface)] shadow-sm dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)]"
+        className={`relative overflow-hidden bg-[var(--light-surface)] dark:bg-[var(--dark-surface)] ${
+          isFullscreen
+            ? 'h-screen w-screen rounded-none border-0'
+            : 'rounded-2xl border border-[var(--light-line)] shadow-sm dark:border-[var(--dark-line)]'
+        }`}
       >
         {!iframeLoaded && (
           <div className="absolute inset-0 z-10 flex items-center justify-center bg-[var(--light-surface)]/95 dark:bg-[var(--dark-surface)]/95">
@@ -141,6 +151,7 @@ export const IndiaMapPage: React.FC = () => {
               const win = iframeRef.current?.contentWindow;
               win?.postMessage({ type: 'tg-theme', theme: state.theme }, '*');
               win?.postMessage({ type: 'tg-lang', lang: state.language }, '*');
+              win?.postMessage({ type: 'tg-fullscreen', fullscreen: Boolean(document.fullscreenElement) }, '*');
               win?.postMessage(
                 {
                   type: 'tg-state-extras',
@@ -152,9 +163,9 @@ export const IndiaMapPage: React.FC = () => {
               // Ignore cross-window messaging restrictions
             }
           }}
-          className={`w-full border-0 ${
+          className={`block w-full border-0 ${
             isFullscreen
-              ? 'h-screen'
+              ? 'h-screen w-screen'
               : 'h-[calc(100dvh-188px)] min-h-[430px] sm:h-[calc(100vh-215px)] sm:min-h-[660px]'
           }`}
           allowFullScreen
