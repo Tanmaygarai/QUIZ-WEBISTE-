@@ -10,7 +10,7 @@ export const IndiaMapPage: React.FC = () => {
   const [iframeLoaded, setIframeLoaded] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
 
-  const initialSrcRef = useRef(`/india-map.html?v=20261211c&theme=${state.theme}&lang=${state.language}`);
+  const initialSrcRef = useRef(`/india-map.html?v=20261211d&theme=${state.theme}&lang=${state.language}`);
 
   useEffect(() => {
     const win = iframeRef.current?.contentWindow;
@@ -111,7 +111,7 @@ export const IndiaMapPage: React.FC = () => {
           </button>
 
           <a
-            href={`/india-map.html?v=20261211c&theme=${state.theme}&lang=${state.language}`}
+            href={`/india-map.html?v=20261211d&theme=${state.theme}&lang=${state.language}`}
             target="_blank"
             rel="noopener noreferrer"
             className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-[var(--navy)] px-3 text-xs font-semibold text-white transition-opacity hover:opacity-90 dark:bg-[var(--yellow)] dark:text-[var(--dark-bg)]"

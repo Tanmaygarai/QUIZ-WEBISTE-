@@ -635,13 +635,129 @@
     }
 
     .state-path.focused-dim {
-      opacity: 0.44;
+      opacity: 0.36;
     }
 
     .state-path.focused-active {
       opacity: 1;
       stroke: var(--accent);
       stroke-width: 2.2;
+    }
+
+    .state-path.focused-active.has-district-polys {
+      pointer-events: none;
+      fill-opacity: 0.14;
+      stroke: none;
+    }
+
+    .state-focus-outline {
+      fill: none;
+      stroke: var(--accent);
+      stroke-linejoin: round;
+      stroke-linecap: round;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 160ms ease;
+    }
+
+    .state-focus-outline.visible {
+      opacity: 1;
+    }
+
+    /* Political District Polygons & Smart Labels (Active on State Focus) */
+    .district-poly {
+      stroke: #ffffff;
+      stroke-linejoin: round;
+      stroke-linecap: round;
+      cursor: pointer;
+      transition: filter 140ms ease, fill-opacity 160ms ease, stroke 140ms ease;
+    }
+
+    [data-theme="dark"] .district-poly {
+      stroke: #0b1416;
+    }
+
+    .district-poly:hover {
+      filter: brightness(1.08) saturate(1.1);
+      stroke: #0f172a;
+    }
+
+    [data-theme="dark"] .district-poly:hover {
+      filter: brightness(1.2) saturate(1.1);
+      stroke: #f8fafc;
+    }
+
+    .district-poly.active {
+      filter: brightness(1.11) saturate(1.15);
+      stroke: var(--accent);
+    }
+
+    .district-layer.muted-for-overlay .district-poly {
+      fill-opacity: 0.44;
+    }
+
+    .district-labels-layer.muted-for-overlay .district-label-group {
+      opacity: 0.28;
+    }
+
+    .district-label-group {
+      pointer-events: none;
+      transition: opacity 140ms ease;
+    }
+
+    .district-label-text {
+      font-family: 'Inter', 'Noto Sans Bengali', 'Noto Sans Devanagari', sans-serif;
+      font-weight: 700;
+      fill: #0f172a;
+      text-anchor: middle;
+      dominant-baseline: central;
+      paint-order: stroke;
+      stroke: rgba(255, 255, 255, 0.88);
+      stroke-linejoin: round;
+      letter-spacing: -0.01em;
+    }
+
+    [data-theme="dark"] .district-label-text {
+      fill: #f8fafc;
+      stroke: rgba(11, 20, 22, 0.9);
+    }
+
+    .district-label-group.is-capital .district-label-text {
+      font-weight: 800;
+      fill: #1e1b4b;
+    }
+
+    [data-theme="dark"] .district-label-group.is-capital .district-label-text {
+      fill: #fef08a;
+    }
+
+    .district-leader-line {
+      stroke: #1e293b;
+      stroke-linecap: round;
+      fill: none;
+      opacity: 0.82;
+    }
+
+    [data-theme="dark"] .district-leader-line {
+      stroke: #cbd5e1;
+    }
+
+    .district-anchor-dot {
+      fill: #0f172a;
+      opacity: 0.65;
+    }
+
+    [data-theme="dark"] .district-anchor-dot {
+      fill: #f8fafc;
+    }
+
+    .district-label-group.hidden-label {
+      opacity: 0;
+    }
+
+    .district-label-group.active-label,
+    .district-label-group.hover-label {
+      opacity: 1 !important;
     }
 
     /* Interactive State Pin & River Layers */
@@ -2409,8 +2525,8 @@
   <script src="/atlas/jspdf.umd.min.js"></script>
   <script src="/atlas/jspdf.plugin.autotable.min.js"></script>
   <script src="/atlas/html2canvas.min.js"></script>
-  <script src="/atlas/state-geo-pins.js?v=20261211c"></script>
-  <script src="/atlas/state-districts.js?v=20261211c"></script>
+  <script src="/atlas/state-geo-pins.js?v=20261211d"></script>
+  <script src="/atlas/state-districts.js?v=20261211d"></script>
 
   <script>
     /* =========================================================================
@@ -75766,11 +75882,17 @@
       zoomBehavior: null,
       svgSel: null,
       gSel: null,
+      districtLayerG: null,
+      districtLabelLayerG: null,
+      stateOutlinePath: null,
       pinLayerG: null,
+      districtFeatures: [],
+      districtByState: {},
       focusedState: null,
       pinFilter: "all", // 'all' | 'districts' | 'rivers' | 'parks'
       activePin: null,  // { stateName, category, item }
       currentZoomK: 1,
+      _lastLabelLayoutK: 1,
       aiSummaryCache: {},
       aiNotes: {},
       chatHistory: [],
@@ -76015,6 +76137,7 @@
 
         const geo = topojson.feature(topology, topology.objects.states);
         state.features = geo.features;
+        initDistrictTopology(topology);
         renderMap(geo);
         dom.mapStatus.classList.add("hidden");
         restoreFromUrlHash();
@@ -76028,6 +76151,163 @@
           </div>
         `;
       }
+    }
+
+    const DISTRICT_PALETTES = {
+      light: [
+        "#8385be",
+        "#4eb6c4",
+        "#ee8776",
+        "#73c995",
+        "#f4c958",
+        "#ef9b63",
+        "#a18ebd",
+        "#65b9d8",
+        "#e7889b"
+      ],
+      dark: [
+        "#474b7a",
+        "#266d78",
+        "#87463e",
+        "#2f6c4f",
+        "#7f6426",
+        "#844e2b",
+        "#5a487a",
+        "#2b5d7a",
+        "#783f53"
+      ]
+    };
+
+    const TOPO_DISTRICT_ALIASES = {
+      thiruvallur: "tiruvallur",
+      thiruvarur: "tiruvarur",
+      thoothukkudi: "thoothukudi",
+      kanyakumari: "kanniyakumari",
+      uttarbastarkanker: "kanker",
+      dakshinbastardantewada: "dantewada",
+      ahmednagar: "ahilyanagar",
+      nabarangapur: "nabarangpur",
+      mumbai: "mumbaicity",
+      osmanabad: "dharashiv",
+      spsnellore: "sripottisriramulunellore",
+      komarambheem: "kumurambheemasifabad",
+      warangalrural: "warangal",
+      warangalurban: "hanumakonda",
+      kabeerdham: "kabirdham",
+      bametara: "bemetara",
+      devbhumidwarka: "devbhoomidwarka",
+      aurangabad__maharashtra: "chhatrapatisambhajinagar",
+      jayashankarbhupalapally: "jayashankarbhupalpally",
+      sipahijala: "sepahijala",
+      unokoti: "unakoti",
+      upperdibangvalley: "dibangvalley",
+      nicobars: "nicobar",
+      northsikkim: "mangan",
+      westsikkim: "gyalshing",
+      southsikkim: "namchi",
+      eastsikkim: "gangtok",
+      shrawasti: "shravasti",
+      koriya: "korea",
+      saraikelakharsawan: "seraikelakharsawan",
+      hoshangabad: "narmadapuram",
+      punch: "poonch",
+      shopiyan: "shopian",
+      shahidbhagatsinghnagar: "sbsnagarnawanshahr",
+      sasnagar: "sasnagarmohali",
+      ganganagar: "sriganganagar",
+      delhi: "newdelhi"
+    };
+
+    function normDistKey(s) {
+      return String(s || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+    }
+
+    function initDistrictTopology(topology) {
+      state.districtFeatures = [];
+      state.districtByState = {};
+      if (!topology?.objects?.districts?.geometries?.length) return;
+
+      const geoms = topology.objects.districts.geometries;
+      const distGeo = topojson.feature(topology, topology.objects.districts);
+      const neighbors = topojson.neighbors(geoms);
+      const numColors = DISTRICT_PALETTES.light.length;
+      const colorAssignment = new Array(geoms.length).fill(-1);
+
+      // Welsh-Powell greedy graph coloring so bordering districts never share a color
+      const order = geoms.map((_, idx) => idx).sort((a, b) => (neighbors[b]?.length || 0) - (neighbors[a]?.length || 0));
+      order.forEach((idx, rank) => {
+        const used = new Set();
+        (neighbors[idx] || []).forEach((nIdx) => {
+          if (colorAssignment[nIdx] >= 0) used.add(colorAssignment[nIdx]);
+        });
+        const offset = rank % numColors;
+        let chosen = 0;
+        for (let step = 0; step < numColors; step++) {
+          const c = (offset + step) % numColors;
+          if (!used.has(c)) {
+            chosen = c;
+            break;
+          }
+        }
+        colorAssignment[idx] = chosen;
+      });
+
+      distGeo.features.forEach((feat, idx) => {
+        const stNm = feat.properties?.st_nm;
+        const topoDist = feat.properties?.district || "";
+        if (!stNm || !topoDist) return;
+
+        const catalog = getStateDistricts(stNm);
+        const k = normDistKey(topoDist);
+        const aliasKey = TOPO_DISTRICT_ALIASES[`${k}__${normDistKey(stNm)}`] || TOPO_DISTRICT_ALIASES[k] || k;
+        let catIdx = catalog.findIndex((item) => {
+          const ck = normDistKey(item.n);
+          return ck === k || ck === aliasKey;
+        });
+
+        const catItem = catIdx >= 0 ? catalog[catIdx] : null;
+        const distId = `poly-${stNm.toLowerCase().replace(/[^a-z0-9]+/g, "-")}-${idx}`;
+
+        feat._polyId = distId;
+        feat._colorIdx = colorAssignment[idx] >= 0 ? colorAssignment[idx] : (idx % numColors);
+        feat._stateName = stNm;
+        feat._topoName = topoDist;
+        feat._catalogIdx = catIdx >= 0 ? catIdx : null;
+        feat._catItem = catItem;
+        feat._pinItem = {
+          id: distId,
+          name: {
+            en: catItem?.n || topoDist,
+            bn: catItem?.bn || catItem?.n || topoDist,
+            hi: catItem?.n || topoDist
+          },
+          info: catItem
+            ? {
+                en: `${catItem.r} · HQ: ${catItem.h} — ${catItem.s}`,
+                bn: `${catItem.r} · সদর শহর: ${catItem.h} — ${catItem.s}`,
+                hi: `${catItem.r} · मुख्यालय: ${catItem.h} — ${catItem.s}`
+              }
+            : {
+                en: `Administrative District of ${stNm}`,
+                bn: `${getStateName(stNm, "bn")}-এর একটি জেলা`,
+                hi: `${getStateName(stNm, "hi")} का एक प्रशासनिक ज़िला`
+              },
+          coords: Array.isArray(catItem?.coords) ? catItem.coords : null,
+          isCapital: Boolean(catItem?.c),
+          catalogIdx: catIdx >= 0 ? catIdx : null,
+          polyId: distId
+        };
+
+        state.districtFeatures.push(feat);
+        if (!state.districtByState[stNm]) state.districtByState[stNm] = [];
+        state.districtByState[stNm].push(feat);
+      });
+    }
+
+    function getDistrictPaletteColor(colorIdx) {
+      const theme = document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light";
+      const pal = DISTRICT_PALETTES[theme];
+      return pal[(colorIdx || 0) % pal.length];
     }
 
     function updateMapLabelsLanguage() {
@@ -76111,6 +76391,10 @@
           }
         });
 
+      state.districtLayerG = g.append("g").attr("class", "district-layer");
+      state.stateOutlinePath = g.append("path").attr("class", "state-focus-outline");
+      state.districtLabelLayerG = g.append("g").attr("class", "district-labels-layer");
+
       g.selectAll("text.state-label")
         .data(geo.features.filter((f) => !TINY_UT_MARKERS.has(f.properties.st_nm)))
         .join("text")
@@ -76163,13 +76447,33 @@
     }
 
     function applyPinZoomScale(k = 1) {
+      const safeK = Math.max(1, k);
+      const inv = 1 / Math.pow(safeK, 0.8);
+
+      if (state.districtLayerG) {
+        state.districtLayerG.selectAll(".district-poly")
+          .style("stroke-width", (d) => {
+            const isAct = d && state.activePin?.item?.polyId === d._polyId;
+            return `${((isAct ? 2.4 : 1.05) / Math.pow(safeK, 0.65)).toFixed(2)}px`;
+          });
+      }
+      if (state.stateOutlinePath) {
+        state.stateOutlinePath.style("stroke-width", `${(2.0 / Math.pow(safeK, 0.65)).toFixed(2)}px`);
+      }
+
+      if (state.focusedState && state.districtLabelLayerG && !state.quizMode && !state.compareMode) {
+        const prevK = state._lastLabelLayoutK || 1;
+        if (Math.abs(safeK - prevK) / prevK > 0.22) {
+          renderDistrictLabels(state.focusedState, safeK);
+        }
+      }
+
       if (!state.pinLayerG) return;
-      const inv = 1 / Math.pow(Math.max(1, k), 0.8);
       const distCount = state.focusedState ? getStateGeoPins(state.focusedState).districts.length : 0;
       const showMinor =
         distCount <= 42 ||
         state.pinFilter === "districts" ||
-        k >= (state.minorLabelZoomK || 3.2);
+        safeK >= (state.minorLabelZoomK || 3.2);
       state.pinLayerG.classed("show-minor-labels", showMinor);
 
       state.pinLayerG.selectAll(".geo-pin-marker")
@@ -76297,14 +76601,42 @@
     }
 
     function zoomToDistrictPin(stateName, pinItem) {
-      if (!state.svgSel || !state.zoomBehavior || !state.projection || !Array.isArray(pinItem?.coords)) {
+      if (!state.svgSel || !state.zoomBehavior || !state.projection) {
         zoomToState(stateName, false);
         return;
       }
       const width = 900;
       const height = 760;
-      const [px, py] = state.projection(pinItem.coords);
       const baseK = state.stateBaseZoomK || 2.8;
+
+      const feats = state.districtByState?.[stateName] || [];
+      const matchedFeat = feats.find(
+        (f) => (pinItem?.polyId && f._polyId === pinItem.polyId) ||
+          (Number.isInteger(pinItem?.catalogIdx) && f._catalogIdx === pinItem.catalogIdx)
+      );
+
+      if (matchedFeat && state.pathGen) {
+        const [[x0, y0], [x1, y1]] = state.pathGen.bounds(matchedFeat);
+        const dx = Math.max(12, x1 - x0);
+        const dy = Math.max(12, y1 - y0);
+        const cx = (x0 + x1) / 2;
+        const cy = (y0 + y1) / 2;
+        const fitK = Math.min((width * 0.42) / dx, (height * 0.42) / dy);
+        const scale = Math.max(baseK * 1.3, Math.min(11.5, fitK));
+        const tx = width * 0.50 - scale * cx;
+        const ty = height * 0.46 - scale * cy;
+        state.svgSel
+          .transition()
+          .duration(450)
+          .call(state.zoomBehavior.transform, d3.zoomIdentity.translate(tx, ty).scale(scale));
+        return;
+      }
+
+      if (!Array.isArray(pinItem?.coords)) {
+        zoomToState(stateName, false);
+        return;
+      }
+      const [px, py] = state.projection(pinItem.coords);
       const scale = Math.max(4.4, Math.min(9.5, baseK * 1.65));
       const tx = width * 0.50 - scale * px;
       const ty = height * 0.46 - scale * py;
@@ -76323,7 +76655,8 @@
       }
       dom.pinExplorerBar.classList.add("open");
       const pins = getStateGeoPins(state.focusedState);
-      const dCnt = pins.districts?.length || 0;
+      const polyCnt = state.districtByState?.[state.focusedState]?.length || 0;
+      const dCnt = Math.max(polyCnt, pins.districts?.length || 0);
       const rCnt = pins.rivers?.length || 0;
       const pCnt = pins.parks?.length || 0;
 
@@ -76363,6 +76696,25 @@
       });
     }
 
+    function syncActiveDistrictVisuals(activeItem) {
+      const activePolyId = activeItem?.polyId || null;
+      const activeCatIdx = Number.isInteger(activeItem?.catalogIdx) ? activeItem.catalogIdx : null;
+      const isMatch = (d) =>
+        Boolean(d) &&
+        ((activePolyId && d._polyId === activePolyId) ||
+          (activeCatIdx !== null && d._catalogIdx === activeCatIdx));
+
+      state.districtLayerG?.selectAll(".district-poly")
+        .classed("active", isMatch)
+        .filter(isMatch)
+        .raise();
+
+      state.districtLabelLayerG?.selectAll(".district-label-group")
+        .classed("active-label", (d) => isMatch(d?.feat));
+
+      applyPinZoomScale(state.currentZoomK);
+    }
+
     function closePinInfoCard() {
       state.activePin = null;
       if (dom.pinInfoCard) {
@@ -76372,6 +76724,7 @@
       dom.mapStage?.classList.remove("has-pin-card");
       state.pinLayerG?.selectAll(".geo-pin-group").classed("active", false);
       state.pinLayerG?.selectAll(".river-group").classed("active", false);
+      syncActiveDistrictVisuals(null);
     }
 
     function showPinInfoCard(stateName, category, item) {
@@ -76416,6 +76769,7 @@
 
       state.pinLayerG?.selectAll(".geo-pin-group").classed("active", (d) => d?.id === item.id);
       state.pinLayerG?.selectAll(".river-group").classed("active", (d) => d?.id === item.id);
+      syncActiveDistrictVisuals(category === "district" ? item : null);
     }
 
     function showPinTooltip(event, stateName, category, item) {
@@ -76439,6 +76793,388 @@
       positionTooltip(event);
     }
 
+    function distPointToSegSq(px, py, x1, y1, x2, y2) {
+      const dx = x2 - x1;
+      const dy = y2 - y1;
+      const lenSq = dx * dx + dy * dy;
+      if (lenSq === 0) return (px - x1) * (px - x1) + (py - y1) * (py - y1);
+      const tSeg = Math.max(0, Math.min(1, ((px - x1) * dx + (py - y1) * dy) / lenSq));
+      const projX = x1 + tSeg * dx;
+      const projY = y1 + tSeg * dy;
+      return (px - projX) * (px - projX) + (py - projY) * (py - projY);
+    }
+
+    function minDistToRing(px, py, ring) {
+      let minSq = Infinity;
+      for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+        const dSq = distPointToSegSq(px, py, ring[j][0], ring[j][1], ring[i][0], ring[i][1]);
+        if (dSq < minSq) minSq = dSq;
+      }
+      return Math.sqrt(minSq);
+    }
+
+    function computePolygonVisualAnchor(feat) {
+      if (feat._anchorInfo) return feat._anchorInfo;
+      const geom = feat.geometry;
+      const proj = state.projection;
+      if (!geom || !proj) return { ax: 0, ay: 0, bw: 1, bh: 1, poleDist: 0, bx0: 0, by0: 0, bx1: 1, by1: 1 };
+
+      const rawRings = geom.type === "Polygon"
+        ? [geom.coordinates[0]]
+        : geom.type === "MultiPolygon"
+          ? geom.coordinates.map((p) => p[0])
+          : [];
+
+      let largestRing = null;
+      let maxArea = -1;
+      for (const r of rawRings) {
+        if (!Array.isArray(r) || r.length < 3) continue;
+        const pts = r.map((c) => proj(c)).filter((p) => p && Number.isFinite(p[0]) && Number.isFinite(p[1]));
+        if (pts.length < 3) continue;
+        const area = Math.abs(d3.polygonArea(pts));
+        if (area > maxArea) {
+          maxArea = area;
+          largestRing = pts;
+        }
+      }
+
+      if (!largestRing) {
+        const [cx, cy] = state.pathGen.centroid(feat);
+        feat._anchorInfo = { ax: cx, ay: cy, bw: 8, bh: 8, poleDist: 2, bx0: cx - 4, by0: cy - 4, bx1: cx + 4, by1: cy + 4 };
+        return feat._anchorInfo;
+      }
+
+      let bx0 = Infinity, by0 = Infinity, bx1 = -Infinity, by1 = -Infinity;
+      for (const [x, y] of largestRing) {
+        if (x < bx0) bx0 = x;
+        if (y < by0) by0 = y;
+        if (x > bx1) bx1 = x;
+        if (y > by1) by1 = y;
+      }
+      const bw = Math.max(1, bx1 - bx0);
+      const bh = Math.max(1, by1 - by0);
+
+      const cPt = d3.polygonCentroid(largestRing);
+      let bestX = cPt[0];
+      let bestY = cPt[1];
+      let bestDist = d3.polygonContains(largestRing, cPt) ? minDistToRing(cPt[0], cPt[1], largestRing) : -1;
+
+      const steps = 6;
+      for (let gx = 1; gx < steps; gx++) {
+        const x = bx0 + (bw * gx) / steps;
+        for (let gy = 1; gy < steps; gy++) {
+          const y = by0 + (bh * gy) / steps;
+          if (!d3.polygonContains(largestRing, [x, y])) continue;
+          const d = minDistToRing(x, y, largestRing);
+          if (d > bestDist) {
+            bestDist = d;
+            bestX = x;
+            bestY = y;
+          }
+        }
+      }
+
+      if (bestDist < 0) {
+        bestX = (bx0 + bx1) / 2;
+        bestY = (by0 + by1) / 2;
+        bestDist = 0.5;
+      }
+
+      feat._anchorInfo = { ax: bestX, ay: bestY, bw, bh, poleDist: bestDist, bx0, by0, bx1, by1 };
+      return feat._anchorInfo;
+    }
+
+    function splitDistrictLabelLines(text) {
+      const clean = String(text || "").trim();
+      if (clean.length <= 12 || !clean.includes(" ")) return [clean];
+      const mid = clean.length / 2;
+      let bestIdx = -1;
+      let bestDiff = Infinity;
+      for (let i = 0; i < clean.length; i++) {
+        if (clean[i] === " ") {
+          const diff = Math.abs(i - mid);
+          if (diff < bestDiff) {
+            bestDiff = diff;
+            bestIdx = i;
+          }
+        }
+      }
+      if (bestIdx <= 1 || bestIdx >= clean.length - 2) return [clean];
+      return [clean.slice(0, bestIdx).trim(), clean.slice(bestIdx + 1).trim()];
+    }
+
+    function boxesOverlap(a, b, pad = 1.5) {
+      return !(
+        a.x1 + pad < b.x0 ||
+        a.x0 - pad > b.x1 ||
+        a.y1 + pad < b.y0 ||
+        a.y0 - pad > b.y1
+      );
+    }
+
+    function renderDistrictLabels(stateName, kRef) {
+      if (!state.districtLabelLayerG || !state.pathGen) return;
+      state.districtLabelLayerG.selectAll("*").remove();
+      const safeK = Math.max(1.4, kRef || 1);
+      state._lastLabelLayoutK = safeK;
+
+      const rawFeats = state.districtByState?.[stateName] || [];
+      if (!rawFeats.length) return;
+
+      // Deduplicate split geometries with identical display name (keeps largest ring)
+      const dedupMap = new Map();
+      rawFeats.forEach((f) => {
+        const anchor = computePolygonVisualAnchor(f);
+        const key = normDistKey(f._topoName);
+        const prev = dedupMap.get(key);
+        const areaScore = anchor.bw * anchor.bh;
+        if (!prev || areaScore > prev.areaScore) {
+          dedupMap.set(key, { feat: f, anchor, areaScore });
+        }
+      });
+
+      const items = Array.from(dedupMap.values())
+        .sort((a, b) => b.anchor.poleDist - a.anchor.poleDist);
+
+      const stFeat = state.features.find((f) => f.properties.st_nm === stateName);
+      const [scx, scy] = stFeat ? state.pathGen.centroid(stFeat) : [450, 380];
+
+      const total = items.length;
+      const targetScreenPx = total > 52 ? 8.6 : total > 34 ? 9.4 : 10.4;
+      const fontSvg = targetScreenPx / Math.pow(safeK, 0.86);
+      const lineH = fontSvg * 1.14;
+      const charFactor = state.lang === "en" ? 0.56 : 0.70;
+      const placedBoxes = [];
+      const placedItems = [];
+
+      items.forEach(({ feat, anchor }) => {
+        const rawName = loc(feat._pinItem.name);
+        const labelStr = feat._pinItem.isCapital ? `★ ${rawName}` : rawName;
+        const lines = splitDistrictLabelLines(labelStr);
+        const maxChars = Math.max(...lines.map((l) => l.length));
+        const boxW = Math.max(fontSvg * 2.2, maxChars * fontSvg * charFactor + fontSvg * 0.45);
+        const boxH = lines.length * lineH + fontSvg * 0.25;
+
+        const { ax, ay, bw, bh, poleDist } = anchor;
+        const pad = Math.max(0.8, fontSvg * 0.16);
+        let lx = ax;
+        let ly = ay;
+        let isOutside = false;
+        let hidden = false;
+
+        const makeBox = (cx, cy) => ({
+          x0: cx - boxW / 2,
+          y0: cy - boxH / 2,
+          x1: cx + boxW / 2,
+          y1: cy + boxH / 2
+        });
+
+        const fitsInteriorSize = poleDist * 2.25 >= boxH * 0.82 && bw >= boxW * 0.76;
+        let placed = false;
+
+        if (fitsInteriorSize) {
+          const interiorOffsets = [
+            [0, 0],
+            [0, -bh * 0.18],
+            [0, bh * 0.18],
+            [-bw * 0.15, 0],
+            [bw * 0.15, 0]
+          ];
+          for (const [ox, oy] of interiorOffsets) {
+            const cand = makeBox(ax + ox, ay + oy);
+            if (!placedBoxes.some((b) => boxesOverlap(cand, b, pad))) {
+              lx = ax + ox;
+              ly = ay + oy;
+              placedBoxes.push(cand);
+              placed = true;
+              break;
+            }
+          }
+        }
+
+        if (!placed) {
+          const theta0 = Math.atan2(ay - scy, ax - scx);
+          const angleOffsets = [0, 0.45, -0.45, 0.9, -0.9, 1.45, -1.45, 2.1, -2.1, Math.PI];
+          const rBase = Math.max(bw, bh) * 0.56 + boxW * 0.46 + fontSvg * 0.9;
+          const radii = [rBase, rBase * 1.45, rBase * 1.95];
+
+          outer: for (const rad of radii) {
+            for (const dAng of angleOffsets) {
+              const ang = theta0 + dAng;
+              const cx = ax + Math.cos(ang) * rad;
+              const cy = ay + Math.sin(ang) * rad;
+              const cand = makeBox(cx, cy);
+              if (!placedBoxes.some((b) => boxesOverlap(cand, b, pad))) {
+                lx = cx;
+                ly = cy;
+                isOutside = true;
+                placedBoxes.push(cand);
+                placed = true;
+                break outer;
+              }
+            }
+          }
+        }
+
+        if (!placed) {
+          hidden = true;
+        }
+
+        // Compute leader endpoint touching box edge closest to anchor
+        let ex = lx;
+        let ey = ly;
+        if (isOutside) {
+          const dx = ax - lx;
+          const dy = ay - ly;
+          const halfW = boxW / 2 + fontSvg * 0.2;
+          const halfH = boxH / 2 + fontSvg * 0.15;
+          const sx = dx !== 0 ? halfW / Math.abs(dx) : Infinity;
+          const sy = dy !== 0 ? halfH / Math.abs(dy) : Infinity;
+          const tEdge = Math.min(1, sx, sy);
+          ex = lx + dx * tEdge;
+          ey = ly + dy * tEdge;
+        }
+
+        placedItems.push({ feat, ax, ay, lx, ly, ex, ey, lines, isOutside, hidden });
+      });
+
+      const strokeW = Math.max(0.45, fontSvg * 0.25);
+      const leaderW = Math.max(0.35, 0.9 / Math.pow(safeK, 0.7));
+      const dotR = Math.max(0.6, 1.6 / Math.pow(safeK, 0.72));
+
+      const lblGroups = state.districtLabelLayerG.selectAll("g.district-label-group")
+        .data(placedItems, (d) => d.feat._polyId)
+        .join("g")
+        .attr("class", (d) => {
+          const isCap = d.feat._pinItem.isCapital ? " is-capital" : "";
+          const isHid = d.hidden ? " hidden-label" : "";
+          const isAct = state.activePin?.item?.polyId === d.feat._polyId ? " active-label" : "";
+          return `district-label-group${isCap}${isHid}${isAct}`;
+        })
+        .attr("data-poly-id", (d) => d.feat._polyId);
+
+      lblGroups.filter((d) => d.isOutside)
+        .append("line")
+        .attr("class", "district-leader-line")
+        .attr("x1", (d) => d.ax)
+        .attr("y1", (d) => d.ay)
+        .attr("x2", (d) => d.ex)
+        .attr("y2", (d) => d.ey)
+        .style("stroke-width", `${leaderW.toFixed(2)}px`);
+
+      lblGroups.filter((d) => d.isOutside)
+        .append("circle")
+        .attr("class", "district-anchor-dot")
+        .attr("cx", (d) => d.ax)
+        .attr("cy", (d) => d.ay)
+        .attr("r", dotR);
+
+      const textEls = lblGroups.append("text")
+        .attr("class", "district-label-text")
+        .attr("x", (d) => d.lx)
+        .attr("y", (d) => d.ly)
+        .style("font-size", `${fontSvg.toFixed(2)}px`)
+        .style("stroke-width", `${strokeW.toFixed(2)}px`);
+
+      textEls.each(function (d) {
+        const tSel = d3.select(this);
+        if (d.lines.length === 1) {
+          tSel.text(d.lines[0]);
+        } else {
+          const offset = -((d.lines.length - 1) * lineH) / 2;
+          d.lines.forEach((line, idx) => {
+            tSel.append("tspan")
+              .attr("x", d.lx)
+              .attr("y", d.ly + offset + idx * lineH)
+              .text(line);
+          });
+        }
+      });
+    }
+
+    function updateDistrictPolygonColors() {
+      if (!state.districtLayerG) return;
+      state.districtLayerG.selectAll(".district-poly")
+        .attr("fill", (d) => getDistrictPaletteColor(d._colorIdx));
+    }
+
+    function renderStateDistricts(stateName) {
+      const matchedCatalogSet = new Set();
+      if (!state.districtLayerG || !state.pathGen) return matchedCatalogSet;
+
+      state.districtLayerG.selectAll("*").remove();
+      state.districtLabelLayerG?.selectAll("*").remove();
+
+      if (!stateName || state.quizMode || state.compareMode) {
+        state.stateOutlinePath?.classed("visible", false).attr("d", null);
+        return matchedCatalogSet;
+      }
+
+      const distFeatures = state.districtByState?.[stateName] || [];
+      const stFeature = state.features.find((f) => f.properties.st_nm === stateName);
+      if (stFeature) {
+        state.stateOutlinePath
+          ?.attr("d", state.pathGen(stFeature))
+          .classed("visible", distFeatures.length > 0);
+      }
+
+      state.gSel?.selectAll("path.state-path")
+        .classed("has-district-polys", (d) => d.properties.st_nm === stateName && distFeatures.length > 0);
+
+      if (!distFeatures.length) return matchedCatalogSet;
+
+      distFeatures.forEach((f) => {
+        if (Number.isInteger(f._catalogIdx)) matchedCatalogSet.add(f._catalogIdx);
+      });
+
+      const mutedForOverlay = state.pinFilter === "rivers" || state.pinFilter === "parks";
+      state.districtLayerG.classed("muted-for-overlay", mutedForOverlay);
+      state.districtLabelLayerG?.classed("muted-for-overlay", mutedForOverlay);
+
+      state.districtLayerG.selectAll("path.district-poly")
+        .data(distFeatures, (d) => d._polyId)
+        .join("path")
+        .attr("class", (d) => `district-poly${state.activePin?.item?.polyId === d._polyId ? " active" : ""}`)
+        .attr("d", state.pathGen)
+        .attr("fill", (d) => getDistrictPaletteColor(d._colorIdx))
+        .attr("tabindex", 0)
+        .attr("role", "button")
+        .attr("aria-label", (d) => loc(d._pinItem.name))
+        .on("mouseenter", (event, d) => {
+          if (state.isTouch) return;
+          showPinTooltip(event, stateName, "district", d._pinItem);
+          state.districtLabelLayerG?.selectAll(".district-label-group")
+            .classed("hover-label", (ld) => ld?.feat?._polyId === d._polyId);
+        })
+        .on("mousemove", (event) => {
+          if (!state.isTouch) positionTooltip(event);
+        })
+        .on("mouseleave", () => {
+          hideTooltip();
+          state.districtLabelLayerG?.selectAll(".district-label-group").classed("hover-label", false);
+        })
+        .on("click", (event, d) => {
+          event.stopPropagation();
+          hideTooltip();
+          const anchor = computePolygonVisualAnchor(d);
+          if (!d._pinItem.coords && state.projection?.invert) {
+            d._pinItem.coords = state.projection.invert([anchor.ax, anchor.ay]);
+          }
+          showPinInfoCard(stateName, "district", d._pinItem);
+        })
+        .on("keydown", (event, d) => {
+          if (event.key === "Enter" || event.key === " ") {
+            event.preventDefault();
+            showPinInfoCard(stateName, "district", d._pinItem);
+          }
+        });
+
+      const layoutK = Math.max(state.currentZoomK, state.stateBaseZoomK || 1);
+      renderDistrictLabels(stateName, layoutK);
+
+      return matchedCatalogSet;
+    }
+
     function renderStatePins(stateName) {
       if (!state.pinLayerG || !state.projection) return;
       state.pinLayerG.selectAll("*").remove();
@@ -76447,10 +77183,12 @@
         .classed("hidden-for-focus", (d) => d.properties.st_nm === stateName);
 
       if (!stateName || state.quizMode || state.compareMode) {
+        renderStateDistricts(null);
         updatePinExplorerBarUi();
         return;
       }
 
+      const matchedPolyCatalogIdx = renderStateDistricts(stateName);
       const data = getStateGeoPins(stateName);
       const showRiv = state.pinFilter === "all" || state.pinFilter === "rivers";
       const showDist = state.pinFilter === "all" || state.pinFilter === "districts";
@@ -76513,10 +77251,15 @@
           .text((d) => loc(d.name));
       }
 
-      // 2. Point Pins (Districts + National Parks)
+      // 2. Point Pins (Only districts without their own polygon + National Parks)
       const pointItems = [];
       if (showDist && Array.isArray(data.districts)) {
-        data.districts.forEach((d) => pointItems.push({ ...d, _cat: "district" }));
+        data.districts.forEach((d) => {
+          const hasPoly = Number.isInteger(d.catalogIdx) && matchedPolyCatalogIdx.has(d.catalogIdx);
+          if (!hasPoly || matchedPolyCatalogIdx.size === 0) {
+            pointItems.push({ ...d, _cat: "district", isNewSubDistrict: matchedPolyCatalogIdx.size > 0 });
+          }
+        });
       }
       if (showPark && Array.isArray(data.parks)) {
         data.parks.forEach((p) => pointItems.push({ ...p, _cat: "park" }));
@@ -76571,7 +77314,11 @@
       state.focusedState = null;
       state.pinFilter = "all";
       closePinInfoCard();
+      state.districtLayerG?.selectAll("*").remove();
+      state.districtLabelLayerG?.selectAll("*").remove();
+      state.stateOutlinePath?.classed("visible", false).attr("d", null);
       state.pinLayerG?.selectAll("*").remove();
+      state.gSel?.selectAll("path.state-path").classed("has-district-polys", false);
       state.gSel?.selectAll("text.state-label").classed("hidden-for-focus", false);
       state.gSel?.selectAll("circle.ut-marker").classed("hidden-for-focus", false).classed("focused-dim", false);
       updatePinExplorerBarUi();
@@ -76608,11 +77355,13 @@
       };
 
       const hasFocus = Boolean(state.focusedState && !state.quizMode && !state.compareMode);
+      const hasPolys = hasFocus && Boolean(state.districtByState?.[state.focusedState]?.length);
 
       state.gSel?.selectAll("path.state-path")
         .attr("fill", (d) => getColor(d.properties.st_nm))
         .classed("selected", (d) => (!hasFocus && d.properties.st_nm === state.selectedState) || (state.compareMode && state.compareStates[0] === d.properties.st_nm))
         .classed("focused-active", (d) => hasFocus && d.properties.st_nm === state.focusedState)
+        .classed("has-district-polys", (d) => hasPolys && d.properties.st_nm === state.focusedState)
         .classed("focused-dim", (d) => hasFocus && d.properties.st_nm !== state.focusedState)
         .classed("compare-b", (d) => state.compareMode && state.compareStates[1] === d.properties.st_nm);
 
@@ -76734,8 +77483,8 @@
       closePinInfoCard();
       updateChoropleth();
       openDetailDrawer(stateName);
-      renderStatePins(stateName);
       zoomToState(stateName, true);
+      renderStatePins(stateName);
       updateUrlHash();
     }
 
@@ -76950,8 +77699,10 @@
       const displayName = (state.lang === "bn" && distItem.bn) ? `${distItem.bn} · ${distItem.n}` : `${distItem.n}${bnSub}`;
       const capTag = distItem.c ? `<span class="district-capital-mark">★ ${escapeHtml(t("capitalTag"))}</span>` : "";
       const pinList = getStateGeoPins(stateName).districts || [];
+      const polyList = state.districtByState?.[stateName] || [];
+      const matchedPoly = polyList.find((f) => f._catalogIdx === idxZero);
       const matchedPin = pinList.find((pin) => pin.catalogIdx === idxZero || (distItem.p && pin.id === distItem.p));
-      const pinId = matchedPin?.id || "";
+      const pinId = matchedPoly?._polyId || matchedPin?.id || "";
 
       return `
         <div class="district-spotlight-head">
@@ -77055,21 +77806,28 @@
         ? initialIdxOverride
         : (capIdx >= 0 ? capIdx : 0);
 
+      const resolveDistrictItem = (idx) => {
+        const polyFeat = (state.districtByState?.[stateName] || []).find((f) => f._catalogIdx === idx);
+        if (polyFeat) return polyFeat._pinItem;
+        return (getStateGeoPins(stateName).districts || []).find((p) => p.catalogIdx === idx) || null;
+      };
+
       const syncPinHighlight = (idx) => {
-        if (state.focusedState !== stateName || !state.pinLayerG) return;
-        const pinItem = (getStateGeoPins(stateName).districts || []).find((p) => p.catalogIdx === idx);
-        if (!pinItem) return;
-        state.pinLayerG.selectAll(".geo-pin-group")
-          .classed("active", (d) => d?.id === pinItem.id)
-          .filter((d) => d?.id === pinItem.id)
-          .raise();
+        if (state.focusedState !== stateName) return;
+        const item = resolveDistrictItem(idx);
+        syncActiveDistrictVisuals(item);
+        if (state.pinLayerG && item) {
+          state.pinLayerG.selectAll(".geo-pin-group")
+            .classed("active", (d) => d?.id === item.id)
+            .filter((d) => d?.id === item.id)
+            .raise();
+        }
       };
 
       const wireSpotlightButtons = () => {
         const distItem = list[activeOriginalIdx];
-        document.getElementById("districtLocatePinBtn")?.addEventListener("click", (e) => {
-          const pinId = e.currentTarget.getAttribute("data-pin-id");
-          const pinItem = (getStateGeoPins(stateName).districts || []).find((pin) => pin.id === pinId);
+        document.getElementById("districtLocatePinBtn")?.addEventListener("click", () => {
+          const pinItem = resolveDistrictItem(activeOriginalIdx);
           if (!pinItem) return;
           closeDrawer(true);
           state.focusedState = stateName;
@@ -77499,7 +78257,8 @@
       dom.drawer.setAttribute("aria-hidden", "true");
       dom.drawerBackdrop.classList.remove("open");
       updatePinExplorerBarUi();
-      if (!skipZoom && state.focusedState && !state.quizMode && !state.compareMode) {
+      const shouldSkipZoom = skipZoom === true;
+      if (!shouldSkipZoom && state.focusedState && !state.quizMode && !state.compareMode) {
         zoomToState(state.focusedState, false);
       }
     }
@@ -77943,6 +78702,7 @@
       document.documentElement.setAttribute("data-theme", theme);
       localStorage.setItem("tg_india_atlas_theme", theme);
       dom.themeBtn.textContent = theme === "dark" ? t("lightBtn") : t("darkBtn");
+      updateDistrictPolygonColors();
     }
 
     function applyLanguage(lang, rerenderOpen = true) {
