@@ -7,10 +7,18 @@ export const IndiaMapPage: React.FC = () => {
   const { state } = useApp();
   const containerRef = useRef<HTMLDivElement>(null);
   const iframeRef = useRef<HTMLIFrameElement>(null);
+  const retriedSwBypassRef = useRef(false);
   const [iframeLoaded, setIframeLoaded] = useState(false);
+  const [loadError, setLoadError] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
 
-  const initialSrcRef = useRef(`/india-map.html?v=20261211e&theme=${state.theme}&lang=${state.language}`);
+  const isInsideAtlasIframe =
+    typeof window !== 'undefined' &&
+    (window.name === 'tg-india-map-frame' ||
+      (window.frameElement instanceof Element &&
+        window.frameElement.getAttribute('data-tg-atlas-frame') === '1'));
+
+  const initialSrcRef = useRef(`/india-map.html?v=20261212e&theme=${state.theme}&lang=${state.language}`);
 
   useEffect(() => {
     const win = iframeRef.current?.contentWindow;
@@ -62,6 +70,10 @@ export const IndiaMapPage: React.FC = () => {
     return () => document.removeEventListener('fullscreenchange', onFullscreenChange);
   }, []);
 
+  if (isInsideAtlasIframe) {
+    return null;
+  }
+
   const handleToggleFullscreen = async () => {
     try {
       if (!document.fullscreenElement && containerRef.current?.requestFullscreen) {
@@ -74,9 +86,18 @@ export const IndiaMapPage: React.FC = () => {
     }
   };
 
+  const handleRetryMap = () => {
+    setLoadError(false);
+    setIframeLoaded(false);
+    retriedSwBypassRef.current = false;
+    if (iframeRef.current) {
+      iframeRef.current.src = `/india-map.html?v=20261212e-${Date.now()}&theme=${state.theme}&lang=${state.language}`;
+    }
+  };
+
   return (
-    <div className="mx-auto max-w-[1440px] px-1.5 py-2 sm:px-6 sm:py-5 lg:px-8">
-      <div className="mb-2 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[var(--light-line)] bg-[var(--light-surface)] px-3 py-2 shadow-xs sm:mb-3 sm:gap-3 sm:px-4 sm:py-3 dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)]">
+    <div className="mx-auto max-w-[1440px] px-1 py-1 sm:px-6 sm:py-5 lg:px-8">
+      <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[var(--light-line)] bg-[var(--light-surface)] px-2.5 py-1.5 shadow-xs sm:mb-3 sm:gap-3 sm:px-4 sm:py-3 dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)]">
         <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
           <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[var(--navy)] text-white sm:h-10 sm:w-10 dark:bg-[var(--yellow)] dark:text-[var(--dark-bg)]">
             <MapIcon className="h-4 w-4 sm:h-5 sm:w-5" />
@@ -111,7 +132,7 @@ export const IndiaMapPage: React.FC = () => {
           </button>
 
           <a
-            href={`/india-map.html?v=20261211e&theme=${state.theme}&lang=${state.language}`}
+            href={`/india-map.html?v=20261212e&theme=${state.theme}&lang=${state.language}`}
             target="_blank"
             rel="noopener noreferrer"
             className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-[var(--navy)] px-3 text-xs font-semibold text-white transition-opacity hover:opacity-90 dark:bg-[var(--yellow)] dark:text-[var(--dark-bg)]"
@@ -141,11 +162,73 @@ export const IndiaMapPage: React.FC = () => {
           </div>
         )}
 
+        {loadError && (
+          <div className="absolute inset-0 z-20 flex flex-col items-center justify-center gap-3 bg-[var(--light-surface)] p-6 text-center dark:bg-[var(--dark-surface)]">
+            <MapIcon className="h-10 w-10 text-[var(--navy)] dark:text-[var(--yellow)]" />
+            <p className="max-w-md text-sm font-semibold text-[var(--light-text)] dark:text-[var(--dark-text)]">
+              India Interactive Atlas failed to initialize inside the frame.
+            </p>
+            <div className="flex flex-wrap items-center justify-center gap-2">
+              <button
+                type="button"
+                onClick={handleRetryMap}
+                className="inline-flex h-9 items-center rounded-xl bg-[var(--navy)] px-4 text-xs font-semibold text-white dark:bg-[var(--yellow)] dark:text-[var(--dark-bg)]"
+              >
+                Reload Map
+              </button>
+              <a
+                href={`/india-map.html?v=20261212e&theme=${state.theme}&lang=${state.language}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-[var(--light-line)] bg-white px-4 text-xs font-semibold text-[var(--light-text)] dark:border-[var(--dark-line)] dark:bg-[var(--dark-bg)] dark:text-[var(--dark-text)]"
+              >
+                <ExternalLink className="h-3.5 w-3.5" />
+                <span>Open Full Tab</span>
+              </a>
+            </div>
+          </div>
+        )}
+
         <iframe
           ref={iframeRef}
+          name="tg-india-map-frame"
+          data-tg-atlas-frame="1"
           src={initialSrcRef.current}
           title="India Interactive Atlas — Learn With TG"
           onLoad={() => {
+            let doc: Document | null = null;
+            try {
+              doc = iframeRef.current?.contentDocument || null;
+            } catch {
+              doc = null;
+            }
+            const servedSpaFallback = Boolean(
+              doc && doc.getElementById('root') && !doc.getElementById('india-map')
+            );
+            if (servedSpaFallback) {
+              if (!retriedSwBypassRef.current) {
+                retriedSwBypassRef.current = true;
+                void (async () => {
+                  try {
+                    if ('serviceWorker' in navigator) {
+                      const regs = await navigator.serviceWorker.getRegistrations();
+                      await Promise.all(regs.map((r) => r.unregister()));
+                    }
+                  } catch {
+                    // Ignore SW cleanup restrictions
+                  }
+                  if (iframeRef.current) {
+                    iframeRef.current.src = `/india-map.html?v=20261212e-${Date.now()}&theme=${state.theme}&lang=${state.language}`;
+                  }
+                })();
+                return;
+              }
+              setLoadError(true);
+              setIframeLoaded(true);
+              return;
+            }
+
+            setLoadError(false);
             setIframeLoaded(true);
             try {
               const win = iframeRef.current?.contentWindow;
@@ -166,7 +249,7 @@ export const IndiaMapPage: React.FC = () => {
           className={`block w-full border-0 ${
             isFullscreen
               ? 'h-screen w-screen'
-              : 'h-[calc(100dvh-188px)] min-h-[430px] sm:h-[calc(100vh-215px)] sm:min-h-[660px]'
+              : 'h-[calc(100dvh-160px)] min-h-[460px] sm:h-[calc(100vh-215px)] sm:min-h-[660px]'
           }`}
           allowFullScreen
         />

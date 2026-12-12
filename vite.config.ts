@@ -52,7 +52,13 @@ export default defineConfig(() => {
           globIgnores: ['india-map.html', 'atlas/**'],
           maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
           navigateFallback: '/index.html',
-          navigateFallbackDenylist: [/^\/api\//, /^\/__\//, /^\/india-map\.html/, /^\/atlas\//],
+          navigateFallbackDenylist: [
+            /^\/api\//,
+            /^\/__\//,
+            /^\/india-map\.html/i,
+            /^\/atlas\//,
+            /\/[^/]+\.(?:html|js|css|json|svg|png|ico|webmanifest)(?:$|\?)/i,
+          ],
           runtimeCaching: [
             {
               urlPattern: /\/atlas\/.*/i,

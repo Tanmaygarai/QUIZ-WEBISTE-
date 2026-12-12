@@ -222,7 +222,12 @@ async function startServer() {
     const distDir = path.resolve(__dirname, 'dist');
     app.use(express.static(distDir));
     app.get('*', (req: Request, res: Response, next) => {
-      if (req.path.startsWith('/api/')) {
+      if (
+        req.path.startsWith('/api/') ||
+        req.path.startsWith('/atlas/') ||
+        req.path === '/india-map.html' ||
+        /\.[a-z0-9]{2,6}$/i.test(req.path)
+      ) {
         next();
         return;
       }

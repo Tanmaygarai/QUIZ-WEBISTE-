@@ -1,12 +1,18 @@
 {
-  "cleanUrls": true,
+  "cleanUrls": false,
   "rewrites": [
     {
-      "source": "/(.*)",
+      "source": "/((?!api/|assets/|atlas/|india-map\\.html|sw\\.js|manifest\\.webmanifest|robots\\.txt|sitemap\\.xml|favicon\\.ico|icon\\.svg|og-image\\.png|apple-touch-icon\\.png|pwa-).*)",
       "destination": "/index.html"
     }
   ],
   "headers": [
+    {
+      "source": "/india-map.html",
+      "headers": [
+        { "key": "Cache-Control", "value": "public, max-age=0, must-revalidate" }
+      ]
+    },
     {
       "source": "/sw.js",
       "headers": [

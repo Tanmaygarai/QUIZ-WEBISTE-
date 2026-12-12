@@ -74,6 +74,11 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
   const location = useLocation();
 
   const isAdminRoute = location.pathname.startsWith('/admin');
+  const isAtlasFrameCollision =
+    typeof window !== 'undefined' &&
+    (window.name === 'tg-india-map-frame' ||
+      (window.frameElement instanceof Element &&
+        window.frameElement.getAttribute('data-tg-atlas-frame') === '1'));
 
   useEffect(() => {
     reportVisitorPath(location.pathname);
@@ -223,6 +228,10 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [location.pathname, location.search, moreLinks]
   );
+
+  if (isAtlasFrameCollision) {
+    return <>{children}</>;
+  }
 
   if (isAdminRoute) {
     return (
