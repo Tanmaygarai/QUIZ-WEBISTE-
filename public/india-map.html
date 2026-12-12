@@ -1364,8 +1364,52 @@
       margin-top: 1px;
     }
 
+    .left-tab-row {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 4px;
+      padding: 6px 8px;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface-alt);
+      flex-shrink: 0;
+    }
+
+    [data-theme="dark"] .left-tab-row {
+      background: #111e22;
+    }
+
+    .left-tab-btn {
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-muted);
+      border-radius: 6px;
+      padding: 5px 4px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      transition: background 120ms ease, color 120ms ease, border-color 120ms ease;
+    }
+
+    .left-tab-btn:hover {
+      color: var(--text);
+      background: var(--surface);
+    }
+
+    .left-tab-btn.active {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #ffffff;
+    }
+
     .left-search-wrap {
-      padding: 8px 10px 6px;
+      padding: 7px 10px 6px;
       border-bottom: 1px solid var(--border);
       flex-shrink: 0;
     }
@@ -1708,6 +1752,25 @@
       color: var(--text-muted);
       font-variant-numeric: tabular-nums;
       flex-wrap: wrap;
+    }
+
+    /* Mobile Quick-Preview Bottom Bar (#1) */
+    .mobile-state-preview {
+      display: none;
+      width: 100%;
+      flex-shrink: 0;
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      box-shadow: 0 -4px 18px rgba(15, 23, 42, 0.10);
+      padding: 9px 11px;
+      gap: 8px;
+      z-index: 18;
+    }
+
+    @media (min-width: 861px) {
+      .mobile-state-preview {
+        display: none !important;
+      }
     }
 
     .zoom-controls {
@@ -2956,8 +3019,77 @@
       }
 
       .map-stage.has-pin-card .legend-card,
-      .map-stage.has-pin-card .pip-mini-card {
+      .map-stage.has-pin-card .pip-mini-card,
+      .map-stage.has-mobile-preview .legend-card {
         display: none;
+      }
+
+      .mobile-state-preview.open {
+        display: flex;
+        flex-direction: column;
+      }
+
+      .msp-top {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        min-width: 0;
+      }
+
+      .msp-badge {
+        width: 34px;
+        height: 34px;
+        border-radius: 9px;
+        background: var(--primary-soft);
+        border: 1px solid var(--border);
+        color: var(--primary);
+        font-size: 11px;
+        font-weight: 800;
+        display: grid;
+        place-items: center;
+        flex-shrink: 0;
+      }
+
+      [data-theme="dark"] .msp-badge {
+        color: #5eead4;
+      }
+
+      .msp-meta {
+        flex: 1;
+        min-width: 0;
+      }
+
+      .msp-title {
+        font-size: 14.5px;
+        font-weight: 800;
+        color: var(--text);
+        line-height: 1.2;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      .msp-sub {
+        font-size: 11.5px;
+        font-weight: 600;
+        color: var(--text-muted);
+        margin-top: 2px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      .msp-actions {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+
+      .msp-actions .btn {
+        flex: 1;
+        justify-content: center;
+        height: 33px;
+        font-size: 12px;
       }
 
       .detail-drawer {
@@ -3176,10 +3308,15 @@
               </div>
               <div id="leftKpiGrid" class="left-kpi-grid"></div>
             </div>
-            <div class="left-search-wrap">
-              <input type="text" id="leftDistrictSearch" class="left-search-input" placeholder="Search district…" aria-label="Filter districts list" autocomplete="off" />
+            <div id="leftExplorerTabs" class="left-tab-row" role="tablist" aria-label="Explore districts, rivers, or parks">
+              <button type="button" role="tab" class="left-tab-btn active" data-ltab="districts" aria-selected="true">🏛️ Districts</button>
+              <button type="button" role="tab" class="left-tab-btn" data-ltab="rivers" aria-selected="false">🌊 Rivers</button>
+              <button type="button" role="tab" class="left-tab-btn" data-ltab="parks" aria-selected="false">🌲 Parks</button>
             </div>
-            <div id="leftDistrictList" class="left-dist-list" role="listbox" aria-label="Districts quick switcher"></div>
+            <div class="left-search-wrap">
+              <input type="text" id="leftDistrictSearch" class="left-search-input" placeholder="Search district…" aria-label="Filter items list" autocomplete="off" />
+            </div>
+            <div id="leftDistrictList" class="left-dist-list" role="listbox" aria-label="State places quick switcher"></div>
           </aside>
 
           <!-- Column 2: Center Smooth-Zoom Map + Corner PiP Mini-Map -->
@@ -3247,6 +3384,22 @@
                 <button type="button" id="pinInfoViewListBtn" class="btn btn-sm" style="display:none;height:26px;font-size:11px;">🏛️ List</button>
                 <button type="button" id="pinInfoAskAiBtn" class="btn btn-sm btn-ai" style="height:26px;font-size:11px;">🤖 AI Tutor</button>
               </div>
+            </div>
+          </div>
+
+          <!-- Mobile Quick-Preview Card (#1) -->
+          <div id="mobileStatePreview" class="mobile-state-preview" role="region" aria-label="State quick preview" aria-hidden="true">
+            <div class="msp-top">
+              <div id="mobilePreviewCode" class="msp-badge">IN</div>
+              <div class="msp-meta">
+                <div id="mobilePreviewTitle" class="msp-title">—</div>
+                <div id="mobilePreviewSub" class="msp-sub">—</div>
+              </div>
+              <button type="button" id="mobilePreviewDismissBtn" class="drawer-close" style="width:28px;height:28px;font-size:15px;" aria-label="Hide quick preview">×</button>
+            </div>
+            <div class="msp-actions">
+              <button type="button" id="mobilePreviewDetailsBtn" class="btn active">📋 View Details</button>
+              <button type="button" id="mobilePreviewQuizBtn" class="btn btn-purple" style="display:none;">🎯 Quiz</button>
             </div>
           </div>
         </div>
@@ -3544,7 +3697,12 @@
         indiaContextLbl: "India",
         toggleDirectoryLbl: "☰ Directory",
         hideDirectoryLbl: "◀ Hide List",
-        viewMapSheetBtn: "🗺️ Map"
+        viewMapSheetBtn: "🗺️ Map",
+        searchRiverPlaceholder: "Search river…",
+        searchParkPlaceholder: "Search national park…",
+        noRiverMatch: "No rivers listed for this state",
+        noParkMatch: "No national parks listed for this state",
+        tabShortParks: "Parks"
       },
       bn: {
         appTitle: "Learn with TG - ভারত অ্যাটলাস",
@@ -3735,7 +3893,12 @@
         indiaContextLbl: "ভারত",
         toggleDirectoryLbl: "☰ জেলা তালিকা",
         hideDirectoryLbl: "◀ লুকান",
-        viewMapSheetBtn: "🗺️ ম্যাপ"
+        viewMapSheetBtn: "🗺️ ম্যাপ",
+        searchRiverPlaceholder: "নদী খুঁজুন…",
+        searchParkPlaceholder: "জাতীয় উদ্যান খুঁজুন…",
+        noRiverMatch: "এই রাজ্যের জন্য নদীর তালিকা নেই",
+        noParkMatch: "এই রাজ্যের জন্য জাতীয় উদ্যানের তালিকা নেই",
+        tabShortParks: "উদ্যান"
       },
       hi: {
         appTitle: "Learn with TG - भारत एटलस",
@@ -3926,7 +4089,12 @@
         indiaContextLbl: "भारत",
         toggleDirectoryLbl: "☰ ज़िला सूची",
         hideDirectoryLbl: "◀ छिपाएँ",
-        viewMapSheetBtn: "🗺️ मानचित्र"
+        viewMapSheetBtn: "🗺️ मानचित्र",
+        searchRiverPlaceholder: "नदी खोजें…",
+        searchParkPlaceholder: "राष्ट्रीय उद्यान खोजें…",
+        noRiverMatch: "इस राज्य के लिए कोई नदी सूचीबद्ध नहीं है",
+        noParkMatch: "इस राज्य के लिए कोई राष्ट्रीय उद्यान सूचीबद्ध नहीं है",
+        tabShortParks: "उद्यान"
       }
     };
 
@@ -76753,6 +76921,8 @@
       isolatedDistrictPolyId: null,
       showNeighborContext: false,
       leftSidebarCollapsed: false,
+      leftPanelTab: "districts", // 'districts' | 'rivers' | 'parks'
+      mobilePreviewDismissed: false,
       pipCollapsed: false,
       pinFilter: "all", // 'all' | 'districts' | 'rivers' | 'parks'
       activePin: null,  // { stateName, category, item }
@@ -76936,12 +77106,20 @@
       leftPanelKicker: document.getElementById("leftPanelKicker"),
       leftPanelTitle: document.getElementById("leftPanelTitle"),
       leftKpiGrid: document.getElementById("leftKpiGrid"),
+      leftExplorerTabs: document.getElementById("leftExplorerTabs"),
       leftDistrictSearch: document.getElementById("leftDistrictSearch"),
       leftDistrictList: document.getElementById("leftDistrictList"),
       pipMiniCard: document.getElementById("pipMiniCard"),
       pipMiniTitle: document.getElementById("pipMiniTitle"),
       pipMiniToggleBtn: document.getElementById("pipMiniToggleBtn"),
       pipMiniSvg: document.getElementById("pipMiniSvg"),
+      mobileStatePreview: document.getElementById("mobileStatePreview"),
+      mobilePreviewCode: document.getElementById("mobilePreviewCode"),
+      mobilePreviewTitle: document.getElementById("mobilePreviewTitle"),
+      mobilePreviewSub: document.getElementById("mobilePreviewSub"),
+      mobilePreviewDismissBtn: document.getElementById("mobilePreviewDismissBtn"),
+      mobilePreviewDetailsBtn: document.getElementById("mobilePreviewDetailsBtn"),
+      mobilePreviewQuizBtn: document.getElementById("mobilePreviewQuizBtn"),
       pinColorModeBtn: document.getElementById("pinColorModeBtn"),
       pinDistrictQuizBtn: document.getElementById("pinDistrictQuizBtn"),
       pinDistrictsBtn: document.getElementById("pinDistrictsBtn"),
@@ -77341,20 +77519,20 @@
       }
 
       if (!dom.leftDistrictList) return;
-      if (dom.leftDistrictSearch) {
-        dom.leftDistrictSearch.placeholder = t("searchDistrictPlaceholder");
-      }
 
-      // Build clean unique list of districts for this state
-      const q = (dom.leftDistrictSearch?.value || "").trim().toLowerCase();
-      let entries = [];
+      const pinsData = getStateGeoPins(stateName);
+      const riversList = Array.isArray(pinsData.rivers) ? pinsData.rivers : [];
+      const parksList = Array.isArray(pinsData.parks) ? pinsData.parks : [];
+
+      // Prepare unique districts count & entries
+      let districtEntries = [];
       if (feats.length) {
         const seenNames = new Set();
         feats.forEach((f) => {
           const dk = normDistKey(f._topoName);
           if (seenNames.has(dk)) return;
           seenNames.add(dk);
-          entries.push({
+          districtEntries.push({
             polyId: f._polyId,
             catalogIdx: f._catalogIdx,
             pinItem: f._pinItem,
@@ -77364,8 +77542,8 @@
           });
         });
       } else {
-        const pins = getStateGeoPins(stateName).districts || [];
-        entries = pins.map((p, i) => ({
+        const pins = pinsData.districts || [];
+        districtEntries = pins.map((p, i) => ({
           polyId: p.polyId || null,
           catalogIdx: Number.isInteger(p.catalogIdx) ? p.catalogIdx : i,
           pinItem: p,
@@ -77375,7 +77553,95 @@
         }));
       }
 
-      const filtered = q ? entries.filter((e) => e.haystack.includes(q)) : entries;
+      // Sync Left Panel Tabs (Districts / Rivers / Parks) with localized labels + counts
+      if (dom.leftExplorerTabs) {
+        const activeTab = state.leftPanelTab || "districts";
+        const tabLabels = {
+          districts: `🏛️ ${t("layerDistricts")} (${formatIndianLocaleNumber(districtEntries.length)})`,
+          rivers: `🌊 ${t("layerRivers")} (${formatIndianLocaleNumber(riversList.length)})`,
+          parks: `🌲 ${t("tabShortParks")} (${formatIndianLocaleNumber(parksList.length)})`
+        };
+        dom.leftExplorerTabs.querySelectorAll(".left-tab-btn").forEach((tb) => {
+          const k = tb.getAttribute("data-ltab");
+          const act = k === activeTab;
+          tb.classList.toggle("active", act);
+          tb.setAttribute("aria-selected", String(act));
+          if (tabLabels[k]) tb.textContent = tabLabels[k];
+        });
+      }
+
+      const activeTab = state.leftPanelTab || "districts";
+      const q = (dom.leftDistrictSearch?.value || "").trim().toLowerCase();
+
+      if (activeTab === "rivers" || activeTab === "parks") {
+        const cat = activeTab === "rivers" ? "river" : "park";
+        const srcList = activeTab === "rivers" ? riversList : parksList;
+        if (dom.leftDistrictSearch) {
+          dom.leftDistrictSearch.placeholder = activeTab === "rivers" ? t("searchRiverPlaceholder") : t("searchParkPlaceholder");
+        }
+
+        const items = srcList.map((item) => ({
+          item,
+          haystack: `${item.name?.en || ""} ${item.name?.bn || ""} ${item.name?.hi || ""} ${item.info?.en || ""} ${item.info?.bn || ""}`.toLowerCase()
+        }));
+        const filteredItems = q ? items.filter((e) => e.haystack.includes(q)) : items;
+
+        if (!filteredItems.length) {
+          const emptyMsg = q
+            ? t("noMatch")
+            : activeTab === "rivers"
+              ? t("noRiverMatch")
+              : t("noParkMatch");
+          dom.leftDistrictList.innerHTML = `<div style="padding:14px 8px;font-size:12px;color:var(--text-muted);text-align:center;">${escapeHtml(emptyMsg)}</div>`;
+          return;
+        }
+
+        const activePinId = state.activePin?.item?.id || null;
+        const swatchBg = activeTab === "rivers" ? "#0284c7" : "#15803d";
+
+        dom.leftDistrictList.innerHTML = filteredItems
+          .map(({ item }, idx) => {
+            const isAct = Boolean(activePinId && item.id === activePinId);
+            const nm = loc(item.name);
+            return `
+              <button type="button" class="left-dist-item${isAct ? " active" : ""}" role="option" aria-selected="${String(isAct)}" data-feat-idx="${idx}">
+                <span class="left-dist-swatch" style="background:${swatchBg};border-radius:999px;"></span>
+                <span class="left-dist-name" title="${escapeHtml(nm)}">${escapeHtml(nm)}</span>
+              </button>
+            `;
+          })
+          .join("");
+
+        dom.leftDistrictList.querySelectorAll(".left-dist-item").forEach((btn) => {
+          btn.addEventListener("click", (ev) => {
+            ev.stopPropagation();
+            const entry = filteredItems[Number(btn.getAttribute("data-feat-idx"))];
+            if (!entry) return;
+            if (dom.drawer.classList.contains("open")) {
+              closeDrawer(true);
+            }
+            const needLayer = activeTab === "rivers" ? "rivers" : "parks";
+            if (state.pinFilter !== "all" && state.pinFilter !== needLayer) {
+              state.pinFilter = "all";
+              renderStatePins(stateName);
+            }
+            showPinInfoCard(stateName, cat, entry.item);
+            zoomToFeaturePin(stateName, cat, entry.item);
+          });
+        });
+
+        const activeEl = dom.leftDistrictList.querySelector(".left-dist-item.active");
+        if (activeEl) {
+          activeEl.scrollIntoView({ block: "nearest", behavior: "smooth" });
+        }
+        return;
+      }
+
+      if (dom.leftDistrictSearch) {
+        dom.leftDistrictSearch.placeholder = t("searchDistrictPlaceholder");
+      }
+
+      const filtered = q ? districtEntries.filter((e) => e.haystack.includes(q)) : districtEntries;
       if (!filtered.length) {
         dom.leftDistrictList.innerHTML = `<div style="padding:12px 8px;font-size:12px;color:var(--text-muted);text-align:center;">${escapeHtml(t("noDistrictMatch"))}</div>`;
         return;
@@ -77424,6 +77690,46 @@
       const activeEl = dom.leftDistrictList.querySelector(".left-dist-item.active");
       if (activeEl) {
         activeEl.scrollIntoView({ block: "nearest", behavior: "smooth" });
+      }
+    }
+
+    function renderMobileStatePreview() {
+      if (!dom.mobileStatePreview) return;
+      const isMobile = window.innerWidth <= 860;
+      const drawerOpen = Boolean(dom.drawer?.classList.contains("open"));
+      const pinCardOpen = Boolean(dom.pinInfoCard?.classList.contains("open"));
+      const shouldShow = Boolean(
+        isMobile &&
+        state.focusedState &&
+        !state.quizMode &&
+        !state.compareMode &&
+        !state.mobilePreviewDismissed &&
+        !drawerOpen &&
+        !pinCardOpen
+      );
+
+      dom.mobileStatePreview.classList.toggle("open", shouldShow);
+      dom.mobileStatePreview.setAttribute("aria-hidden", String(!shouldShow));
+      dom.mapStage?.classList.toggle("has-mobile-preview", shouldShow);
+      if (!shouldShow) return;
+
+      const stateName = state.focusedState;
+      const d = STATE_DATA[stateName];
+      const polyCnt = (state.districtByState?.[stateName] || []).length;
+      if (!d) return;
+
+      const capShort = loc(d.capital).split("(")[0].trim();
+      if (dom.mobilePreviewCode) dom.mobilePreviewCode.textContent = d.code || "IN";
+      if (dom.mobilePreviewTitle) dom.mobilePreviewTitle.textContent = getStateName(stateName);
+      if (dom.mobilePreviewSub) {
+        dom.mobilePreviewSub.textContent = `${capShort} · ${formatIndianLocaleNumber(d.districts)} ${t("lblDistricts")} · ${toNativeDigits(`${d.literacy.toFixed(1)}%`)}`;
+      }
+      if (dom.mobilePreviewDetailsBtn) {
+        dom.mobilePreviewDetailsBtn.textContent = `📋 ${t("viewDetailsBtn")}`;
+      }
+      if (dom.mobilePreviewQuizBtn) {
+        dom.mobilePreviewQuizBtn.style.display = polyCnt >= 3 ? "inline-flex" : "none";
+        dom.mobilePreviewQuizBtn.textContent = t("districtQuizBtn");
       }
     }
 
@@ -77886,6 +78192,58 @@
         .call(state.zoomBehavior.transform, d3.zoomIdentity.translate(tx, ty).scale(scale));
     }
 
+    function zoomToFeaturePin(stateName, category, item) {
+      if (!state.svgSel || !state.zoomBehavior || !state.projection) {
+        zoomToState(stateName, false);
+        return;
+      }
+      const width = 900;
+      const height = 760;
+      const baseK = state.stateBaseZoomK || 2.8;
+
+      if (category === "river" && Array.isArray(item?.path) && item.path.length) {
+        const pts = item.path.map((c) => state.projection(c)).filter((p) => p && Number.isFinite(p[0]) && Number.isFinite(p[1]));
+        if (pts.length) {
+          let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+          pts.forEach(([x, y]) => {
+            if (x < x0) x0 = x;
+            if (y < y0) y0 = y;
+            if (x > x1) x1 = x;
+            if (y > y1) y1 = y;
+          });
+          const dx = Math.max(18, x1 - x0);
+          const dy = Math.max(18, y1 - y0);
+          const cx = (x0 + x1) / 2;
+          const cy = (y0 + y1) / 2;
+          const fitK = Math.min((width * 0.62) / dx, (height * 0.62) / dy);
+          const scale = Math.max(baseK * 1.12, Math.min(8.4, fitK));
+          const tx = width * 0.50 - scale * cx;
+          const ty = height * 0.49 - scale * cy;
+          state.svgSel
+            .transition()
+            .duration(460)
+            .ease(d3.easeCubicOut)
+            .call(state.zoomBehavior.transform, d3.zoomIdentity.translate(tx, ty).scale(scale));
+          return;
+        }
+      }
+
+      if (Array.isArray(item?.coords) && item.coords.length === 2) {
+        const [px, py] = state.projection(item.coords);
+        const scale = Math.max(3.6, Math.min(9.2, baseK * 1.48));
+        const tx = width * 0.50 - scale * px;
+        const ty = height * 0.48 - scale * py;
+        state.svgSel
+          .transition()
+          .duration(460)
+          .ease(d3.easeCubicOut)
+          .call(state.zoomBehavior.transform, d3.zoomIdentity.translate(tx, ty).scale(scale));
+        return;
+      }
+
+      zoomToState(stateName, false);
+    }
+
     function updatePinExplorerBarUi() {
       if (!dom.pinExplorerBar) return;
       if (!state.focusedState || (state.quizMode && !state.districtQuizState) || state.compareMode) {
@@ -77893,6 +78251,7 @@
         renderBreadcrumb();
         renderLeftExplorerPanel();
         renderPipMiniMap();
+        renderMobileStatePreview();
         return;
       }
       if (state.districtQuizState) {
@@ -77900,12 +78259,14 @@
         renderBreadcrumb();
         renderLeftExplorerPanel();
         renderPipMiniMap();
+        renderMobileStatePreview();
         return;
       }
       dom.pinExplorerBar.classList.add("open");
       renderBreadcrumb();
       renderLeftExplorerPanel();
       renderPipMiniMap();
+      renderMobileStatePreview();
 
       const pins = getStateGeoPins(state.focusedState);
       const polyList = state.districtByState?.[state.focusedState] || [];
@@ -78092,6 +78453,13 @@
 
     function showPinInfoCard(stateName, category, item) {
       state.activePin = { stateName, category, item };
+      if (category === "river") {
+        state.leftPanelTab = "rivers";
+      } else if (category === "park") {
+        state.leftPanelTab = "parks";
+      } else {
+        state.leftPanelTab = "districts";
+      }
       if (!dom.pinInfoCard) return;
 
       const catLabel =
@@ -78681,11 +79049,13 @@
             event.stopPropagation();
             hideTooltip();
             showPinInfoCard(stateName, "river", d);
+            zoomToFeaturePin(stateName, "river", d);
           })
           .on("keydown", (event, d) => {
             if (event.key === "Enter" || event.key === " ") {
               event.preventDefault();
               showPinInfoCard(stateName, "river", d);
+              zoomToFeaturePin(stateName, "river", d);
             }
           });
 
@@ -78749,11 +79119,21 @@
           event.stopPropagation();
           hideTooltip();
           showPinInfoCard(stateName, d._cat, d);
+          if (d._cat === "district") {
+            zoomToDistrictPin(stateName, d);
+          } else {
+            zoomToFeaturePin(stateName, d._cat, d);
+          }
         })
         .on("keydown", (event, d) => {
           if (event.key === "Enter" || event.key === " ") {
             event.preventDefault();
             showPinInfoCard(stateName, d._cat, d);
+            if (d._cat === "district") {
+              zoomToDistrictPin(stateName, d);
+            } else {
+              zoomToFeaturePin(stateName, d._cat, d);
+            }
           }
         });
 
@@ -78777,6 +79157,8 @@
       state.pinFilter = "all";
       state.districtColorMode = "political";
       state.activeDivisionFilter = null;
+      state.leftPanelTab = "districts";
+      state.mobilePreviewDismissed = false;
       if (dom.leftDistrictSearch) {
         dom.leftDistrictSearch.value = "";
       }
@@ -78960,14 +79342,27 @@
       if (!STATE_DATA[stateName]) return;
       if (state.focusedState !== stateName) {
         state.pinFilter = "all";
+        state.leftPanelTab = "districts";
+        if (dom.leftDistrictSearch) dom.leftDistrictSearch.value = "";
       }
+      state.mobilePreviewDismissed = false;
       state.selectedState = stateName;
       state.focusedState = stateName;
       closePinInfoCard();
       updateChoropleth();
-      openDetailDrawer(stateName);
-      zoomToState(stateName, true);
-      renderStatePins(stateName);
+
+      const isMobile = window.innerWidth <= 860;
+      if (isMobile) {
+        if (dom.drawer.classList.contains("open")) {
+          closeDrawer(true);
+        }
+        zoomToState(stateName, false);
+        renderStatePins(stateName);
+      } else {
+        openDetailDrawer(stateName);
+        zoomToState(stateName, true);
+        renderStatePins(stateName);
+      }
       updateUrlHash();
     }
 
@@ -80612,6 +81007,45 @@
 
       dom.leftDistrictSearch?.addEventListener("input", () => {
         renderLeftExplorerPanel();
+      });
+
+      dom.leftExplorerTabs?.querySelectorAll(".left-tab-btn").forEach((btn) => {
+        btn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          const nextTab = btn.getAttribute("data-ltab") || "districts";
+          if (state.leftPanelTab === nextTab) return;
+          state.leftPanelTab = nextTab;
+          if (dom.leftDistrictSearch) dom.leftDistrictSearch.value = "";
+          if (nextTab === "rivers" && state.pinFilter !== "all" && state.pinFilter !== "rivers") {
+            state.pinFilter = "all";
+            if (state.focusedState) renderStatePins(state.focusedState);
+          } else if (nextTab === "parks" && state.pinFilter !== "all" && state.pinFilter !== "parks") {
+            state.pinFilter = "all";
+            if (state.focusedState) renderStatePins(state.focusedState);
+          } else {
+            renderLeftExplorerPanel();
+          }
+        });
+      });
+
+      dom.mobilePreviewDetailsBtn?.addEventListener("click", (e) => {
+        e.stopPropagation();
+        if (state.focusedState) {
+          openDetailDrawer(state.focusedState);
+        }
+      });
+
+      dom.mobilePreviewQuizBtn?.addEventListener("click", (e) => {
+        e.stopPropagation();
+        if (state.focusedState) {
+          startDistrictQuiz(state.focusedState);
+        }
+      });
+
+      dom.mobilePreviewDismissBtn?.addEventListener("click", (e) => {
+        e.stopPropagation();
+        state.mobilePreviewDismissed = true;
+        renderMobileStatePreview();
       });
 
       dom.pipMiniToggleBtn?.addEventListener("click", (e) => {
