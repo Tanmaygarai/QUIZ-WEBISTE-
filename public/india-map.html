@@ -1092,6 +1092,474 @@
       opacity: 1;
     }
 
+    /* All-India Physical, Heritage & Borders Layer Bar */
+    .all-india-layers-bar {
+      position: relative;
+      z-index: 18;
+      background: var(--surface-alt);
+      border-bottom: 1px solid var(--border);
+      padding: 6px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .all-india-layers-bar.hidden {
+      display: none;
+    }
+
+    [data-theme="dark"] .all-india-layers-bar {
+      background: #132226;
+    }
+
+    .india-layer-tabs {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-wrap: wrap;
+      min-width: 0;
+    }
+
+    .india-layer-btn {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text-muted);
+      border-radius: 7px;
+      padding: 4px 9px;
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: background 140ms ease, color 140ms ease, border-color 140ms ease;
+    }
+
+    .india-layer-btn:hover {
+      border-color: var(--primary);
+      color: var(--text);
+    }
+
+    .india-layer-btn.active {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #ffffff;
+    }
+
+    .india-layer-note {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+
+    /* All-India Physical & Heritage SVG Layer */
+    .india-phys-ridge-line {
+      fill: none;
+      stroke: #78350f;
+      stroke-linecap: round;
+      stroke-dasharray: 5 4;
+      opacity: 0.78;
+      pointer-events: none;
+    }
+
+    [data-theme="dark"] .india-phys-ridge-line {
+      stroke: #fbbf24;
+      opacity: 0.72;
+    }
+
+    .india-phys-ridge-label {
+      font-family: 'Plus Jakarta Sans', 'Noto Sans Bengali', 'Noto Sans Devanagari', sans-serif;
+      font-weight: 800;
+      fill: #78350f;
+      text-anchor: middle;
+      pointer-events: none;
+      paint-order: stroke;
+      stroke: rgba(255, 255, 255, 0.92);
+      stroke-linejoin: round;
+    }
+
+    [data-theme="dark"] .india-phys-ridge-label {
+      fill: #fde68a;
+      stroke: rgba(11, 20, 22, 0.92);
+    }
+
+    .india-phys-group {
+      cursor: pointer;
+    }
+
+    .india-phys-marker {
+      stroke: #ffffff;
+      transition: transform 150ms cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .india-phys-group.mountain .india-phys-marker {
+      fill: #92400e;
+    }
+
+    .india-phys-group.unesco .india-phys-marker {
+      fill: #d97706;
+    }
+
+    .india-phys-group.park .india-phys-marker {
+      fill: #15803d;
+    }
+
+    .india-phys-group.active .geo-pin-ring {
+      opacity: 1;
+    }
+
+    .india-phys-group.quiz-correct .india-phys-marker,
+    .river-group.quiz-correct .river-course {
+      fill: var(--success) !important;
+      stroke: #16a34a !important;
+    }
+
+    .india-phys-group.quiz-wrong .india-phys-marker,
+    .river-group.quiz-wrong .river-course {
+      fill: var(--danger) !important;
+      stroke: #dc2626 !important;
+    }
+
+    .india-phys-layer.quiz-hide-labels .geo-pin-label,
+    .india-phys-layer.quiz-hide-labels .river-label,
+    .india-phys-layer.quiz-hide-labels .india-phys-ridge-label {
+      opacity: 0 !important;
+      pointer-events: none !important;
+    }
+
+    .india-phys-layer.quiz-hide-labels .quiz-reveal-phys .geo-pin-label,
+    .india-phys-layer.quiz-hide-labels .quiz-reveal-phys .river-label {
+      opacity: 1 !important;
+    }
+
+    /* Borders & Neighbors Highlight Styles */
+    .state-path.border-focus-main {
+      fill: var(--accent) !important;
+      stroke: #ffffff !important;
+      stroke-width: 2.2 !important;
+      opacity: 1 !important;
+    }
+
+    .state-path.border-neighbor-state {
+      fill: #0ea5e9 !important;
+      fill-opacity: 0.34 !important;
+      stroke: #0284c7 !important;
+      stroke-width: 1.7 !important;
+      opacity: 1 !important;
+    }
+
+    [data-theme="dark"] .state-path.border-neighbor-state {
+      fill: #38bdf8 !important;
+      fill-opacity: 0.28 !important;
+      stroke: #7dd3fc !important;
+    }
+
+    .state-path.focused-dim.focused-neighbor {
+      opacity: 0.78 !important;
+      stroke: #0284c7 !important;
+      stroke-width: 1.35 !important;
+      stroke-dasharray: 4 2;
+    }
+
+    .state-label.neighbor-visible {
+      opacity: 1 !important;
+      fill: #0369a1 !important;
+    }
+
+    [data-theme="dark"] .state-label.neighbor-visible {
+      fill: #7dd3fc !important;
+    }
+
+    .intl-border-badge-bg {
+      fill: #0f172a;
+      stroke: #f59e0b;
+      stroke-width: 1.2;
+      rx: 5;
+      ry: 5;
+      opacity: 0.92;
+    }
+
+    .intl-border-badge-txt {
+      font-family: 'Inter', 'Noto Sans Bengali', 'Noto Sans Devanagari', sans-serif;
+      font-weight: 700;
+      fill: #fef3c7;
+      text-anchor: middle;
+      pointer-events: none;
+    }
+
+    .quiz-cat-row {
+      display: none;
+      align-items: center;
+      gap: 4px;
+      flex-wrap: wrap;
+    }
+
+    .quiz-cat-row.open {
+      display: flex;
+    }
+
+    .quiz-cat-btn {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text-muted);
+      border-radius: 6px;
+      padding: 3px 8px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 140ms ease, color 140ms ease, border-color 140ms ease;
+    }
+
+    .quiz-cat-btn.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+
+    /* Borders Summary Inside Pin Card & Drawer */
+    .border-summary-box {
+      border: 1px solid var(--border);
+      background: var(--bg);
+      border-radius: 9px;
+      padding: 9px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .border-section-lbl {
+      font-size: 11px;
+      font-weight: 800;
+      color: var(--text-muted);
+    }
+
+    .intl-border-list {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .intl-border-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 4px 7px;
+      border-radius: 6px;
+      background: var(--surface-alt);
+      font-size: 12px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Bookmark Star Button & Revision Flashcard Modal */
+    .bookmark-star-btn {
+      height: 30px;
+      min-width: 30px;
+      padding: 0 8px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text-muted);
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      white-space: nowrap;
+      transition: background 140ms ease, border-color 140ms ease, color 140ms ease;
+    }
+
+    .bookmark-star-btn:hover {
+      border-color: #d97706;
+      color: #b45309;
+    }
+
+    .bookmark-star-btn.saved {
+      background: rgba(245, 158, 11, 0.14);
+      border-color: #d97706;
+      color: #b45309;
+    }
+
+    [data-theme="dark"] .bookmark-star-btn.saved {
+      color: #fbbf24;
+      border-color: #f59e0b;
+    }
+
+    .btn-amber.active {
+      background: #d97706;
+      border-color: #d97706;
+      color: #ffffff;
+    }
+
+    .modal-card.revision-modal {
+      width: min(620px, 100%);
+      max-height: 88vh;
+    }
+
+    .rev-tabs {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 6px;
+      background: var(--surface-alt);
+      padding: 4px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+    }
+
+    .rev-tab-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      border-radius: 6px;
+      padding: 7px 6px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      transition: background 140ms ease, color 140ms ease;
+    }
+
+    .rev-tab-btn.active {
+      background: var(--surface);
+      color: var(--primary);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .rev-body {
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      min-height: 220px;
+    }
+
+    .rev-filter-row {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-wrap: wrap;
+    }
+
+    .rev-list {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      max-height: 360px;
+      overflow-y: auto;
+    }
+
+    .rev-item-card {
+      border: 1px solid var(--border);
+      background: var(--bg);
+      border-radius: 9px;
+      padding: 9px 11px;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .rev-item-main {
+      flex: 1;
+      min-width: 0;
+      cursor: pointer;
+    }
+
+    .rev-item-kicker {
+      font-size: 10.5px;
+      font-weight: 700;
+      color: var(--primary);
+    }
+
+    .rev-item-title {
+      font-size: 13.5px;
+      font-weight: 800;
+      color: var(--text);
+      margin-top: 1px;
+    }
+
+    .rev-item-detail {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 3px;
+      line-height: 1.4;
+    }
+
+    .flashcard-stage {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: var(--bg);
+      padding: 18px 16px;
+      min-height: 210px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    .flashcard-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--text-muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .flashcard-prompt {
+      font-size: 16px;
+      font-weight: 800;
+      color: var(--text);
+      line-height: 1.4;
+      text-align: center;
+      padding: 8px 4px;
+    }
+
+    .flashcard-answer {
+      border-top: 1px dashed var(--border);
+      padding-top: 12px;
+      text-align: center;
+      display: none;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .flashcard-answer.revealed {
+      display: flex;
+    }
+
+    .flashcard-ans-title {
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--primary);
+    }
+
+    .flashcard-ans-sub {
+      font-size: 12.5px;
+      line-height: 1.48;
+      color: var(--text);
+    }
+
+    .flashcard-actions {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
     /* Docked State Explorer Toolbar (Above Map Canvas — Zero Overlap) */
     .pin-explorer-bar {
       position: relative;
@@ -2982,6 +3450,27 @@
         -ms-overflow-style: none;
       }
 
+      .all-india-layers-bar {
+        padding: 5px 8px;
+        gap: 4px;
+      }
+
+      .india-layer-tabs {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        max-width: 100%;
+        scrollbar-width: none;
+        -ms-overflow-style: none;
+      }
+
+      .india-layer-tabs::-webkit-scrollbar {
+        display: none;
+      }
+
+      .india-layer-note {
+        display: none;
+      }
+
       .left-explorer-panel {
         display: none !important;
       }
@@ -3228,6 +3717,10 @@
             🎯 Quiz Mode
           </button>
 
+          <button type="button" id="savedDeckBtn" class="btn btn-amber" aria-label="Saved bookmarks and flashcards">
+            ⭐ Saved (0)
+          </button>
+
           <button type="button" id="aiChatOpenBtn" class="btn btn-ai" aria-label="Open AI Tutor Chat">
             🤖 AI Tutor
           </button>
@@ -3245,6 +3738,12 @@
         <!-- Quiz Mode Bar -->
         <div id="quizBanner" class="mode-banner" role="region" aria-live="polite">
           <div class="quiz-prompt">
+            <div id="quizCategoryTabs" class="quiz-cat-row" role="group" aria-label="Quiz topic">
+              <button type="button" class="quiz-cat-btn active" data-qcat="states">🗺️ States</button>
+              <button type="button" class="quiz-cat-btn" data-qcat="rivers">🌊 Rivers</button>
+              <button type="button" class="quiz-cat-btn" data-qcat="mountains">🏔️ Mountains</button>
+              <button type="button" class="quiz-cat-btn" data-qcat="unesco">🏛️ UNESCO</button>
+            </div>
             <span id="quizFindLabel">Find on map:</span>
             <span id="quizTargetName" class="quiz-target">—</span>
             <span id="quizFeedback" class="quiz-feedback"></span>
@@ -3274,12 +3773,26 @@
           </div>
         </div>
 
+        <!-- All-India Physical, Heritage & Borders Layer Bar (#1 & #2) -->
+        <div id="allIndiaLayersBar" class="all-india-layers-bar" role="region" aria-label="India map study layers">
+          <div id="indiaLayerTabs" class="india-layer-tabs" role="tablist" aria-label="All-India layers">
+            <button type="button" role="tab" class="india-layer-btn active" data-india-layer="political" aria-selected="true">🗺️ Political</button>
+            <button type="button" role="tab" class="india-layer-btn" data-india-layer="rivers" aria-selected="false">🌊 Major Rivers</button>
+            <button type="button" role="tab" class="india-layer-btn" data-india-layer="mountains" aria-selected="false">🏔️ Mountains &amp; Passes</button>
+            <button type="button" role="tab" class="india-layer-btn" data-india-layer="unesco" aria-selected="false">🏛️ UNESCO Sites</button>
+            <button type="button" role="tab" class="india-layer-btn" data-india-layer="parks" aria-selected="false">🌲 National Parks</button>
+            <button type="button" role="tab" class="india-layer-btn" data-india-layer="borders" aria-selected="false">🧭 Borders &amp; Neighbors</button>
+          </div>
+          <span id="indiaLayerHint" class="india-layer-note">Tap any state or switch geography layers</span>
+        </div>
+
         <!-- Interactive Breadcrumb & Layer Explorer Bar -->
         <div id="pinExplorerBar" class="pin-explorer-bar" role="region" aria-label="State map layers">
           <div class="pin-explorer-head">
             <nav id="atlasBreadcrumb" class="atlas-breadcrumb" aria-label="Map location breadcrumb"></nav>
             <div class="pin-explorer-actions">
               <button type="button" id="toggleLeftSidebarBtn" class="btn btn-sm" style="display:none;" title="Toggle district explorer sidebar">☰ Directory</button>
+              <button type="button" id="pinStateBordersBtn" class="btn btn-sm" title="Highlight bordering Indian states and international boundaries">🧭 Borders</button>
               <button type="button" id="pinColorModeBtn" class="btn btn-sm" style="display:none;" title="Toggle political or administrative division colors">🎨 Political</button>
               <button type="button" id="pinDistrictQuizBtn" class="btn btn-sm btn-purple" style="display:none;">🎯 Quiz</button>
               <button type="button" id="pinDistrictsBtn" class="btn btn-sm" style="display:none;">🏛️ Districts</button>
@@ -3372,7 +3885,10 @@
                 <div id="pinInfoKicker" class="pin-info-kicker">District</div>
                 <h3 id="pinInfoTitle" class="pin-info-title">—</h3>
               </div>
-              <button type="button" id="pinInfoCloseBtn" class="drawer-close" style="width:28px;height:28px;font-size:15px;" aria-label="Close pin details">×</button>
+              <div style="display:flex;align-items:center;gap:5px;flex-shrink:0;">
+                <button type="button" id="pinInfoBookmarkBtn" class="bookmark-star-btn" aria-label="Bookmark this item" title="Save bookmark">☆</button>
+                <button type="button" id="pinInfoCloseBtn" class="drawer-close" style="width:28px;height:28px;font-size:15px;" aria-label="Close pin details">×</button>
+              </div>
             </div>
             <div id="pinInfoBody" class="pin-info-body"></div>
             <div id="pinInfoNeighbors" class="pin-info-neighbors"></div>
@@ -3395,6 +3911,7 @@
                 <div id="mobilePreviewTitle" class="msp-title">—</div>
                 <div id="mobilePreviewSub" class="msp-sub">—</div>
               </div>
+              <button type="button" id="mobilePreviewBookmarkBtn" class="bookmark-star-btn" aria-label="Bookmark state" title="Save bookmark">☆</button>
               <button type="button" id="mobilePreviewDismissBtn" class="drawer-close" style="width:28px;height:28px;font-size:15px;" aria-label="Hide quick preview">×</button>
             </div>
             <div class="msp-actions">
@@ -3426,6 +3943,7 @@
         </div>
       </div>
       <div class="drawer-header-actions">
+        <button type="button" id="drawerBookmarkBtn" class="bookmark-star-btn" aria-label="Bookmark state" title="Save bookmark">☆</button>
         <button type="button" id="drawerMapPeekBtn" class="drawer-map-btn" aria-label="View map">🗺️ Map</button>
         <button type="button" id="drawerCloseBtn" class="drawer-close" aria-label="Close detail panel">×</button>
       </div>
@@ -3478,6 +3996,25 @@
         <input type="text" id="aiChatInput" class="chat-input" placeholder="Ask about any state, river, GDP or exam GK…" required autocomplete="off" />
         <button type="submit" id="aiChatSendBtn" class="btn active">Send</button>
       </form>
+    </div>
+  </div>
+
+  <!-- Study Bookmarks & Flashcard Revision Modal (#3) -->
+  <div id="revisionModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="revisionModalTitle" aria-hidden="true">
+    <div class="modal-card revision-modal">
+      <div class="modal-header">
+        <div>
+          <h3 id="revisionModalTitle" style="font-size:16px;font-weight:800;">⭐ Study Bookmarks &amp; Flashcards</h3>
+          <div id="revisionModalSub" style="font-size:11px;color:var(--text-muted);">Saved places, flashcards &amp; rapid-fire GK revision</div>
+        </div>
+        <button type="button" id="revisionModalClose" class="drawer-close" aria-label="Close revision modal">×</button>
+      </div>
+      <div id="revisionTabs" class="rev-tabs" role="tablist">
+        <button type="button" role="tab" class="rev-tab-btn active" data-revtab="saved" aria-selected="true">⭐ Saved</button>
+        <button type="button" role="tab" class="rev-tab-btn" data-revtab="flashcards" aria-selected="false">🗂️ Flashcards</button>
+        <button type="button" role="tab" class="rev-tab-btn" data-revtab="mcq" aria-selected="false">⚡ Rapid Quiz</button>
+      </div>
+      <div id="revisionBody" class="rev-body"></div>
     </div>
   </div>
 
@@ -3702,7 +4239,65 @@
         searchParkPlaceholder: "Search national park…",
         noRiverMatch: "No rivers listed for this state",
         noParkMatch: "No national parks listed for this state",
-        tabShortParks: "Parks"
+        tabShortParks: "Parks",
+        savedDeckBtn: "Saved",
+        layerPolitical: "🗺️ Political",
+        layerIndiaRivers: "🌊 Major Rivers",
+        layerMountains: "🏔️ Mountains & Passes",
+        layerUnesco: "🏛️ UNESCO Sites",
+        layerIndiaParks: "🌲 National Parks",
+        layerBorders: "🧭 Borders & Neighbors",
+        layerHintPolitical: "Tap any state or switch geography layers",
+        layerHintRivers: "Click any major river system to inspect origin, length & states",
+        layerHintMountains: "Click any peak or mountain pass (dashed ridges show ranges)",
+        layerHintUnesco: "Click any UNESCO World Heritage site for year & exam GK",
+        layerHintParks: "Major National Parks & Tiger Reserves across India",
+        layerHintBorders: "Tap any state to highlight bordering Indian states & international borders",
+        pinBordersBtn: "🧭 Borders",
+        quizCatStates: "🗺️ States",
+        quizCatRivers: "🌊 Rivers",
+        quizCatMountains: "🏔️ Mountains",
+        quizCatUnesco: "🏛️ UNESCO",
+        pinCatMountain: "Mountain Peak / Pass",
+        pinCatUnesco: "UNESCO World Heritage Site",
+        pinCatBorders: "Neighbors & Borders",
+        indianNeighborsLbl: "Bordering Indian States / UTs",
+        intlBordersLbl: "International Borders",
+        noIntlBordersLbl: "Landlocked / Coastal — no international land border",
+        totalBorderLenLbl: "Total Intl. Border",
+        bookmarkAdded: "Saved to Study Bookmarks",
+        bookmarkRemoved: "Removed from Bookmarks",
+        revModalTitle: "⭐ Study Bookmarks & Flashcards",
+        revModalSub: "Saved places, flashcards & rapid-fire GK revision",
+        revTabSaved: "⭐ Saved",
+        revTabFlashcards: "🗂️ Flashcards",
+        revTabMcq: "⚡ Rapid Quiz",
+        revFilterAll: "All",
+        revFilterStates: "States",
+        revFilterDistricts: "Districts",
+        revFilterNature: "Rivers & Parks",
+        revFilterGeo: "Peaks & UNESCO",
+        revEmptyTitle: "No bookmarks saved yet",
+        revEmptySub: "Tap ☆ on any State, District, River, Mountain Pass, or UNESCO site to save it for revision.",
+        revLoadPackBtn: "✨ Load 10 High-Yield Exam Items",
+        revLoadedToast: "Added 10 high-yield exam items to Saved Deck!",
+        revJumpBtn: "Open",
+        revRemoveBtn: "Remove",
+        fcCardLbl: "Card",
+        fcMasteredLbl: "Mastered",
+        fcRevealBtn: "Show Answer",
+        fcGotItBtn: "✓ Got It",
+        fcAgainBtn: "↻ Review Again",
+        fcPrevBtn: "← Prev",
+        fcNextBtn: "Next →",
+        fcDoneTitle: "Deck Complete!",
+        fcDoneSub: "You mastered",
+        fcRestartBtn: "Restart Deck",
+        mcqStartTitle: "Rapid-Fire Bookmark Quiz",
+        mcqNeedMore: "Save or load at least 4 items to practice Rapid Quiz.",
+        mcqNextBtn: "Next Question →",
+        mcqFinishBtn: "Finish Quiz",
+        mcqYourScore: "Your Score"
       },
       bn: {
         appTitle: "Learn with TG - ভারত অ্যাটলাস",
@@ -3898,7 +4493,65 @@
         searchParkPlaceholder: "জাতীয় উদ্যান খুঁজুন…",
         noRiverMatch: "এই রাজ্যের জন্য নদীর তালিকা নেই",
         noParkMatch: "এই রাজ্যের জন্য জাতীয় উদ্যানের তালিকা নেই",
-        tabShortParks: "উদ্যান"
+        tabShortParks: "উদ্যান",
+        savedDeckBtn: "সংরক্ষিত",
+        layerPolitical: "🗺️ রাজনৈতিক",
+        layerIndiaRivers: "🌊 প্রধান নদী",
+        layerMountains: "🏔️ পর্বত ও গিরিপথ",
+        layerUnesco: "🏛️ ইউনেস্কো সাইট",
+        layerIndiaParks: "🌲 জাতীয় উদ্যান",
+        layerBorders: "🧭 সীমান্ত ও প্রতিবেশী",
+        layerHintPolitical: "বিস্তারিত জানতে রাজ্যে ট্যাপ করুন বা লেয়ার বদলান",
+        layerHintRivers: "উৎস, দৈর্ঘ্য ও রাজ্য জানতে যেকোনো নদীতে ক্লিক করুন",
+        layerHintMountains: "যেকোনো শৃঙ্গ বা গিরিপথে ক্লিক করুন (ড্যাশ লাইনে পর্বতশ্রেণি)",
+        layerHintUnesco: "সাল ও পরীক্ষার জিকে জানতে ইউনেস্কো সাইটে ক্লিক করুন",
+        layerHintParks: "সারা ভারতের প্রধান জাতীয় উদ্যান ও ব্যাঘ্র প্রকল্প",
+        layerHintBorders: "প্রতিবেশী রাজ্য ও আন্তর্জাতিক সীমান্ত দেখতে যেকোনো রাজ্যে ট্যাপ করুন",
+        pinBordersBtn: "🧭 সীমান্ত",
+        quizCatStates: "🗺️ রাজ্য",
+        quizCatRivers: "🌊 নদী",
+        quizCatMountains: "🏔️ পর্বত ও গিরিপথ",
+        quizCatUnesco: "🏛️ ইউনেস্কো",
+        pinCatMountain: "পর্বতশৃঙ্গ / গিরিপথ",
+        pinCatUnesco: "ইউনেস্কো বিশ্ব ঐতিহ্য",
+        pinCatBorders: "প্রতিবেশী ও সীমান্ত",
+        indianNeighborsLbl: "প্রতিবেশী ভারতীয় রাজ্য / কেন্দ্রশাসিত অঞ্চল",
+        intlBordersLbl: "আন্তর্জাতিক সীমান্ত",
+        noIntlBordersLbl: "স্থলবেষ্টিত / উপকূলীয় — কোনো আন্তর্জাতিক স্থল সীমান্ত নেই",
+        totalBorderLenLbl: "মোট আন্তর্জাতিক সীমান্ত",
+        bookmarkAdded: "স্টাডি বুকমার্কে সংরক্ষিত হয়েছে",
+        bookmarkRemoved: "বুকমার্ক থেকে সরানো হয়েছে",
+        revModalTitle: "⭐ সংরক্ষিত নোট ও ফ্ল্যাশকার্ড",
+        revModalSub: "সংরক্ষিত স্থান, ফ্ল্যাশকার্ড ও দ্রুত জিকে রিভিশন",
+        revTabSaved: "⭐ সংরক্ষিত",
+        revTabFlashcards: "🗂️ ফ্ল্যাশকার্ড",
+        revTabMcq: "⚡ দ্রুত কুইজ",
+        revFilterAll: "সব",
+        revFilterStates: "রাজ্য",
+        revFilterDistricts: "জেলা",
+        revFilterNature: "নদী ও উদ্যান",
+        revFilterGeo: "শৃঙ্গ ও ইউনেস্কো",
+        revEmptyTitle: "এখনও কোনো বুকমার্ক সংরক্ষিত নেই",
+        revEmptySub: "রিভিশনের জন্য যেকোনো রাজ্য, জেলা, নদী, গিরিপথ বা ইউনেস্কো সাইটে ☆ ট্যাপ করে সেভ করুন।",
+        revLoadPackBtn: "✨ পরীক্ষার সেরা ১০টি তথ্য যোগ করুন",
+        revLoadedToast: "পরীক্ষার সেরা ১০টি আইটেম সেভ করা হয়েছে!",
+        revJumpBtn: "দেখুন",
+        revRemoveBtn: "মুছুন",
+        fcCardLbl: "কার্ড",
+        fcMasteredLbl: "সম্পন্ন",
+        fcRevealBtn: "উত্তর দেখুন",
+        fcGotItBtn: "✓ মনে আছে",
+        fcAgainBtn: "↻ আবার দেখুন",
+        fcPrevBtn: "← আগেরটি",
+        fcNextBtn: "পরেরটি →",
+        fcDoneTitle: "রিভিশন সম্পূর্ণ!",
+        fcDoneSub: "আপনি আয়ত্ত করেছেন",
+        fcRestartBtn: "আবার শুরু করুন",
+        mcqStartTitle: "বুকমার্ক দ্রুত কুইজ",
+        mcqNeedMore: "দ্রুত কুইজের জন্য কমপক্ষে ৪টি আইটেম সেভ বা লোড করুন।",
+        mcqNextBtn: "পরের প্রশ্ন →",
+        mcqFinishBtn: "ফলাফল দেখুন",
+        mcqYourScore: "আপনার স্কোর"
       },
       hi: {
         appTitle: "Learn with TG - भारत एटलस",
@@ -4094,7 +4747,65 @@
         searchParkPlaceholder: "राष्ट्रीय उद्यान खोजें…",
         noRiverMatch: "इस राज्य के लिए कोई नदी सूचीबद्ध नहीं है",
         noParkMatch: "इस राज्य के लिए कोई राष्ट्रीय उद्यान सूचीबद्ध नहीं है",
-        tabShortParks: "उद्यान"
+        tabShortParks: "उद्यान",
+        savedDeckBtn: "सहेजे गए",
+        layerPolitical: "🗺️ राजनीतिक",
+        layerIndiaRivers: "🌊 प्रमुख नदियाँ",
+        layerMountains: "🏔️ पर्वत व दर्रे",
+        layerUnesco: "🏛️ यूनेस्को स्थल",
+        layerIndiaParks: "🌲 राष्ट्रीय उद्यान",
+        layerBorders: "🧭 सीमाएँ व पड़ोसी",
+        layerHintPolitical: "किसी भी राज्य पर टैप करें या भूगोल लेयर बदलें",
+        layerHintRivers: "उद्गम, लंबाई व राज्य देखने के लिए किसी नदी पर क्लिक करें",
+        layerHintMountains: "किसी भी शिखर या दर्रे पर क्लिक करें (डैश रेखा पर्वत श्रृंखला है)",
+        layerHintUnesco: "वर्ष व परीक्षा GK के लिए किसी भी यूनेस्को स्थल पर क्लिक करें",
+        layerHintParks: "पूरे भारत के प्रमुख राष्ट्रीय उद्यान व टाइगर रिज़र्व",
+        layerHintBorders: "पड़ोसी राज्य व अंतर्राष्ट्रीय सीमा देखने के लिए राज्य पर टैप करें",
+        pinBordersBtn: "🧭 सीमाएँ",
+        quizCatStates: "🗺️ राज्य",
+        quizCatRivers: "🌊 नदियाँ",
+        quizCatMountains: "🏔️ पर्वत/दर्रे",
+        quizCatUnesco: "🏛️ यूनेस्को",
+        pinCatMountain: "पर्वत शिखर / दर्रा",
+        pinCatUnesco: "यूनेस्को विश्व धरोहर",
+        pinCatBorders: "पड़ोसी व सीमाएँ",
+        indianNeighborsLbl: "सीमावर्ती भारतीय राज्य / केंद्र शासित प्रदेश",
+        intlBordersLbl: "अंतर्राष्ट्रीय सीमाएँ",
+        noIntlBordersLbl: "कोई अंतर्राष्ट्रीय भूमि सीमा नहीं",
+        totalBorderLenLbl: "कुल अंतर्राष्ट्रीय सीमा",
+        bookmarkAdded: "स्टडी बुकमार्क में सहेजा गया",
+        bookmarkRemoved: "बुकमार्क से हटाया गया",
+        revModalTitle: "⭐ स्टडी बुकमार्क व फ्लैशकार्ड",
+        revModalSub: "सहेजे गए स्थान, फ्लैशकार्ड व त्वरित GK रिवीज़न",
+        revTabSaved: "⭐ सहेजे गए",
+        revTabFlashcards: "🗂️ फ्लैशकार्ड",
+        revTabMcq: "⚡ त्वरित क्विज़",
+        revFilterAll: "सभी",
+        revFilterStates: "राज्य",
+        revFilterDistricts: "ज़िले",
+        revFilterNature: "नदियाँ व उद्यान",
+        revFilterGeo: "शिखर व यूनेस्को",
+        revEmptyTitle: "अभी कोई बुकमार्क सहेजा नहीं गया है",
+        revEmptySub: "रिवीज़न के लिए किसी भी राज्य, ज़िले, नदी, दर्रे या यूनेस्को स्थल पर ☆ दबाकर सहेजें।",
+        revLoadPackBtn: "✨ परीक्षा के 10 प्रमुख तथ्य जोड़ें",
+        revLoadedToast: "10 परीक्षा-उपयोगी तथ्य सहेजे गए!",
+        revJumpBtn: "खोलें",
+        revRemoveBtn: "हटाएँ",
+        fcCardLbl: "कार्ड",
+        fcMasteredLbl: "याद हुए",
+        fcRevealBtn: "उत्तर देखें",
+        fcGotItBtn: "✓ याद हो गया",
+        fcAgainBtn: "↻ फिर दोहराएँ",
+        fcPrevBtn: "← पिछला",
+        fcNextBtn: "अगला →",
+        fcDoneTitle: "रिवीज़न पूर्ण!",
+        fcDoneSub: "आपने याद किए",
+        fcRestartBtn: "फिर शुरू करें",
+        mcqStartTitle: "त्वरित बुकमार्क क्विज़",
+        mcqNeedMore: "त्वरित क्विज़ के लिए कम से कम 4 आइटम सहेजें या लोड करें।",
+        mcqNextBtn: "अगला प्रश्न →",
+        mcqFinishBtn: "परिणाम देखें",
+        mcqYourScore: "आपका स्कोर"
       }
     };
 
@@ -76881,6 +77592,312 @@
     }
 
     /* =========================================================================
+       2B. ALL-INDIA PHYSICAL, UNESCO HERITAGE & INTERNATIONAL BORDER DATASETS
+       ========================================================================= */
+    const INDIA_GEO_LAYERS = {
+      rivers: [
+        {
+          id: "ind-riv-ganga",
+          name: { en: "Ganga River", bn: "গঙ্গা নদী", hi: "गंगा नदी" },
+          stateName: "Uttar Pradesh",
+          info: {
+            en: "2,525 km · India's longest river. Origin: Gangotri Glacier (Bhagirathi + Alaknanda meet at Devprayag). Flows through UK, UP, BR, JH, WB into Bay of Bengal.",
+            bn: "২,৫২৫ কিমি · ভারতের দীর্ঘতম নদী। উৎস: গঙ্গোত্রী হিমবাহ (দেবপ্রয়াগে ভাগীরথী+অলকানন্দা)। উত্তরাখণ্ড, ইউপি, বিহার, ঝাড়খণ্ড ও পশ্চিমবঙ্গ হয়ে বঙ্গোপসাগরে মেশে।",
+            hi: "2,525 किमी · भारत की सबसे लंबी नदी। उद्गम: गंगोत्री हिमनद (देवप्रयाग संगम)। उत्तराखंड, यूपी, बिहार, झारखंड व प. बंगाल से बहकर बंगाल की खाड़ी में मिलती है।"
+          },
+          path: [[78.94, 30.99], [78.16, 29.95], [78.28, 28.10], [80.35, 26.47], [81.86, 25.44], [83.02, 25.32], [85.14, 25.63], [86.98, 25.27], [87.89, 24.81], [88.36, 22.57], [88.12, 21.75]]
+        },
+        {
+          id: "ind-riv-yamuna",
+          name: { en: "Yamuna River", bn: "যমুনা নদী", hi: "यमुना नदी" },
+          stateName: "Uttar Pradesh",
+          info: {
+            en: "1,376 km · Longest tributary of Ganga. Origin: Yamunotri Glacier (Bandarpunch). Flows past Delhi, Mathura, Agra; joins Ganga at Prayagraj.",
+            bn: "১,৩৭৬ কিমি · গঙ্গার দীর্ঘতম উপনদী। উৎস: যমুনোত্রী হিমবাহ। দিল্লি, মথুরা, আগ্রা হয়ে প্রয়াগরাজে গঙ্গার সাথে মেশে।",
+            hi: "1,376 किमी · गंगा की सबसे लंबी सहायक नदी। उद्गम: यमुनोत्री हिमनद। दिल्ली, मथुरा, आगरा होते हुए प्रयागराज में गंगा से मिलती है।"
+          },
+          path: [[78.46, 31.01], [77.23, 28.65], [77.68, 27.49], [78.03, 27.18], [79.02, 26.76], [80.35, 25.92], [81.86, 25.42]]
+        },
+        {
+          id: "ind-riv-brahmaputra",
+          name: { en: "Brahmaputra River", bn: "ব্রহ্মপুত্র নদ", hi: "ब्रह्मपुत्र नदी" },
+          stateName: "Assam",
+          info: {
+            en: "2,900 km total (916 km in India) · Origin: Chemayungdung Glacier (Tibet as Tsangpo). Enters Arunachal as Siang, Assam as Brahmaputra; forms Majuli Island.",
+            bn: "মোট ২,৯০০ কিমি (ভারতে ৯১৬ কিমি) · তিব্বতে সাঙপো, অরুণাচলে সিয়াং নামে প্রবেশ করে আসামে ব্রহ্মপুত্র। পৃথিবীর বৃহত্তম নদীদ্বীপ মাজুলি অবস্থিত।",
+            hi: "कुल 2,900 किमी (भारत में 916 किमी) · तिब्बत में सांगपो, अरुणाचल में सियांग और असम में ब्रह्मपुत्र कहलाती है। माजुली नदी द्वीप इसी पर है।"
+          },
+          path: [[94.95, 29.10], [95.33, 28.07], [94.21, 26.95], [92.79, 26.63], [91.73, 26.18], [89.99, 26.02]]
+        },
+        {
+          id: "ind-riv-indus",
+          name: { en: "Indus (Sindhu) River", bn: "সিন্ধু নদ", hi: "सिंधु नदी" },
+          stateName: "Ladakh",
+          info: {
+            en: "3,180 km total (1,114 km in India) · Origin: Bokhar Chu Glacier near Lake Mansarovar. Flows northwest through Ladakh (Leh) between Ladakh & Zanskar ranges.",
+            bn: "মোট ৩,১৮০ কিমি (ভারতে ১,১১৪ কিমি) · উৎস: মানস সরোবরের কাছে বোখার চু হিমবাহ। লাদাখ ও জাঁসকার পর্বতশ্রেণির মাঝ দিয়ে লেহ হয়ে প্রবাহিত।",
+            hi: "कुल 3,180 किमी (भारत में 1,114 किमी) · उद्गम: मानसरोवर के निकट बोखर चू हिमनद। लद्दाख (लेह) व जांस्कर श्रेणियों के बीच बहती है।"
+          },
+          path: [[79.05, 32.85], [77.58, 34.12], [76.55, 34.56], [75.15, 35.40]]
+        },
+        {
+          id: "ind-riv-sutlej",
+          name: { en: "Sutlej River", bn: "শতদ্রু নদী", hi: "सतलुज नदी" },
+          stateName: "Punjab",
+          info: {
+            en: "1,450 km · Origin: Rakasthal Lake (Tibet). Enters India via Shipki La (HP); Bhakra-Nangal Dam built on it; joins Beas at Harike (Punjab).",
+            bn: "১,৪৫০ কিমি · রাক্ষসতাল হ্রদ থেকে উৎপন্ন হয়ে শিপকি লা গিরিপথ দিয়ে ভারতে প্রবেশ। ভাকরা-নাঙ্গল বাঁধ এই নদীর ওপর নির্মিত।",
+            hi: "1,450 किमी · राक्षसताल से निकलकर शिपकी ला दर्रे से भारत में प्रवेश। भाखड़ा-नांगल बांध इसी नदी पर है।"
+          },
+          path: [[78.73, 31.81], [77.62, 31.42], [76.43, 31.41], [75.46, 30.97], [74.55, 30.96]]
+        },
+        {
+          id: "ind-riv-narmada",
+          name: { en: "Narmada River", bn: "নর্মদা নদী", hi: "नर्मदा नदी" },
+          stateName: "Madhya Pradesh",
+          info: {
+            en: "1,312 km · Largest west-flowing Peninsular river (Rift Valley between Vindhya & Satpura). Origin: Amarkantak Plateau; forms Dhuandhar Falls & Sardar Sarovar Dam.",
+            bn: "১,৩১২ কিমি · উপদ্বীপীয় ভারতের দীর্ঘতম পশ্চিমবাহিনী নদী (বিন্ধ্য ও সাতপুরার গ্রস্ত উপত্যকা)। উৎস: অমরকণ্টক; আরব সাগরে (খাম্বাত উপসাগর) মেশে।",
+            hi: "1,312 किमी · प्रायद्वीपीय भारत की सबसे लंबी पश्चिम-वाहिनी नदी (विंध्य-सतपुड़ा भ्रंश घाटी)। उद्गम: अमरकंटक; खंभात की खाड़ी में गिरती है।"
+          },
+          path: [[81.75, 22.67], [79.93, 23.13], [77.72, 22.76], [76.15, 22.24], [73.75, 21.83], [72.62, 21.65]]
+        },
+        {
+          id: "ind-riv-tapi",
+          name: { en: "Tapi (Tapti) River", bn: "তাপ্তি নদী", hi: "ताप्ती नदी" },
+          stateName: "Gujarat",
+          info: {
+            en: "724 km · Twin west-flowing rift valley river. Origin: Multai (Betul, MP); flows through MH & Surat (Gujarat) into Gulf of Khambhat.",
+            bn: "৭২৪ কিমি · বিন্ধ্য-সাতপুরার দক্ষিণে প্রবাহিত পশ্চিমবাহিনী নদী। উৎস: মুলতাই (বেতুল, মপ্র); সুরাট শহর তাপ্তির তীরে অবস্থিত।",
+            hi: "724 किमी · पश्चिम की ओर भ्रंश घाटी में बहती है। उद्गम: मुलताई (बैतूल, मप्र); सूरत शहर इसी के तट पर है।"
+          },
+          path: [[78.25, 21.77], [76.85, 21.30], [75.56, 21.08], [73.70, 21.25], [72.68, 21.12]]
+        },
+        {
+          id: "ind-riv-mahanadi",
+          name: { en: "Mahanadi River", bn: "মহানদী", hi: "महानदी" },
+          stateName: "Odisha",
+          info: {
+            en: "851 km · Origin: Sihawa Hills (Chhattisgarh). Hirakud Dam (world's longest earthen dam) is near Sambalpur; flows past Cuttack to Bay of Bengal.",
+            bn: "৮৫১ কিমি · উৎস: সিহাওয়া পাহাড় (ছত্তিশগড়)। সম্বলপুরে হীরাকুঁদ বাঁধ (পৃথিবীর দীর্ঘতম মাটির বাঁধ); কটকের কাছে বদ্বীপ তৈরি করে বঙ্গোপসাগরে মেশে।",
+            hi: "851 किमी · उद्गम: सिहावा पहाड़ी (छत्तीसगढ़)। हीराकुंड बांध (विश्व का सबसे लंबा मिट्टी का बांध) इसी पर है; कटक होते हुए बंगाल की खाड़ी में मिलती है।"
+          },
+          path: [[81.95, 20.30], [82.68, 21.72], [83.86, 21.47], [85.88, 20.48], [86.72, 20.28]]
+        },
+        {
+          id: "ind-riv-godavari",
+          name: { en: "Godavari River", bn: "গোদাবরী নদী", hi: "गोदावरी नदी" },
+          stateName: "Maharashtra",
+          info: {
+            en: "1,465 km · 'Dakshin Ganga' (Longest Peninsular river). Origin: Trimbakeshwar (Nashik, MH); flows across MH, Telangana & Andhra Pradesh to Bay of Bengal.",
+            bn: "১,৪৬৫ কিমি · 'দক্ষিণ গঙ্গা' (দক্ষিণ ভারতের দীর্ঘতম নদী)। উৎস: ত্র্যম্বকেশ্বর (নাসিক, মহারাষ্ট্র); তেলঙ্গানা ও অন্ধ্রপ্রদেশ হয়ে বঙ্গোপসাগরে মেশে।",
+            hi: "1,465 किमी · 'दक्षिण गंगा' (प्रायद्वीपीय भारत की सबसे लंबी नदी)। उद्गम: त्र्यंबकेश्वर (नासिक, महाराष्ट्र); तेलंगाना व आंध्र से बहती है।"
+          },
+          path: [[73.53, 19.93], [75.34, 19.45], [77.31, 19.16], [79.52, 18.88], [80.92, 17.68], [81.77, 16.99], [82.34, 16.65]]
+        },
+        {
+          id: "ind-riv-krishna",
+          name: { en: "Krishna River", bn: "কৃষ্ণা নদী", hi: "कृष्णा नदी" },
+          stateName: "Andhra Pradesh",
+          info: {
+            en: "1,400 km · 2nd longest Peninsular river. Origin: Mahabaleshwar (MH). Tributaries: Tungabhadra, Bhima, Koyna. Nagarjuna Sagar Dam lies on it.",
+            bn: "১,৪০০ কিমি · দক্ষিণ ভারতের দ্বিতীয় দীর্ঘতম নদী। উৎস: মহাবালেশ্বর (মহারাষ্ট্র)। উপনদী: তুঙ্গভদ্রা, ভীমা; নাগার্জুন সাগর বাঁধ অবস্থিত।",
+            hi: "1,400 किमी · दूसरी सबसे लंबी प्रायद्वीपीय नदी। उद्गम: महाबलेश्वर (महाराष्ट्र)। सहायक नदियाँ: तुंगभद्रा, भीमा; नागार्जुन सागर बांध स्थित है।"
+          },
+          path: [[73.66, 17.92], [75.40, 16.70], [77.36, 16.25], [79.31, 16.57], [80.62, 16.50], [80.98, 15.72]]
+        },
+        {
+          id: "ind-riv-kaveri",
+          name: { en: "Kaveri (Cauvery) River", bn: "কাবেরী নদী", hi: "कावेरी नदी" },
+          stateName: "Tamil Nadu",
+          info: {
+            en: "805 km · 'Ganga of the South'. Origin: Talakaveri (Brahmagiri Hills, Kodagu, KA); forms Shivanasamudra Falls & Grand Anicut (Kallanai) in TN.",
+            bn: "৮০৫ কিমি · উৎস: তালকাবেরী (কর্ণাটক)। কর্ণাটক ও তামিলনাড়ু দিয়ে প্রবাহিত; শিবসমুদ্রম জলপ্রপাত ও কল্লানাই বাঁধ এর ওপর অবস্থিত।",
+            hi: "805 किमी · उद्गम: तालकावेरी (ब्रह्मगिरि पहाड़ियाँ, कर्नाटक)। शिवसमुद्रम जलप्रपात व प्रसिद्ध कल्लनई बांध इसी नदी पर हैं।"
+          },
+          path: [[75.49, 12.39], [76.66, 12.42], [77.72, 12.26], [78.69, 10.83], [79.85, 11.14]]
+        },
+        {
+          id: "ind-riv-chambal",
+          name: { en: "Chambal River", bn: "চম্বল নদী", hi: "चंबल नदी" },
+          stateName: "Rajasthan",
+          info: {
+            en: "1,024 km · Key Yamuna tributary; origin: Janapav Hills (MP). Flows past Kota; famous for ravines, Gharial sanctuary & Gandhi Sagar Dam.",
+            bn: "১,০২৪ কিমি · যমুনার প্রধান উপনদী। উৎস: জানাপাও পাহাড় (মপ্র); কোটা হয়ে প্রবাহিত, খাতভূমি (Ravines) ও ঘড়িয়াল অভয়ারণ্যের জন্য খ্যাত।",
+            hi: "1,024 किमी · यमुना की प्रमुख सहायक। उद्गम: जानापाव पहाड़ी (मप्र); कोटा से बहती है, बीहड़ व घड़ियाल अभयारण्य के लिए प्रसिद्ध।"
+          },
+          path: [[75.56, 22.45], [75.86, 25.21], [77.20, 26.25], [79.22, 26.48]]
+        },
+        {
+          id: "ind-riv-son",
+          name: { en: "Son River", bn: "সোন নদী", hi: "सोन नदी" },
+          stateName: "Bihar",
+          info: {
+            en: "784 km · Major southern tributary of Ganga. Origin: Amarkantak (near Narmada source), flows NE through MP, UP & joins Ganga near Patna.",
+            bn: "৭৮৪ কিমি · গঙ্গার প্রধান দক্ষিণ উপনদী। অমরকণ্টকের কাছে উৎপন্ন হয়ে মপ্র, ইউপি ও বিহার (পাটনার কাছে) গঙ্গায় মেশে।",
+            hi: "784 किमी · गंगा की प्रमुख दक्षिणी सहायक नदी। अमरकंटक से निकलकर पटना के निकट गंगा में मिलती है।"
+          },
+          path: [[81.72, 22.72], [81.28, 24.19], [82.95, 24.55], [84.88, 25.67]]
+        },
+        {
+          id: "ind-riv-teesta",
+          name: { en: "Teesta River", bn: "তিস্তা নদী", hi: "तीस्ता नदी" },
+          stateName: "Sikkim",
+          info: {
+            en: "315 km · Lifeline of Sikkim & North Bengal. Origin: Tso Lhamo Lake (North Sikkim); joins Brahmaputra (Jamuna) in Bangladesh.",
+            bn: "৩১৫ কিমি · সিকিম ও উত্তরবঙ্গের প্রাণরেখা। উৎস: ছো লামো হ্রদ (উত্তর সিকিম); কালিম্পং ও জলপাইগুড়ি হয়ে প্রবাহিত।",
+            hi: "315 किमी · सिक्किम व उत्तर बंगाल की जीवनरेखा। उद्गम: त्सो ल्हामो झील (उत्तरी सिक्किम)।"
+          },
+          path: [[88.70, 28.02], [88.53, 27.32], [88.45, 26.86], [88.95, 26.32]]
+        }
+      ],
+      mountainRanges: [
+        { id: "rng-karakoram", name: { en: "Karakoram", bn: "কারাকোরাম", hi: "काराकोरम" }, path: [[74.8, 36.2], [77.0, 35.4], [79.0, 34.4]] },
+        { id: "rng-himalayas", name: { en: "Great Himalayas", bn: "হিমালয় পর্বতমালা", hi: "महान हिमालय" }, path: [[74.9, 34.2], [77.5, 32.5], [79.8, 30.6], [84.2, 28.5], [88.3, 27.7], [92.5, 27.7], [95.6, 28.8]] },
+        { id: "rng-aravalli", name: { en: "Aravalli Range", bn: "আরাবল্লী", hi: "अरावली" }, path: [[72.7, 24.5], [74.1, 25.8], [75.8, 26.9], [77.0, 28.3]] },
+        { id: "rng-vindhya", name: { en: "Vindhya Range", bn: "বিন্ধ্য পর্বত", hi: "विंध्य श्रेणी" }, path: [[74.2, 22.6], [77.2, 23.1], [80.5, 24.0], [83.2, 24.6]] },
+        { id: "rng-satpura", name: { en: "Satpura Range", bn: "সাতপুরা", hi: "सतपुड़ा" }, path: [[74.0, 21.6], [76.5, 21.6], [78.8, 22.4], [81.6, 22.7]] },
+        { id: "rng-wghats", name: { en: "Western Ghats", bn: "পশ্চিমঘাট (সহ্যাদ্রি)", hi: "पश्चिमी घाट (सह्याद्रि)" }, path: [[73.5, 20.4], [73.7, 18.2], [74.2, 15.6], [75.5, 13.2], [76.6, 11.4], [77.4, 8.7]] },
+        { id: "rng-eghats", name: { en: "Eastern Ghats", bn: "পূর্বঘাট", hi: "पूर्वी घाट" }, path: [[84.8, 19.6], [82.6, 18.1], [80.1, 15.7], [78.9, 13.5], [77.8, 11.7]] },
+        { id: "rng-purvanchal", name: { en: "Purvanchal & Meghalaya", bn: "পূর্বাচল ও গারো-খাসি", hi: "पूर्वांचल व मेघालय" }, path: [[90.5, 25.5], [92.4, 25.4], [94.3, 25.6], [95.0, 27.1]] }
+      ],
+      mountainItems: [
+        { id: "ind-mt-zojila", kind: "pass", coords: [75.47, 34.28], stateName: "Ladakh", name: { en: "Zoji La Pass (3,528 m)", bn: "জোজি লা গিরিপথ (৩,৫২৮ মি)", hi: "ज़ोजिला दर्रा (3,528 मी)" }, info: { en: "Connects Srinagar (Kashmir) with Kargil & Leh on NH-1 across Great Himalayas.", bn: "মহান হিমালয়ের মধ্য দিয়ে শ্রীনগরকে কার্গিল ও লেহ-র সাথে যুক্ত করে।", hi: "श्रीनगर को कारगिल व लेह से जोड़ने वाला प्रमुख हिमालयी दर्रा।" } },
+        { id: "ind-mt-banihal", kind: "pass", coords: [75.19, 33.49], stateName: "Jammu and Kashmir", name: { en: "Banihal Pass (Pir Panjal)", bn: "বানিহাল গিরিপথ", hi: "बनिहाल दर्रा" }, info: { en: "Across Pir Panjal Range connecting Jammu & Kashmir Valley (Jawahar Tunnel).", bn: "পীর পাঞ্জাল শ্রেণির গিরিপথ; জম্মু ও কাশ্মীর উপত্যকাকে যুক্ত করে (জওহর টানেল)।", hi: "पीर पंजाल श्रेणी में जम्मू व कश्मीर घाटी को जोड़ता है (जवाहर सुरंग)।" } },
+        { id: "ind-mt-rohtang", kind: "pass", coords: [77.25, 32.37], stateName: "Himachal Pradesh", name: { en: "Rohtang Pass / Atal Tunnel", bn: "রোহটাং গিরিপথ / অটল টানেল", hi: "रोहतांग दर्रा / अटल सुरंग" }, info: { en: "Connects Kullu Valley with Lahaul & Spiti across Pir Panjal Range.", bn: "কুল্লু উপত্যকাকে লাহুল ও স্পিতি উপত্যকার সাথে যুক্ত করে।", hi: "कुल्लू घाटी को लाहौल और स्पीति से जोड़ता है।" } },
+        { id: "ind-mt-shipkila", kind: "pass", coords: [78.73, 31.81], stateName: "Himachal Pradesh", name: { en: "Shipki La Pass", bn: "শিপকি লা গিরিপথ", hi: "शिपकी ला दर्रा" }, info: { en: "India–Tibet border pass in Kinnaur (HP); Sutlej River enters India here.", bn: "হিমাচল-তিব্বত সীমান্তের গিরিপথ; শতদ্রু নদী এই পথ দিয়ে ভারতে প্রবেশ করে।", hi: "हिमाचल-तिब्बत सीमा दर्रा; सतलुज नदी यहीं से भारत में प्रवेश करती है।" } },
+        { id: "ind-mt-nandadevi", kind: "peak", coords: [79.97, 30.38], stateName: "Uttarakhand", name: { en: "Nanda Devi Peak (7,816 m)", bn: "নন্দা দেবী শৃঙ্গ (৭,৮১৬ মি)", hi: "नंदा देवी शिखर (7,816 मी)" }, info: { en: "Highest mountain peak located entirely within India (Garhwal Himalayas, UK).", bn: "সম্পূর্ণ ভারতের ভূখণ্ডে অবস্থিত সর্বোচ্চ শৃঙ্গ (গাড়োয়াল হিমালয়, উত্তরাখণ্ড)।", hi: "पूर्णतः भारत में स्थित सर्वोच्च पर्वत शिखर (उत्तराखंड)।" } },
+        { id: "ind-mt-lipulekh", kind: "pass", coords: [80.93, 30.23], stateName: "Uttarakhand", name: { en: "Lipulekh Pass", bn: "লিপুলেখ গিরিপথ", hi: "लिपुलेख दर्रा" }, info: { en: "Tri-junction border pass of India (UK), Nepal & Tibet; Kailash Mansarovar route.", bn: "ভারত-নেপাল-তিব্বত ত্রি-সন্ধিস্থলের গিরিপথ; কৈলাস মানস সরোবর যাত্রাপথ।", hi: "भारत-नेपाल-तिब्बत त्रि-संधि दर्रा; कैलाश मानसरोवर यात्रा मार्ग।" } },
+        { id: "ind-mt-kanchen", kind: "peak", coords: [88.15, 27.70], stateName: "Sikkim", name: { en: "Kangchenjunga (8,586 m)", bn: "কাঞ্চনজঙ্ঘা (৮,৫৮৬ মি)", hi: "कंचनजंगा (8,586 मी)" }, info: { en: "India's highest peak in undisputed administration & world's 3rd highest (Sikkim–Nepal border).", bn: "বিশ্বের ৩য় এবং ভারতের সর্বোচ্চ শৃঙ্গ (সিকিম-নেপাল সীমান্ত)।", hi: "विश्व का तीसरा व भारत का सर्वोच्च हिमालयी शिखर (सिक्किम)।" } },
+        { id: "ind-mt-nathula", kind: "pass", coords: [88.83, 27.39], stateName: "Sikkim", name: { en: "Nathu La Pass (4,310 m)", bn: "নাথু লা গিরিপথ (৪,৩১০ মি)", hi: "नाथूला दर्रा (4,310 मी)" }, info: { en: "Strategic Silk Route pass in Dongkya Range linking Sikkim with Tibet (China).", bn: "ডোংকিয়া শ্রেণির কৌশলগত গিরিপথ; সিকিমকে তিব্বতের সাথে যুক্ত করে।", hi: "सिक्किम को तिब्बत (चीन) से जोड़ने वाला प्रमुख प्राचीन रेशम मार्ग दर्रा।" } },
+        { id: "ind-mt-bomdila", kind: "pass", coords: [92.42, 27.26], stateName: "Arunachal Pradesh", name: { en: "Bomdi La & Sela Pass", bn: "বোমডি লা ও সেলা গিরিপথ", hi: "बोमडिला व सेला दर्रा" }, info: { en: "Connects Arunachal Pradesh (Tawang Valley) across Eastern Himalayas.", bn: "পূর্ব হিমালয়ে অরুণাচল প্রদেশ ও তাওয়াং উপত্যকাকে যুক্ত করে।", hi: "अरुणाचल प्रदेश व तवांग घाटी को जोड़ने वाले पूर्वी हिमालय के दर्रे।" } },
+        { id: "ind-mt-gurushikhar", kind: "peak", coords: [72.78, 24.65], stateName: "Rajasthan", name: { en: "Guru Shikhar (1,722 m)", bn: "গুরু শিখর (১,৭২২ মি)", hi: "गुरु शिखर (1,722 मी)" }, info: { en: "Highest peak of Aravalli Range (world's oldest fold mountains), Mount Abu.", bn: "আরাবল্লী পর্বতশ্রেণির সর্বোচ্চ শৃঙ্গ (মাউন্ট আবু, রাজস্থান)।", hi: "अरावली पर्वत श्रृंखला (माउंट आबू, राजस्थान) का सर्वोच्च शिखर।" } },
+        { id: "ind-mt-anamudi", kind: "peak", coords: [77.06, 10.17], stateName: "Kerala", name: { en: "Anamudi Peak (2,695 m)", bn: "আনাইমুদি শৃঙ্গ (২,৬৯৫ মি)", hi: "अनामुडी शिखर (2,695 मी)" }, info: { en: "Highest peak in Western Ghats & Peninsular South India (Eravikulam NP, Kerala).", bn: "পশ্চিমঘাট ও দক্ষিণ ভারতের সর্বোচ্চ শৃঙ্গ (ইরাভিকুলাম, কেরালা)।", hi: "पश्चिमी घाट व प्रायद्वीपीय दक्षिण भारत का सर्वोच्च शिखर (केरल)।" } },
+        { id: "ind-mt-palghat", kind: "pass", coords: [76.78, 10.78], stateName: "Kerala", name: { en: "Palghat Gap (Palakkad)", bn: "পালঘাট গ্যাপ", hi: "पालघाट दर्रा" }, info: { en: "Low mountain pass in Western Ghats between Nilgiri & Anaimalai Hills linking TN & Kerala.", bn: "নীলগিরি ও আনাইমালাই পাহাড়ের মাঝে গিরিপথ; তামিলনাড়ু ও কেরালাকে যুক্ত করে।", hi: "नीलगिरि व अन्नामलाई पहाड़ियों के बीच तमिलनाडु-केरल मार्ग।" } }
+      ],
+      unesco: [
+        { id: "ind-un-taj", coords: [78.04, 27.17], stateName: "Uttar Pradesh", name: { en: "Taj Mahal, Agra (1983)", bn: "তাজমহল, আগ্রা (১৯৮৩)", hi: "ताजमहल, आगरा (1983)" }, info: { en: "Cultural UNESCO Site · Ivory-white marble mausoleum on Yamuna Bank; built 1632–48.", bn: "সাংস্কৃতিক ইউনেস্কো ঐতিহ্য (১৯৮৩) · যমুনা তীরে মুঘল স্থাপত্য।", hi: "सांस्कृतिक यूनेस्को धरोहर (1983) · यमुना तट पर मुगल स्थापत्य।" } },
+        { id: "ind-un-redfort", coords: [77.24, 28.65], stateName: "Delhi", name: { en: "Red Fort & Qutub Minar, Delhi", bn: "লালকেল্লা ও কুতুব মিনার, দিল্লি", hi: "लाल किला व कुतुब मीनार, दिल्ली" }, info: { en: "Cultural UNESCO Sites · Qutub Complex (1993), Humayun's Tomb (1993) & Red Fort (2007).", bn: "দিল্লির তিনটি ইউনেস্কো ঐতিহ্য: কুতুব মিনার, হুমায়ুনের সমাধি ও লালকেল্লা।", hi: "दिल्ली की यूनेस्को धरोहरें: कुतुब मीनार, हुमायूँ का मकबरा व लाल किला।" } },
+        { id: "ind-un-jaipur", coords: [75.82, 26.92], stateName: "Rajasthan", name: { en: "Jaipur Walled City & Jantar Mantar", bn: "জয়পুর শহর ও যন্তর মন্তর", hi: "जयपुर परकोटा शहर व जंतर मंतर" }, info: { en: "Cultural UNESCO Sites · Jantar Mantar (2010) & Pink City Jaipur (2019), plus Hill Forts of Rajasthan.", bn: "গোলাপি শহর জয়পুর (২০১৯), যন্তর মন্তর (২০১০) ও রাজস্থানের পাহাড়ি দুর্গ।", hi: "पिंक सिटी जयपुर (2019), जंतर मंतर (2010) व राजस्थान के पहाड़ी किले।" } },
+        { id: "ind-un-dholavira", coords: [70.21, 23.88], stateName: "Gujarat", name: { en: "Dholavira (Harappan City, 2021)", bn: "ধোলাভিরা (হরপ্পা নগরী, ২০২১)", hi: "धोलावीरा (हड़प्पा नगर, 2021)" }, info: { en: "Cultural UNESCO Site (40th) · Rann of Kutch; unique water conservation & 3-tier Harappan citadel.", bn: "ভারতের ৪০তম ইউনেস্কো সাইট (২০২১) · সিন্ধু সভ্যতার উন্নত জল সংরক্ষণ ব্যবস্থা।", hi: "भारत की 40वीं यूनेस्को धरोहर (2021) · उन्नत जल प्रबंधन प्रणाली।" } },
+        { id: "ind-un-ranikivav", coords: [72.10, 23.86], stateName: "Gujarat", name: { en: "Rani ki Vav, Patan (2014)", bn: "রানী কি ভাভ, পাটান (২০১৪)", hi: "रानी की वाव, पाटण (2014)" }, info: { en: "Cultural UNESCO Site · 11th-century Solanki stepwell; featured on India's ₹100 currency note.", bn: "সোলঙ্কি যুগের ধাপকূপ (২০১৪) · ₹১০০ টাকার নোটে এর ছবি রয়েছে।", hi: "11वीं सदी की बावड़ी (2014) · भारत के ₹100 के नोट पर अंकित।" } },
+        { id: "ind-un-ajanta", coords: [75.70, 20.55], stateName: "Maharashtra", name: { en: "Ajanta & Ellora Caves (1983)", bn: "অজন্তা ও ইলোরা গুহা (১৯৮৩)", hi: "अजंता व एलोरा गुफाएँ (1983)" }, info: { en: "Cultural UNESCO Sites (first batch in India) · Buddhist murals at Ajanta; Kailasa monolith temple at Ellora.", bn: "ভারতের প্রথম ইউনেস্কো ঐতিহ্যের অন্যতম (১৯৮৩) · বৌদ্ধ, হিন্দু ও জৈন গুহাচিত্র।", hi: "भारत की प्रथम यूनेस्को धरोहरों में शामिल (1983) · एलोरा का कैलाश मंदिर प्रसिद्ध।" } },
+        { id: "ind-un-csmt", coords: [72.83, 18.94], stateName: "Maharashtra", name: { en: "Chhatrapati Shivaji Terminus (2004)", bn: "ছত্রপতি শিবাজী টার্মিনাস (২০০৪)", hi: "छत्रपति शिवाजी टर्मिनस (2004)" }, info: { en: "Cultural UNESCO Site · Victorian Gothic Revival railway hub in Mumbai (also Elephanta Caves nearby).", bn: "মুম্বইয়ের ভিক্টোরিয়ান গথিক স্থাপত্য (২০০৪) · এলিফ্যান্টা গুহাও কাছেই অবস্থিত।", hi: "मुंबई की विक्टोरियन गोथिक रेलवे इमारत (2004)।" } },
+        { id: "ind-un-khajuraho", coords: [79.92, 24.85], stateName: "Madhya Pradesh", name: { en: "Khajuraho Monuments (1986)", bn: "খাজুরাহো মন্দির (১৯৮৬)", hi: "खजुराहो स्मारक समूह (1986)" }, info: { en: "Cultural UNESCO Site · Nagara-style Chandela temples; MP also holds Sanchi Stupa (1989) & Bhimbetka (2003).", bn: "চন্দেল যুগের নাগর শৈলীর মন্দির (১৯৮৬) · মধ্যপ্রদেশে সাঁচি স্তূপ ও ভীমবেটকাও আছে।", hi: "चंदेल नागर शैली के मंदिर (1986); मप्र में सांची स्तूप व भीमबेटका भी स्थित हैं।" } },
+        { id: "ind-un-konark", coords: [86.09, 19.88], stateName: "Odisha", name: { en: "Konark Sun Temple (1984)", bn: "কোণার্ক সূর্য মন্দির (১৯৮৪)", hi: "कोणार्क सूर्य मंदिर (1984)" }, info: { en: "Cultural UNESCO Site · 13th-century Black Pagoda chariot temple by Narasimhadeva I (featured on ₹10 note).", bn: "ব্ল্যাক প্যাগোডা খ্যাত সূর্য রথ মন্দির (১৯৮৪) · ₹১০ টাকার নোটে ছবি রয়েছে।", hi: "13वीं सदी का सूर्य रथ मंदिर (ब्लैक पैगोडा, 1984) · ₹10 के नोट पर अंकित।" } },
+        { id: "ind-un-mahabodhi", coords: [84.99, 24.69], stateName: "Bihar", name: { en: "Mahabodhi Temple & Nalanda", bn: "মহাবোধি মন্দির ও নালন্দা", hi: "महाबोधि मंदिर व नालंदा" }, info: { en: "Cultural UNESCO Sites · Mahabodhi at Bodh Gaya (2002) & Nalanda Mahavihara University ruins (2016).", bn: "বুদ্ধদেবের বোধিলাভের স্থান বোধগয়া (২০০২) ও প্রাচীন নালন্দা বিশ্ববিদ্যালয় (২০১৬)।", hi: "बोधगया महाबोधि मंदिर (2002) व प्राचीन नालंदा महाविहार (2016)।" } },
+        { id: "ind-un-sundarbans", coords: [88.85, 21.95], stateName: "West Bengal", name: { en: "Sundarbans & Santiniketan", bn: "সুন্দরবন ও শান্তিনিকেতন", hi: "सुंदरबन व शांतिनिकेतन" }, info: { en: "WB UNESCO Sites · Sundarbans Natural Heritage (1987), Darjeeling Himalayan Railway (1999) & Santiniketan (2023).", bn: "পশ্চিমবঙ্গের ইউনেস্কো ঐতিহ্য: সুন্দরবন (১৯৮৭), দার্জিলিং টয় ট্রেন (১৯৯৯) ও শান্তিনিকেতন (২০২৩)।", hi: "प. बंगाल की धरोहरें: सुंदरबन (1987), दार्जिलिंग रेलवे (1999) व शांतिनिकेतन (2023)।" } },
+        { id: "ind-un-kaziranga", coords: [93.37, 26.66], stateName: "Assam", name: { en: "Kaziranga & Manas (1985)", bn: "কাজিরাঙা ও মানস (১৯৮৫)", hi: "काजीरंगा व मानस (1985)" }, info: { en: "Natural UNESCO Sites · World's largest population of Great Indian One-horned Rhinoceros.", bn: "প্রাকৃতিক ইউনেস্কো ঐতিহ্য (১৯৮৫) · একশৃঙ্গ গণ্ডারের বিশ্ববৃহত্তম আবাসস্থল।", hi: "प्राकृतिक यूनेस्को धरोहर (1985) · एक सींग वाले भारतीय गैंडे का प्रमुख आवास।" } },
+        { id: "ind-un-moidams", coords: [94.88, 26.94], stateName: "Assam", name: { en: "Charaideo Moidams (2024)", bn: "চরাইদেও মৈদাম (২০২৪)", hi: "चराईदेव मोइदाम (2024)" }, info: { en: "India's 43rd UNESCO Site (July 2024) · Royal Ahom mound-burial pyramids in eastern Assam.", bn: "ভারতের ৪৩তম ইউনেস্কো ঐতিহ্য (জুলাই ২০২৪) · অহোম রাজবংশের সমাধিক্ষেত্র।", hi: "भारत की 43वीं यूनेस्को धरोहर (जुलाई 2024) · अहोम राजवंश के शाही टीले।" } },
+        { id: "ind-un-khangchen", coords: [88.35, 27.60], stateName: "Sikkim", name: { en: "Khangchendzonga NP (Mixed, 2016)", bn: "কাঞ্চনজঙ্ঘা জাতীয় উদ্যান (মিশ্র, ২০১৬)", hi: "कंचनजंगा राष्ट्रीय उद्यान (मिश्रित, 2016)" }, info: { en: "India's ONLY Mixed (Cultural + Natural) UNESCO World Heritage Site.", bn: "ভারতের একমাত্র মিশ্র (সাংস্কৃতিক ও প্রাকৃতিক) ইউনেস্কো বিশ্ব ঐতিহ্য (২০১৬)।", hi: "भारत का एकमात्र मिश्रित (सांस्कृतिक + प्राकृतिक) यूनेस्को धरोहर स्थल (2016)।" } },
+        { id: "ind-un-ghnp", coords: [77.52, 31.73], stateName: "Himachal Pradesh", name: { en: "Great Himalayan National Park (2014)", bn: "গ্রেট হিমালয়ান ন্যাশনাল পার্ক (২০১৪)", hi: "ग्रेट हिमालयन नेशनल पार्क (2014)" }, info: { en: "Natural UNESCO Site · Kullu district; Western Tragopan & Snow Leopard alpine biodiversity.", bn: "প্রাকৃতিক ইউনেস্কো ঐতিহ্য (২০১৪) · কুল্লু, হিমাচল প্রদেশ।", hi: "प्राकृतिक यूनेस्को धरोहर (2014) · कुल्लू (हिमाचल प्रदेश)।" } },
+        { id: "ind-un-hampi", coords: [76.46, 15.33], stateName: "Karnataka", name: { en: "Hampi & Hoysala Temples", bn: "হাম্পি ও হোয়সালা মন্দির", hi: "हम्पी व होयसला मंदिर" }, info: { en: "Karnataka UNESCO Sites · Hampi Vijayanagara ruins (1986, ₹50 note), Pattadakal (1987) & Sacred Hoysala Ensembles (2023).", bn: "হাম্পি (১৯৮৬, ₹৫০ নোটে), পট্টডাকাল (১৯৮৭) ও হোয়সালা মন্দিরসমূহ (২০২৩)।", hi: "हम्पी (1986, ₹50 नोट), पट्टदकल (1987) व होयसला मंदिर समूह (2023)।" } },
+        { id: "ind-un-mahabalipuram", coords: [80.19, 12.62], stateName: "Tamil Nadu", name: { en: "Mahabalipuram & Chola Temples", bn: "মহাবলীপুরম ও চোল মন্দির", hi: "महाबलीपुरम व चोल मंदिर" }, info: { en: "TN UNESCO Sites · Shore Temple & Pancha Rathas (1984), Great Living Chola Temples (Brihadisvara) & Nilgiri Mountain Railway.", bn: "মহাবলীপুরম (১৯৮৪), বৃহদীশ্বর চোল মন্দির (১৯৮৭) ও নীলগিরি মাউন্টেন রেলওয়ে।", hi: "महाबलीपुरम (1984), चोल मंदिर (बृहदेश्वर, 1987) व नीलगिरि रेलवे।" } },
+        { id: "ind-un-ramappa", coords: [79.94, 18.26], stateName: "Telangana", name: { en: "Ramappa Temple, Palampet (2021)", bn: "রামাপ্পা মন্দির, তেলঙ্গানা (২০২১)", hi: "रामप्पा मंदिर, तेलंगाना (2021)" }, info: { en: "Cultural UNESCO Site (39th) · Kakatiya-era Rudreswara Temple built with floating lightweight bricks.", bn: "ভারতের ৩৯তম ইউনেস্কো ঐতিহ্য (২০২১) · কাকতীয় যুগের ভাসমান ইটের মন্দির।", hi: "भारत की 39वीं यूनेस्को धरोहर (2021) · काकतीय कालीन तैरती ईंटों का मंदिर।" } }
+      ]
+    };
+
+    const INDIA_INTL_BORDERS = {
+      "Jammu and Kashmir": {
+        totalKm: 1222,
+        countries: [{ flag: "🇵🇰", km: 1222, name: { en: "Pakistan", bn: "পাকিস্তান", hi: "पाकिस्तान" } }]
+      },
+      "Ladakh": {
+        totalKm: 1703,
+        countries: [
+          { flag: "🇨🇳", km: 1597, name: { en: "China (Tibet)", bn: "চীন (তিব্বত)", hi: "चीन (तिब्बत)" } },
+          { flag: "🇵🇰", km: 1222, note: "LoC (with J&K)", name: { en: "Pakistan", bn: "পাকিস্তান", hi: "पाकिस्तान" } },
+          { flag: "🇦🇫", km: 106, name: { en: "Afghanistan (Wakhan)", bn: "আফগানিস্তান (ওয়াখান)", hi: "अफ़ग़ानिस्तान (वाखान)" } }
+        ]
+      },
+      "Punjab": {
+        totalKm: 425,
+        countries: [{ flag: "🇵🇰", km: 425, name: { en: "Pakistan", bn: "পাকিস্তান", hi: "पाकिस्तान" } }]
+      },
+      "Rajasthan": {
+        totalKm: 1170,
+        countries: [{ flag: "🇵🇰", km: 1170, name: { en: "Pakistan", bn: "পাকিস্তান", hi: "पाकिस्तान" } }]
+      },
+      "Gujarat": {
+        totalKm: 506,
+        countries: [{ flag: "🇵🇰", km: 506, name: { en: "Pakistan (Sir Creek)", bn: "পাকিস্তান (স্যার ক্রিক)", hi: "पाकिस्तान (सर क्रीक)" } }]
+      },
+      "Himachal Pradesh": {
+        totalKm: 200,
+        countries: [{ flag: "🇨🇳", km: 200, name: { en: "China (Tibet)", bn: "চীন (তিব্বত)", hi: "चीन (तिब्बत)" } }]
+      },
+      "Uttarakhand": {
+        totalKm: 620,
+        countries: [
+          { flag: "🇨🇳", km: 345, name: { en: "China (Tibet)", bn: "চীন (তিব্বত)", hi: "चीन (तिब्बत)" } },
+          { flag: "🇳🇵", km: 275, name: { en: "Nepal", bn: "নেপাল", hi: "नेपाल" } }
+        ]
+      },
+      "Uttar Pradesh": {
+        totalKm: 551,
+        countries: [{ flag: "🇳🇵", km: 551, name: { en: "Nepal", bn: "নেপাল", hi: "नेपाल" } }]
+      },
+      "Bihar": {
+        totalKm: 726,
+        countries: [{ flag: "🇳🇵", km: 726, name: { en: "Nepal", bn: "নেপাল", hi: "नेपाल" } }]
+      },
+      "West Bengal": {
+        totalKm: 2500,
+        countries: [
+          { flag: "🇧🇩", km: 2217, name: { en: "Bangladesh (Longest)", bn: "বাংলাদেশ (দীর্ঘতম)", hi: "बांग्लादेश (सबसे लंबी)" } },
+          { flag: "🇧🇹", km: 183, name: { en: "Bhutan", bn: "ভুটান", hi: "भूटान" } },
+          { flag: "🇳🇵", km: 100, name: { en: "Nepal", bn: "নেপাল", hi: "नेपाल" } }
+        ]
+      },
+      "Sikkim": {
+        totalKm: 350,
+        countries: [
+          { flag: "🇨🇳", km: 220, name: { en: "China (Tibet)", bn: "চীন (তিব্বত)", hi: "चीन (तिब्बत)" } },
+          { flag: "🇳🇵", km: 99, name: { en: "Nepal", bn: "নেপাল", hi: "नेपाल" } },
+          { flag: "🇧🇹", km: 32, name: { en: "Bhutan", bn: "ভুটান", hi: "भूटान" } }
+        ]
+      },
+      "Assam": {
+        totalKm: 530,
+        countries: [
+          { flag: "🇧🇹", km: 267, name: { en: "Bhutan", bn: "ভুটান", hi: "भूटान" } },
+          { flag: "🇧🇩", km: 263, name: { en: "Bangladesh", bn: "বাংলাদেশ", hi: "बांग्लादेश" } }
+        ]
+      },
+      "Arunachal Pradesh": {
+        totalKm: 1863,
+        countries: [
+          { flag: "🇨🇳", km: 1126, name: { en: "China (McMahon Line)", bn: "চীন (ম্যাকমোহন লাইন)", hi: "चीन (मैकमोहन रेखा)" } },
+          { flag: "🇲🇲", km: 520, name: { en: "Myanmar", bn: "মায়ানমার", hi: "म्यांमार" } },
+          { flag: "🇧🇹", km: 217, name: { en: "Bhutan", bn: "ভুটান", hi: "भूटान" } }
+        ]
+      },
+      "Nagaland": {
+        totalKm: 215,
+        countries: [{ flag: "🇲🇲", km: 215, name: { en: "Myanmar", bn: "মায়ানমার", hi: "म्यांमार" } }]
+      },
+      "Manipur": {
+        totalKm: 398,
+        countries: [{ flag: "🇲🇲", km: 398, name: { en: "Myanmar", bn: "মায়ানমার", hi: "म्यांमार" } }]
+      },
+      "Mizoram": {
+        totalKm: 828,
+        countries: [
+          { flag: "🇲🇲", km: 510, name: { en: "Myanmar", bn: "মায়ানমার", hi: "म्यांमार" } },
+          { flag: "🇧🇩", km: 318, name: { en: "Bangladesh", bn: "বাংলাদেশ", hi: "बांग्लादेश" } }
+        ]
+      },
+      "Tripura": {
+        totalKm: 856,
+        countries: [{ flag: "🇧🇩", km: 856, name: { en: "Bangladesh (3 sides)", bn: "বাংলাদেশ (৩ দিক ঘেরা)", hi: "बांग्लादेश (तीन ओर से)" } }]
+      },
+      "Meghalaya": {
+        totalKm: 443,
+        countries: [{ flag: "🇧🇩", km: 443, name: { en: "Bangladesh", bn: "বাংলাদেশ", hi: "बांग्लादेश" } }]
+      }
+    };
+
+    /* =========================================================================
        3. APP STATE & DOM REFERENCES
        ========================================================================= */
     const state = {
@@ -76893,12 +77910,20 @@
       compareStates: [],
       compareTab: "table", // 'table' | 'visual'
       quizMode: false,
+      quizCategory: "states", // 'states' | 'rivers' | 'mountains' | 'unesco'
       quizTarget: null,
+      quizPhysTarget: null,
       quizScore: 0,
       quizTotal: 0,
       quizStreak: 0,
       quizLocked: false,
       features: [],
+      stateNeighborsByState: {},
+      indiaLayer: "political", // 'political' | 'rivers' | 'mountains' | 'unesco' | 'parks' | 'borders'
+      borderFocusState: null,
+      showStateNeighborsInFocus: false,
+      indiaPhysLayerG: null,
+      indiaBorderLayerG: null,
       projection: null,
       pathGen: null,
       zoomBehavior: null,
@@ -76926,6 +77951,13 @@
       pipCollapsed: false,
       pinFilter: "all", // 'all' | 'districts' | 'rivers' | 'parks'
       activePin: null,  // { stateName, category, item }
+      bookmarks: [],
+      bookmarkFilter: "all",
+      revisionTab: "saved", // 'saved' | 'flashcards' | 'mcq'
+      fcIdx: 0,
+      fcRevealed: false,
+      fcMasteredIds: new Set(),
+      revMcqState: null,
       currentZoomK: 1,
       _lastLabelLayoutK: 1,
       aiSummaryCache: {},
@@ -77050,7 +78082,9 @@
       comparePdfBtnLabel: document.getElementById("comparePdfBtnLabel"),
       compareClearBtn: document.getElementById("compareClearBtn"),
       quizBtn: document.getElementById("quizBtn"),
+      savedDeckBtn: document.getElementById("savedDeckBtn"),
       quizBanner: document.getElementById("quizBanner"),
+      quizCategoryTabs: document.getElementById("quizCategoryTabs"),
       quizFindLabel: document.getElementById("quizFindLabel"),
       quizTargetName: document.getElementById("quizTargetName"),
       quizFeedback: document.getElementById("quizFeedback"),
@@ -77061,12 +78095,16 @@
       quizStreak: document.getElementById("quizStreak"),
       quizSkipBtn: document.getElementById("quizSkipBtn"),
       quizExitBtn: document.getElementById("quizExitBtn"),
+      allIndiaLayersBar: document.getElementById("allIndiaLayersBar"),
+      indiaLayerTabs: document.getElementById("indiaLayerTabs"),
+      indiaLayerHint: document.getElementById("indiaLayerHint"),
       themeBtn: document.getElementById("themeBtn"),
       menuToggleBtn: document.getElementById("menuToggleBtn"),
       controlsBar: document.getElementById("controlsBar"),
       appFooter: document.getElementById("appFooter"),
       drawer: document.getElementById("detailDrawer"),
       drawerBackdrop: document.getElementById("drawerBackdrop"),
+      drawerBookmarkBtn: document.getElementById("drawerBookmarkBtn"),
       drawerMapPeekBtn: document.getElementById("drawerMapPeekBtn"),
       drawerCloseBtn: document.getElementById("drawerCloseBtn"),
       drawerEmblem: document.getElementById("drawerEmblem"),
@@ -77098,10 +78136,17 @@
       aiChatForm: document.getElementById("aiChatForm"),
       aiChatInput: document.getElementById("aiChatInput"),
       aiChatSendBtn: document.getElementById("aiChatSendBtn"),
+      revisionModal: document.getElementById("revisionModal"),
+      revisionModalTitle: document.getElementById("revisionModalTitle"),
+      revisionModalSub: document.getElementById("revisionModalSub"),
+      revisionModalClose: document.getElementById("revisionModalClose"),
+      revisionTabs: document.getElementById("revisionTabs"),
+      revisionBody: document.getElementById("revisionBody"),
       mapStage: document.querySelector(".map-stage"),
       pinExplorerBar: document.getElementById("pinExplorerBar"),
       atlasBreadcrumb: document.getElementById("atlasBreadcrumb"),
       toggleLeftSidebarBtn: document.getElementById("toggleLeftSidebarBtn"),
+      pinStateBordersBtn: document.getElementById("pinStateBordersBtn"),
       leftExplorerPanel: document.getElementById("leftExplorerPanel"),
       leftPanelKicker: document.getElementById("leftPanelKicker"),
       leftPanelTitle: document.getElementById("leftPanelTitle"),
@@ -77117,6 +78162,7 @@
       mobilePreviewCode: document.getElementById("mobilePreviewCode"),
       mobilePreviewTitle: document.getElementById("mobilePreviewTitle"),
       mobilePreviewSub: document.getElementById("mobilePreviewSub"),
+      mobilePreviewBookmarkBtn: document.getElementById("mobilePreviewBookmarkBtn"),
       mobilePreviewDismissBtn: document.getElementById("mobilePreviewDismissBtn"),
       mobilePreviewDetailsBtn: document.getElementById("mobilePreviewDetailsBtn"),
       mobilePreviewQuizBtn: document.getElementById("mobilePreviewQuizBtn"),
@@ -77131,6 +78177,7 @@
       pinInfoCard: document.getElementById("pinInfoCard"),
       pinInfoKicker: document.getElementById("pinInfoKicker"),
       pinInfoTitle: document.getElementById("pinInfoTitle"),
+      pinInfoBookmarkBtn: document.getElementById("pinInfoBookmarkBtn"),
       pinInfoBody: document.getElementById("pinInfoBody"),
       pinInfoNeighbors: document.getElementById("pinInfoNeighbors"),
       pinInfoCoords: document.getElementById("pinInfoCoords"),
@@ -77199,6 +78246,7 @@
 
         const geo = topojson.feature(topology, topology.objects.states);
         state.features = geo.features;
+        initStateNeighbors(topology);
         initDistrictTopology(topology);
         renderMap(geo);
         dom.mapStatus.classList.add("hidden");
@@ -77731,6 +78779,7 @@
         dom.mobilePreviewQuizBtn.style.display = polyCnt >= 3 ? "inline-flex" : "none";
         dom.mobilePreviewQuizBtn.textContent = t("districtQuizBtn");
       }
+      if (typeof updateBookmarkButtonsUi === "function") updateBookmarkButtonsUi();
     }
 
     function renderPipMiniMap() {
@@ -77967,6 +79016,8 @@
         });
 
       state.pinLayerG = g.append("g").attr("class", "pins-layer");
+      state.indiaBorderLayerG = g.append("g").attr("class", "india-border-layer");
+      state.indiaPhysLayerG = g.append("g").attr("class", "india-phys-layer");
 
       const zoom = d3.zoom()
         .scaleExtent([1, 16])
@@ -77985,6 +79036,8 @@
 
       updateMapLabelsLanguage();
       updateChoropleth();
+      renderAllIndiaLayer();
+      updateAllIndiaLayersBarUi();
     }
 
     function applyPinZoomScale(k = 1) {
@@ -78047,6 +79100,44 @@
         .attr("dy", -5.5 * inv)
         .style("font-size", `${(9.6 * inv).toFixed(2)}px`)
         .style("stroke-width", `${(2.6 * inv).toFixed(2)}px`);
+
+      if (state.indiaPhysLayerG) {
+        state.indiaPhysLayerG.selectAll(".india-phys-ridge-line")
+          .attr("stroke-width", 2.2 * inv)
+          .style("stroke-dasharray", `${(5 * inv).toFixed(2)} ${(4 * inv).toFixed(2)}`);
+        state.indiaPhysLayerG.selectAll(".india-phys-ridge-label")
+          .style("font-size", `${(8.0 * inv).toFixed(2)}px`)
+          .style("stroke-width", `${(2.2 * inv).toFixed(2)}px`);
+        state.indiaPhysLayerG.selectAll(".india-phys-marker")
+          .attr("r", 4.9 * inv)
+          .attr("stroke-width", 1.45 * inv);
+        state.indiaPhysLayerG.selectAll(".geo-pin-ring")
+          .attr("r", 9.4 * inv)
+          .attr("stroke-width", 1.8 * inv);
+        state.indiaPhysLayerG.selectAll(".geo-pin-hit")
+          .attr("r", 13.5 * inv);
+        state.indiaPhysLayerG.selectAll(".geo-pin-label")
+          .attr("dx", 7.4 * inv)
+          .attr("dy", 3.0 * inv)
+          .style("font-size", `${(9.0 * inv).toFixed(2)}px`)
+          .style("stroke-width", `${(2.3 * inv).toFixed(2)}px`);
+        state.indiaPhysLayerG.selectAll(".river-halo")
+          .attr("stroke-width", 4.8 * inv);
+        state.indiaPhysLayerG.selectAll(".river-course")
+          .attr("stroke-width", 2.45 * inv)
+          .style("stroke-dasharray", `${(6 * inv).toFixed(2)} ${(3.5 * inv).toFixed(2)}`);
+        state.indiaPhysLayerG.selectAll(".river-hit")
+          .attr("stroke-width", 14 * inv);
+        state.indiaPhysLayerG.selectAll(".river-label")
+          .attr("dy", -5.0 * inv)
+          .style("font-size", `${(8.8 * inv).toFixed(2)}px`)
+          .style("stroke-width", `${(2.3 * inv).toFixed(2)}px`);
+      }
+
+      if (state.indiaBorderLayerG) {
+        state.indiaBorderLayerG.selectAll("g.intl-border-badge")
+          .attr("transform", (d) => `translate(${d._bx}, ${d._by}) scale(${inv.toFixed(3)})`);
+      }
     }
 
     function makeDistrictPinId(stateName, idx) {
@@ -78289,6 +79380,16 @@
           : t("hideDirectoryLbl");
       }
 
+      if (dom.pinStateBordersBtn) {
+        const hasAnyBorders = Boolean(
+          (state.stateNeighborsByState?.[state.focusedState] || []).length ||
+          INDIA_INTL_BORDERS[state.focusedState]
+        );
+        dom.pinStateBordersBtn.style.display = !isDistIsolated && hasAnyBorders ? "inline-flex" : "none";
+        dom.pinStateBordersBtn.classList.toggle("active", Boolean(state.showStateNeighborsInFocus));
+        dom.pinStateBordersBtn.textContent = t("pinBordersBtn");
+      }
+
       const divMap = state.divisionColorMapByState?.[state.focusedState] || {};
       const divKeys = Object.keys(divMap);
       if (dom.pinColorModeBtn) {
@@ -78424,6 +79525,413 @@
       updatePinExplorerBarUi();
     }
 
+    function initStateNeighbors(topology) {
+      state.stateNeighborsByState = {};
+      const geoms = topology?.objects?.states?.geometries;
+      if (!geoms?.length || typeof topojson === "undefined") return;
+      const nbrIdxList = topojson.neighbors(geoms);
+      geoms.forEach((gm, idx) => {
+        const stNm = gm.properties?.st_nm;
+        if (!stNm) return;
+        if (!state.stateNeighborsByState[stNm]) state.stateNeighborsByState[stNm] = new Set();
+        (nbrIdxList[idx] || []).forEach((nIdx) => {
+          const nNm = geoms[nIdx]?.properties?.st_nm;
+          if (nNm && nNm !== stNm) {
+            state.stateNeighborsByState[stNm].add(nNm);
+          }
+        });
+      });
+      Object.keys(state.stateNeighborsByState).forEach((k) => {
+        state.stateNeighborsByState[k] = Array.from(state.stateNeighborsByState[k]).sort((a, b) => a.localeCompare(b));
+      });
+    }
+
+    function getAllIndiaParksList() {
+      if (state._allIndiaParksCache) return state._allIndiaParksCache;
+      const ds = (typeof window.STATE_GEO_PINS === "object" && window.STATE_GEO_PINS) ? window.STATE_GEO_PINS : {};
+      const seenIds = new Set();
+      const parks = [];
+      Object.entries(ds).forEach(([stNm, entry]) => {
+        (entry?.parks || []).slice(0, 2).forEach((p) => {
+          if (!p?.id || !Array.isArray(p.coords) || seenIds.has(p.id)) return;
+          seenIds.add(p.id);
+          parks.push({ ...p, stateName: stNm });
+        });
+      });
+      state._allIndiaParksCache = parks;
+      return parks;
+    }
+
+    function updateAllIndiaLayersBarUi() {
+      if (!dom.allIndiaLayersBar) return;
+      const isIndiaExplore = Boolean(!state.focusedState && !state.compareMode && !(state.quizMode && !state.districtQuizState));
+      dom.allIndiaLayersBar.classList.toggle("hidden", !isIndiaExplore);
+      if (!isIndiaExplore) return;
+
+      const labelMap = {
+        political: t("layerPolitical"),
+        rivers: t("layerIndiaRivers"),
+        mountains: t("layerMountains"),
+        unesco: t("layerUnesco"),
+        parks: t("layerIndiaParks"),
+        borders: t("layerBorders")
+      };
+      const hintMap = {
+        political: t("layerHintPolitical"),
+        rivers: t("layerHintRivers"),
+        mountains: t("layerHintMountains"),
+        unesco: t("layerHintUnesco"),
+        parks: t("layerHintParks"),
+        borders: t("layerHintBorders")
+      };
+
+      dom.indiaLayerTabs?.querySelectorAll(".india-layer-btn").forEach((btn) => {
+        const key = btn.getAttribute("data-india-layer");
+        const act = key === state.indiaLayer;
+        btn.classList.toggle("active", act);
+        btn.setAttribute("aria-selected", String(act));
+        if (labelMap[key]) btn.textContent = labelMap[key];
+      });
+
+      if (dom.indiaLayerHint) {
+        dom.indiaLayerHint.textContent = hintMap[state.indiaLayer] || t("layerHintPolitical");
+      }
+    }
+
+    function setAllIndiaLayer(layerKey) {
+      const next = ["political", "rivers", "mountains", "unesco", "parks", "borders"].includes(layerKey) ? layerKey : "political";
+      state.indiaLayer = next;
+      if (next !== "borders") {
+        state.borderFocusState = null;
+      }
+      if (!state.quizMode && dom.pinInfoCard?.classList.contains("open")) {
+        closePinInfoCard(false);
+      }
+      renderAllIndiaLayer();
+      updateChoropleth();
+      updateAllIndiaLayersBarUi();
+    }
+
+    function buildBordersHtmlBlock(stateName, clickableChips = true) {
+      const neighbors = state.stateNeighborsByState?.[stateName] || [];
+      const intl = INDIA_INTL_BORDERS[stateName] || null;
+      const lng = state.lang || "en";
+
+      const chipsHtml = neighbors.length
+        ? `<div class="pin-neighbor-chips">
+             ${neighbors.map((nm) => clickableChips
+               ? `<button type="button" class="pin-neighbor-chip border-state-chip" data-nstate="${escapeHtml(nm)}">${escapeHtml(getStateName(nm, lng))}</button>`
+               : `<span class="pin-neighbor-chip" style="cursor:default;">${escapeHtml(getStateName(nm, lng))}</span>`
+             ).join("")}
+           </div>`
+        : `<div style="font-size:11.5px;color:var(--text-muted);">${escapeHtml(t("noMatch"))}</div>`;
+
+      const intlHtml = intl && Array.isArray(intl.countries) && intl.countries.length
+        ? `<div class="intl-border-list">
+             ${intl.countries.map((c) => `
+               <div class="intl-border-row">
+                 <span>${escapeHtml(c.flag)} ${escapeHtml(loc(c.name, lng))}</span>
+                 <span>${escapeHtml(formatIndianLocaleNumber(c.km, lng))} km</span>
+               </div>
+             `).join("")}
+             <div style="font-size:11px;font-weight:700;color:var(--primary);text-align:right;margin-top:2px;">
+               ${escapeHtml(t("totalBorderLenLbl"))}: ${escapeHtml(formatIndianLocaleNumber(intl.totalKm, lng))} km
+             </div>
+           </div>`
+        : `<div style="font-size:11.5px;color:var(--text-muted);">${escapeHtml(t("noIntlBordersLbl"))}</div>`;
+
+      return `
+        <div class="border-summary-box">
+          <div>
+            <div class="border-section-lbl">${escapeHtml(t("indianNeighborsLbl"))} (${escapeHtml(formatIndianLocaleNumber(neighbors.length, lng))})</div>
+            <div style="margin-top:5px;">${chipsHtml}</div>
+          </div>
+          <div>
+            <div class="border-section-lbl">${escapeHtml(t("intlBordersLbl"))}</div>
+            <div style="margin-top:5px;">${intlHtml}</div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderBordersHighlight() {
+      if (!state.gSel) return;
+      state.indiaBorderLayerG?.selectAll("*").remove();
+
+      const isIndiaBorders = Boolean(!state.focusedState && !state.quizMode && !state.compareMode && state.indiaLayer === "borders");
+      const targetState = isIndiaBorders ? state.borderFocusState : null;
+      const focusTarget = Boolean(state.focusedState && !state.quizMode && !state.compareMode && state.showStateNeighborsInFocus)
+        ? state.focusedState
+        : null;
+      const activeSt = targetState || focusTarget;
+      const neighborsSet = new Set(activeSt ? (state.stateNeighborsByState?.[activeSt] || []) : []);
+
+      state.gSel.selectAll("path.state-path")
+        .classed("border-focus-main", (d) => Boolean(targetState && d.properties.st_nm === targetState))
+        .classed("border-neighbor-state", (d) => Boolean(targetState && neighborsSet.has(d.properties.st_nm)))
+        .classed("focused-neighbor", (d) => Boolean(focusTarget && neighborsSet.has(d.properties.st_nm)));
+
+      state.gSel.selectAll("text.state-label")
+        .classed("neighbor-visible", (d) => Boolean(activeSt && neighborsSet.has(d.properties.st_nm)));
+
+      if (!activeSt || !state.indiaBorderLayerG || !state.pathGen) return;
+      const intl = INDIA_INTL_BORDERS[activeSt];
+      if (!intl || !intl.countries?.length) return;
+      const stFeat = state.features.find((f) => f.properties.st_nm === activeSt);
+      if (!stFeat) return;
+
+      const [[x0, y0], [x1, y1]] = state.pathGen.bounds(stFeat);
+      const cx = (x0 + x1) / 2;
+      const cy = (y0 + y1) / 2;
+      const badgeData = intl.countries.map((c, idx) => {
+        const offsetX = intl.countries.length > 1 ? (idx - (intl.countries.length - 1) / 2) * 84 : 0;
+        const offsetY = Math.max(18, y0 - 10 + (idx % 2 === 1 ? 18 : 0));
+        const label = `${c.flag} ${loc(c.name).split("(")[0].trim()} · ${formatIndianLocaleNumber(c.km)} km`;
+        return {
+          c,
+          label,
+          _bx: Math.max(66, Math.min(834, cx + offsetX)),
+          _by: Math.max(20, Math.min(735, offsetY))
+        };
+      });
+
+      const badges = state.indiaBorderLayerG.selectAll("g.intl-border-badge")
+        .data(badgeData)
+        .join("g")
+        .attr("class", "intl-border-badge");
+
+      badges.each(function (d) {
+        const grp = d3.select(this);
+        const w = Math.max(76, d.label.length * 5.8 + 14);
+        grp.append("rect")
+          .attr("class", "intl-border-badge-bg")
+          .attr("x", -w / 2)
+          .attr("y", -10)
+          .attr("width", w)
+          .attr("height", 20);
+        grp.append("text")
+          .attr("class", "intl-border-badge-txt")
+          .attr("y", 3.5)
+          .style("font-size", "9.5px")
+          .text(d.label);
+      });
+
+      applyPinZoomScale(state.currentZoomK);
+    }
+
+    function showBordersInfoCard(stateName) {
+      if (!stateName || !STATE_DATA[stateName]) return;
+      const intl = INDIA_INTL_BORDERS[stateName];
+      const neighbors = state.stateNeighborsByState?.[stateName] || [];
+      const item = {
+        id: `border-${stateName}`,
+        name: {
+          en: getStateName(stateName, "en"),
+          bn: getStateName(stateName, "bn"),
+          hi: getStateName(stateName, "hi")
+        },
+        info: {
+          en: `${neighbors.length} bordering Indian state(s)/UT(s)${intl ? ` · ${intl.countries.map((c) => `${loc(c.name, "en")} (${c.km} km)`).join(", ")}` : " · No international land border"}`,
+          bn: `${formatIndianLocaleNumber(neighbors.length, "bn")}টি সীমান্তবর্তী ভারতীয় রাজ্য/অঞ্চল${intl ? ` · ${intl.countries.map((c) => `${loc(c.name, "bn")} (${formatIndianLocaleNumber(c.km, "bn")} কিমি)`).join(", ")}` : " · আন্তর্জাতিক স্থলসীমান্ত নেই"}`,
+          hi: `${formatIndianLocaleNumber(neighbors.length, "hi")} सीमावर्ती भारतीय राज्य/UT${intl ? ` · ${intl.countries.map((c) => `${loc(c.name, "hi")} (${formatIndianLocaleNumber(c.km, "hi")} किमी)`).join(", ")}` : " · कोई अंतर्राष्ट्रीय स्थल सीमा नहीं"}`
+        }
+      };
+      showPinInfoCard(stateName, "borders", item);
+    }
+
+    function renderAllIndiaLayer() {
+      if (!state.indiaPhysLayerG || !state.projection) return;
+      state.indiaPhysLayerG.selectAll("*").remove();
+      renderBordersHighlight();
+
+      if (state.focusedState || state.compareMode) return;
+
+      const isPhysQuiz = Boolean(state.quizMode && !state.districtQuizState && state.quizCategory !== "states");
+      const activeMode = isPhysQuiz
+        ? state.quizCategory
+        : (!state.quizMode ? state.indiaLayer : "political");
+
+      state.indiaPhysLayerG.classed("quiz-hide-labels", isPhysQuiz);
+      if (!["rivers", "mountains", "unesco", "parks"].includes(activeMode)) {
+        applyPinZoomScale(state.currentZoomK);
+        return;
+      }
+
+      if (activeMode === "rivers") {
+        const lineGen = d3.line()
+          .x((pt) => state.projection(pt)[0])
+          .y((pt) => state.projection(pt)[1])
+          .curve(d3.curveCatmullRom.alpha(0.5));
+
+        const rivGroups = state.indiaPhysLayerG.selectAll("g.river-group")
+          .data(INDIA_GEO_LAYERS.rivers, (d) => d.id)
+          .join("g")
+          .attr("class", (d) => `river-group${state.activePin?.item?.id === d.id ? " active" : ""}`)
+          .attr("tabindex", 0)
+          .attr("role", "button")
+          .attr("aria-label", (d) => isPhysQuiz ? t("quizCatRivers") : loc(d.name))
+          .on("mouseenter", (event, d) => {
+            if (state.isTouch || isPhysQuiz) return;
+            showPinTooltip(event, d.stateName, "river", d);
+          })
+          .on("mousemove", (event) => {
+            if (!state.isTouch && !isPhysQuiz) positionTooltip(event);
+          })
+          .on("mouseleave", hideTooltip)
+          .on("click", (event, d) => {
+            event.stopPropagation();
+            hideTooltip();
+            if (isPhysQuiz) {
+              handlePhysQuizClick("rivers", d);
+            } else {
+              showPinInfoCard(d.stateName, "river", d);
+            }
+          })
+          .on("keydown", (event, d) => {
+            if (event.key === "Enter" || event.key === " ") {
+              event.preventDefault();
+              if (isPhysQuiz) {
+                handlePhysQuizClick("rivers", d);
+              } else {
+                showPinInfoCard(d.stateName, "river", d);
+              }
+            }
+          });
+
+        rivGroups.append("path").attr("class", "river-halo").attr("d", (d) => lineGen(d.path));
+        rivGroups.append("path").attr("class", "river-course").attr("d", (d) => lineGen(d.path)).attr("marker-end", "url(#riverArrow)");
+        rivGroups.append("path").attr("class", "river-hit").attr("d", (d) => lineGen(d.path));
+        rivGroups.append("text")
+          .attr("class", "river-label")
+          .attr("transform", (d) => {
+            const midPt = d.path[Math.floor(d.path.length / 2)] || d.path[0];
+            const [x, y] = state.projection(midPt);
+            return `translate(${x}, ${y})`;
+          })
+          .text((d) => loc(d.name));
+      } else if (activeMode === "mountains") {
+        const lineGen = d3.line()
+          .x((pt) => state.projection(pt)[0])
+          .y((pt) => state.projection(pt)[1])
+          .curve(d3.curveCatmullRom.alpha(0.5));
+
+        const rngGroups = state.indiaPhysLayerG.selectAll("g.india-ridge-group")
+          .data(INDIA_GEO_LAYERS.mountainRanges, (d) => d.id)
+          .join("g")
+          .attr("class", "india-ridge-group");
+
+        rngGroups.append("path")
+          .attr("class", "india-phys-ridge-line")
+          .attr("d", (d) => lineGen(d.path));
+
+        rngGroups.append("text")
+          .attr("class", "india-phys-ridge-label")
+          .attr("transform", (d) => {
+            const midPt = d.path[Math.floor(d.path.length / 2)] || d.path[0];
+            const [x, y] = state.projection(midPt);
+            return `translate(${x}, ${y - 6})`;
+          })
+          .text((d) => loc(d.name));
+
+        const mtGroups = state.indiaPhysLayerG.selectAll("g.india-phys-group.mountain")
+          .data(INDIA_GEO_LAYERS.mountainItems, (d) => d.id)
+          .join("g")
+          .attr("class", (d) => `india-phys-group mountain${state.activePin?.item?.id === d.id ? " active" : ""}`)
+          .attr("transform", (d) => {
+            const [x, y] = state.projection(d.coords);
+            return `translate(${x}, ${y})`;
+          })
+          .attr("tabindex", 0)
+          .attr("role", "button")
+          .attr("aria-label", (d) => isPhysQuiz ? t("quizCatMountains") : loc(d.name))
+          .on("mouseenter", (event, d) => {
+            if (state.isTouch || isPhysQuiz) return;
+            showPinTooltip(event, d.stateName, "mountain", d);
+          })
+          .on("mousemove", (event) => {
+            if (!state.isTouch && !isPhysQuiz) positionTooltip(event);
+          })
+          .on("mouseleave", hideTooltip)
+          .on("click", (event, d) => {
+            event.stopPropagation();
+            hideTooltip();
+            if (isPhysQuiz) {
+              handlePhysQuizClick("mountains", d);
+            } else {
+              showPinInfoCard(d.stateName, "mountain", d);
+            }
+          })
+          .on("keydown", (event, d) => {
+            if (event.key === "Enter" || event.key === " ") {
+              event.preventDefault();
+              if (isPhysQuiz) {
+                handlePhysQuizClick("mountains", d);
+              } else {
+                showPinInfoCard(d.stateName, "mountain", d);
+              }
+            }
+          });
+
+        mtGroups.append("circle").attr("class", "geo-pin-hit").attr("r", 13.5);
+        mtGroups.append("circle").attr("class", "geo-pin-ring").attr("r", 9.2);
+        mtGroups.append("circle").attr("class", "india-phys-marker").attr("r", 4.9);
+        mtGroups.append("text")
+          .attr("class", "geo-pin-label")
+          .text((d) => `${d.kind === "pass" ? "⛰️" : "🏔️"} ${loc(d.name)}`);
+      } else if (activeMode === "unesco" || activeMode === "parks") {
+        const list = activeMode === "unesco" ? INDIA_GEO_LAYERS.unesco : getAllIndiaParksList();
+        const cat = activeMode === "unesco" ? "unesco" : "park";
+
+        const ptGroups = state.indiaPhysLayerG.selectAll(`g.india-phys-group.${cat}`)
+          .data(list, (d) => d.id)
+          .join("g")
+          .attr("class", (d) => `india-phys-group ${cat}${state.activePin?.item?.id === d.id ? " active" : ""}`)
+          .attr("transform", (d) => {
+            const [x, y] = state.projection(d.coords);
+            return `translate(${x}, ${y})`;
+          })
+          .attr("tabindex", 0)
+          .attr("role", "button")
+          .attr("aria-label", (d) => isPhysQuiz ? t("quizCatUnesco") : loc(d.name))
+          .on("mouseenter", (event, d) => {
+            if (state.isTouch || isPhysQuiz) return;
+            showPinTooltip(event, d.stateName, cat, d);
+          })
+          .on("mousemove", (event) => {
+            if (!state.isTouch && !isPhysQuiz) positionTooltip(event);
+          })
+          .on("mouseleave", hideTooltip)
+          .on("click", (event, d) => {
+            event.stopPropagation();
+            hideTooltip();
+            if (isPhysQuiz) {
+              handlePhysQuizClick("unesco", d);
+            } else {
+              showPinInfoCard(d.stateName, cat, d);
+            }
+          })
+          .on("keydown", (event, d) => {
+            if (event.key === "Enter" || event.key === " ") {
+              event.preventDefault();
+              if (isPhysQuiz) {
+                handlePhysQuizClick("unesco", d);
+              } else {
+                showPinInfoCard(d.stateName, cat, d);
+              }
+            }
+          });
+
+        ptGroups.append("circle").attr("class", "geo-pin-hit").attr("r", 13.5);
+        ptGroups.append("circle").attr("class", "geo-pin-ring").attr("r", 9.2);
+        ptGroups.append("circle").attr("class", "india-phys-marker").attr("r", 4.9);
+        ptGroups.append("text")
+          .attr("class", "geo-pin-label")
+          .text((d) => `${cat === "unesco" ? "🏛️" : "🌲"} ${loc(d.name)}`);
+      }
+
+      applyPinZoomScale(state.currentZoomK);
+    }
+
     function closePinInfoCard(shouldResetStateZoom = false) {
       const wasIsolated = Boolean(state.isolatedDistrictPolyId);
       state.activePin = null;
@@ -78445,7 +79953,9 @@
       dom.mapStage?.classList.remove("has-pin-card");
       state.pinLayerG?.selectAll(".geo-pin-group").classed("active", false);
       state.pinLayerG?.selectAll(".river-group").classed("active", false);
+      state.indiaPhysLayerG?.selectAll(".india-phys-group, .river-group").classed("active", false);
       syncActiveDistrictVisuals(null);
+      if (typeof updateBookmarkButtonsUi === "function") updateBookmarkButtonsUi();
       if (shouldResetStateZoom === true && wasIsolated && state.focusedState && !state.districtQuizState) {
         zoomToState(state.focusedState, dom.drawer.classList.contains("open"));
       }
@@ -78457,7 +79967,7 @@
         state.leftPanelTab = "rivers";
       } else if (category === "park") {
         state.leftPanelTab = "parks";
-      } else {
+      } else if (category === "district") {
         state.leftPanelTab = "districts";
       }
       if (!dom.pinInfoCard) return;
@@ -78467,11 +79977,19 @@
           ? t("pinCatRiver")
           : category === "park"
             ? t("pinCatPark")
-            : item.isCapital
-              ? t("pinCatCapital")
-              : t("pinCatDistrict");
+            : category === "mountain"
+              ? t("pinCatMountain")
+              : category === "unesco"
+                ? t("pinCatUnesco")
+                : category === "borders"
+                  ? t("pinCatBorders")
+                  : item.isCapital
+                    ? t("pinCatCapital")
+                    : t("pinCatDistrict");
 
-      dom.pinInfoKicker.textContent = `${catLabel} · ${getStateName(stateName)}`;
+      dom.pinInfoKicker.textContent = category === "borders"
+        ? catLabel
+        : `${catLabel} · ${getStateName(stateName)}`;
       dom.pinInfoTitle.textContent = loc(item.name);
       dom.pinInfoBody.textContent = toNativeDigits(loc(item.info));
 
@@ -78483,52 +80001,67 @@
                 : null))
         : null;
 
-      // Bordering Neighbor Districts clickable chips + show-borders toggle
+      // Neighbor Districts OR State Borders breakdown inside #pinInfoNeighbors
       if (dom.pinInfoNeighbors) {
-        const neighborFeats = (polyFeat?._neighborPolyIds || [])
-          .map((nid) => state.districtByPolyId?.[nid])
-          .filter(Boolean);
-
-        if (neighborFeats.length) {
+        if (category === "borders" && stateName) {
           dom.pinInfoNeighbors.classList.add("open");
-          dom.pinInfoNeighbors.innerHTML = `
-            <div class="pin-info-neighbors-head">
-              <span class="pin-info-neighbors-lbl">${escapeHtml(t("borderingDistrictsLbl"))} (${formatIndianLocaleNumber(neighborFeats.length)})</span>
-              <button type="button" id="pinToggleBordersBtn" class="pin-neighbors-toggle${state.showNeighborContext ? " active" : ""}">${escapeHtml(state.showNeighborContext ? t("hideNeighborsToggle") : t("showNeighborsToggle"))}</button>
-            </div>
-            <div class="pin-neighbor-chips">
-              ${neighborFeats.map((nf) => `<button type="button" class="pin-neighbor-chip" data-npoly-id="${escapeHtml(nf._polyId)}">${escapeHtml(loc(nf._pinItem.name))}</button>`).join("")}
-            </div>
-          `;
-          document.getElementById("pinToggleBordersBtn")?.addEventListener("click", (e) => {
-            e.stopPropagation();
-            state.showNeighborContext = !state.showNeighborContext;
-            syncActiveDistrictVisuals(item);
-            const btnEl = document.getElementById("pinToggleBordersBtn");
-            if (btnEl) {
-              btnEl.classList.toggle("active", state.showNeighborContext);
-              btnEl.textContent = state.showNeighborContext ? t("hideNeighborsToggle") : t("showNeighborsToggle");
-            }
-          });
-          dom.pinInfoNeighbors.querySelectorAll(".pin-neighbor-chip").forEach((btn) => {
+          dom.pinInfoNeighbors.innerHTML = buildBordersHtmlBlock(stateName, true);
+          dom.pinInfoNeighbors.querySelectorAll(".border-state-chip").forEach((btn) => {
             btn.addEventListener("click", (e) => {
               e.stopPropagation();
-              const targetPoly = state.districtByPolyId?.[btn.getAttribute("data-npoly-id")];
-              if (!targetPoly) return;
-              const anchor = computePolygonVisualAnchor(targetPoly);
-              if (!targetPoly._pinItem.coords && state.projection?.invert) {
-                targetPoly._pinItem.coords = state.projection.invert([anchor.ax, anchor.ay]);
-              }
-              if (dom.drawer.classList.contains("open")) {
-                closeDrawer(true);
-              }
-              zoomToDistrictPin(stateName, targetPoly._pinItem);
-              showPinInfoCard(stateName, "district", targetPoly._pinItem);
+              const nextSt = btn.getAttribute("data-nstate");
+              if (!nextSt) return;
+              state.borderFocusState = nextSt;
+              renderBordersHighlight();
+              showBordersInfoCard(nextSt);
             });
           });
         } else {
-          dom.pinInfoNeighbors.classList.remove("open");
-          dom.pinInfoNeighbors.innerHTML = "";
+          const neighborFeats = (polyFeat?._neighborPolyIds || [])
+            .map((nid) => state.districtByPolyId?.[nid])
+            .filter(Boolean);
+
+          if (neighborFeats.length) {
+            dom.pinInfoNeighbors.classList.add("open");
+            dom.pinInfoNeighbors.innerHTML = `
+              <div class="pin-info-neighbors-head">
+                <span class="pin-info-neighbors-lbl">${escapeHtml(t("borderingDistrictsLbl"))} (${formatIndianLocaleNumber(neighborFeats.length)})</span>
+                <button type="button" id="pinToggleBordersBtn" class="pin-neighbors-toggle${state.showNeighborContext ? " active" : ""}">${escapeHtml(state.showNeighborContext ? t("hideNeighborsToggle") : t("showNeighborsToggle"))}</button>
+              </div>
+              <div class="pin-neighbor-chips">
+                ${neighborFeats.map((nf) => `<button type="button" class="pin-neighbor-chip" data-npoly-id="${escapeHtml(nf._polyId)}">${escapeHtml(loc(nf._pinItem.name))}</button>`).join("")}
+              </div>
+            `;
+            document.getElementById("pinToggleBordersBtn")?.addEventListener("click", (e) => {
+              e.stopPropagation();
+              state.showNeighborContext = !state.showNeighborContext;
+              syncActiveDistrictVisuals(item);
+              const btnEl = document.getElementById("pinToggleBordersBtn");
+              if (btnEl) {
+                btnEl.classList.toggle("active", state.showNeighborContext);
+                btnEl.textContent = state.showNeighborContext ? t("hideNeighborsToggle") : t("showNeighborsToggle");
+              }
+            });
+            dom.pinInfoNeighbors.querySelectorAll(".pin-neighbor-chip").forEach((btn) => {
+              btn.addEventListener("click", (e) => {
+                e.stopPropagation();
+                const targetPoly = state.districtByPolyId?.[btn.getAttribute("data-npoly-id")];
+                if (!targetPoly) return;
+                const anchor = computePolygonVisualAnchor(targetPoly);
+                if (!targetPoly._pinItem.coords && state.projection?.invert) {
+                  targetPoly._pinItem.coords = state.projection.invert([anchor.ax, anchor.ay]);
+                }
+                if (dom.drawer.classList.contains("open")) {
+                  closeDrawer(true);
+                }
+                zoomToDistrictPin(stateName, targetPoly._pinItem);
+                showPinInfoCard(stateName, "district", targetPoly._pinItem);
+              });
+            });
+          } else {
+            dom.pinInfoNeighbors.classList.remove("open");
+            dom.pinInfoNeighbors.innerHTML = "";
+          }
         }
       }
 
@@ -78547,7 +80080,7 @@
         dom.pinInfoBackToStateBtn.textContent = t("backToStateDistricts");
       }
       if (dom.pinInfoStateBtn) {
-        dom.pinInfoStateBtn.style.display = stateName ? "inline-flex" : "none";
+        dom.pinInfoStateBtn.style.display = stateName && STATE_DATA[stateName] ? "inline-flex" : "none";
         dom.pinInfoStateBtn.textContent = t("viewDetailsBtn");
       }
       if (dom.pinInfoViewListBtn) {
@@ -78565,7 +80098,9 @@
 
       state.pinLayerG?.selectAll(".geo-pin-group").classed("active", (d) => d?.id === item.id);
       state.pinLayerG?.selectAll(".river-group").classed("active", (d) => d?.id === item.id);
+      state.indiaPhysLayerG?.selectAll(".india-phys-group, .river-group").classed("active", (d) => d?.id === item.id);
       syncActiveDistrictVisuals(category === "district" ? item : null);
+      if (typeof updateBookmarkButtonsUi === "function") updateBookmarkButtonsUi();
     }
 
     function showPinTooltip(event, stateName, category, item) {
@@ -78575,9 +80110,13 @@
           ? t("pinCatRiver")
           : category === "park"
             ? t("pinCatPark")
-            : item.isCapital
-              ? t("pinCatCapital")
-              : t("pinCatDistrict");
+            : category === "mountain"
+              ? t("pinCatMountain")
+              : category === "unesco"
+                ? t("pinCatUnesco")
+                : item.isCapital
+                  ? t("pinCatCapital")
+                  : t("pinCatDistrict");
 
       dom.tooltip.innerHTML = `
         <div class="tooltip-title">${escapeHtml(loc(item.name))}</div>
@@ -79159,6 +80698,7 @@
       state.activeDivisionFilter = null;
       state.leftPanelTab = "districts";
       state.mobilePreviewDismissed = false;
+      state.showStateNeighborsInFocus = false;
       if (dom.leftDistrictSearch) {
         dom.leftDistrictSearch.value = "";
       }
@@ -79180,6 +80720,8 @@
       state.gSel?.selectAll("text.state-label").classed("hidden-for-focus", false);
       state.gSel?.selectAll("circle.ut-marker").classed("hidden-for-focus", false).classed("focused-dim", false);
       updatePinExplorerBarUi();
+      renderAllIndiaLayer();
+      updateAllIndiaLayersBarUi();
     }
 
     function resetToAllIndia() {
@@ -79335,6 +80877,12 @@
         handleCompareSelect(stateName);
         return;
       }
+      if (!state.focusedState && state.indiaLayer === "borders") {
+        state.borderFocusState = stateName;
+        renderBordersHighlight();
+        showBordersInfoCard(stateName);
+        return;
+      }
       selectAndOpenState(stateName);
     }
 
@@ -79343,13 +80891,17 @@
       if (state.focusedState !== stateName) {
         state.pinFilter = "all";
         state.leftPanelTab = "districts";
+        state.showStateNeighborsInFocus = false;
         if (dom.leftDistrictSearch) dom.leftDistrictSearch.value = "";
       }
+      state.borderFocusState = null;
       state.mobilePreviewDismissed = false;
       state.selectedState = stateName;
       state.focusedState = stateName;
       closePinInfoCard();
       updateChoropleth();
+      renderAllIndiaLayer();
+      updateAllIndiaLayersBarUi();
 
       const isMobile = window.innerWidth <= 860;
       if (isMobile) {
@@ -79905,6 +81457,7 @@
           <div class="kv-item"><div class="kv-label">${escapeHtml(t("lblArea"))} ${verifyBadgeHtml(isFieldVerified(d, "area"))}</div><div class="kv-value">${formatIndianLocaleNumber(d.area)} ${escapeHtml(t("sqKmUnit"))}</div></div>
           <div class="kv-item"><div class="kv-label">${escapeHtml(t("lblHighest"))}</div><div class="kv-value">${escapeHtml(toNativeDigits(loc(d.highestPoint)))}</div></div>
           <div class="kv-item full"><div class="kv-label">${escapeHtml(t("lblBorders"))}</div><div class="kv-value">${escapeHtml(loc(d.borders))}</div></div>
+          <div class="kv-item full">${buildBordersHtmlBlock(stateName, true)}</div>
           <div class="kv-item full"><div class="kv-label">${escapeHtml(t("lblRivers"))}</div><div class="kv-value">${escapeHtml(loc(d.rivers))}</div></div>
           <div class="kv-item full"><div class="kv-label">${escapeHtml(t("lblClimate"))}</div><div class="kv-value">${escapeHtml(loc(d.climate))}</div></div>
           ${renderExtraKvRowsHtml(extrasByCat.geography, state.lang)}
@@ -80051,7 +81604,17 @@
         handleCompareSelect(stateName);
       });
 
+      dom.drawerBody.querySelectorAll(".border-state-chip").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const nextSt = btn.getAttribute("data-nstate");
+          if (nextSt && STATE_DATA[nextSt]) {
+            selectAndOpenState(nextSt);
+          }
+        });
+      });
+
       showDrawer();
+      updateBookmarkButtonsUi();
       if (options?.focusDistricts) {
         setTimeout(() => openDistrictsDirectorySection(true), 80);
       }
@@ -80136,6 +81699,7 @@
       dom.drawer.setAttribute("aria-hidden", "true");
       dom.drawerBackdrop.classList.remove("open");
       document.body.classList.remove("has-side-drawer");
+      updateBookmarkButtonsUi();
       updatePinExplorerBarUi();
       const shouldSkipZoom = skipZoom === true;
       if (!shouldSkipZoom && state.focusedState && !state.quizMode && !state.compareMode) {
@@ -80453,12 +82017,46 @@
       });
 
       showDrawer();
+      updateBookmarkButtonsUi();
       renderAiSummarySlot(`CMP:${nameA}|${nameB}:${state.lang}`, { states: [nameA, nameB], lang: state.lang, mode: "compare" }, null);
     }
 
     /* =========================================================================
        8. MAP QUIZ MODE (ALL-INDIA & STATE DISTRICT QUIZ)
        ========================================================================= */
+    function updateQuizCategoryTabsUi() {
+      if (!dom.quizCategoryTabs) return;
+      const showTabs = Boolean(state.quizMode && !state.districtQuizState);
+      dom.quizCategoryTabs.classList.toggle("open", showTabs);
+      if (!showTabs) return;
+
+      const labelMap = {
+        states: t("quizCatStates"),
+        rivers: t("quizCatRivers"),
+        mountains: t("quizCatMountains"),
+        unesco: t("quizCatUnesco")
+      };
+      dom.quizCategoryTabs.querySelectorAll(".quiz-cat-btn").forEach((btn) => {
+        const cat = btn.getAttribute("data-qcat");
+        btn.classList.toggle("active", cat === state.quizCategory);
+        if (labelMap[cat]) btn.textContent = labelMap[cat];
+      });
+    }
+
+    function startQuizCategory(cat) {
+      const next = ["states", "rivers", "mountains", "unesco"].includes(cat) ? cat : "states";
+      state.quizCategory = next;
+      state.quizScore = 0;
+      state.quizTotal = 0;
+      state.quizStreak = 0;
+      state.quizTarget = null;
+      state.quizPhysTarget = null;
+      updateQuizCategoryTabsUi();
+      renderAllIndiaLayer();
+      nextQuizPrompt();
+      updateQuizScoreUi();
+    }
+
     function toggleQuizMode(forceOn) {
       if (state.compareMode) toggleCompareMode(false);
       const prevDistQuizState = state.districtQuizState;
@@ -80470,24 +82068,36 @@
       dom.quizBanner.classList.toggle("open", state.quizMode);
 
       if (state.quizMode) {
+        if (!state.quizCategory) state.quizCategory = "states";
         clearFocusedPins();
         closeDrawer(true);
         state.svgSel?.transition().duration(280).call(state.zoomBehavior.transform, d3.zoomIdentity);
         state.quizScore = 0;
         state.quizTotal = 0;
         state.quizStreak = 0;
+        updateQuizCategoryTabsUi();
+        renderAllIndiaLayer();
         nextQuizPrompt();
       } else {
+        state.quizPhysTarget = null;
+        dom.quizCategoryTabs?.classList.remove("open");
         state.gSel?.selectAll("path.state-path").classed("quiz-correct", false).classed("quiz-wrong", false);
         state.districtLayerG?.selectAll(".district-poly").classed("quiz-correct", false).classed("quiz-wrong", false);
         state.districtLabelLayerG?.classed("quiz-hidden", false);
         state.districtLabelLayerG?.selectAll(".district-label-group").classed("quiz-reveal-label", false);
+        state.indiaPhysLayerG?.classed("quiz-hide-labels", false);
+        state.indiaPhysLayerG?.selectAll(".india-phys-group, .river-group")
+          .classed("quiz-correct", false)
+          .classed("quiz-wrong", false)
+          .classed("quiz-reveal-phys", false);
         if (prevDistQuizState && state.focusedState === prevDistQuizState) {
           renderStatePins(prevDistQuizState);
         } else {
           updateChoropleth();
+          renderAllIndiaLayer();
         }
       }
+      updateAllIndiaLayersBarUi();
       updateQuizScoreUi();
     }
 
@@ -80515,6 +82125,7 @@
 
       dom.quizBtn.classList.remove("active");
       dom.quizBtn.setAttribute("aria-pressed", "false");
+      dom.quizCategoryTabs?.classList.remove("open");
       dom.quizBanner.classList.add("open");
 
       zoomToState(stateName, false);
@@ -80540,17 +82151,74 @@
         return;
       }
 
+      if (state.quizCategory !== "states") {
+        const pool = state.quizCategory === "rivers"
+          ? INDIA_GEO_LAYERS.rivers
+          : state.quizCategory === "mountains"
+            ? INDIA_GEO_LAYERS.mountainItems
+            : INDIA_GEO_LAYERS.unesco;
+        let nextItem = pool[Math.floor(Math.random() * pool.length)];
+        if (nextItem?.id === state.quizPhysTarget?.id && pool.length > 1) {
+          nextItem = pool[(pool.indexOf(nextItem) + 3) % pool.length];
+        }
+        state.quizPhysTarget = nextItem;
+        state.quizTarget = null;
+        state.quizLocked = false;
+        dom.quizTargetName.textContent = loc(nextItem.name);
+        dom.quizFeedback.textContent = "";
+        dom.quizFeedback.className = "quiz-feedback";
+        state.indiaPhysLayerG?.selectAll(".india-phys-group, .river-group")
+          .classed("quiz-correct", false)
+          .classed("quiz-wrong", false)
+          .classed("quiz-reveal-phys", false);
+        return;
+      }
+
       const names = Object.keys(STATE_DATA);
       let next = names[Math.floor(Math.random() * names.length)];
       if (next === state.quizTarget && names.length > 1) {
         next = names[(names.indexOf(next) + 5) % names.length];
       }
       state.quizTarget = next;
+      state.quizPhysTarget = null;
       state.quizLocked = false;
       dom.quizTargetName.textContent = getStateName(next);
       dom.quizFeedback.textContent = "";
       dom.quizFeedback.className = "quiz-feedback";
       state.gSel?.selectAll("path.state-path").classed("quiz-correct", false).classed("quiz-wrong", false);
+    }
+
+    function handlePhysQuizClick(cat, clickedItem) {
+      if (state.districtQuizState || state.quizLocked || !state.quizPhysTarget || !clickedItem) return;
+      state.quizLocked = true;
+      state.quizTotal++;
+
+      const isRight = clickedItem.id === state.quizPhysTarget.id;
+      if (isRight) {
+        state.quizScore++;
+        state.quizStreak++;
+        dom.quizFeedback.textContent = t("correctQuiz");
+        dom.quizFeedback.className = "quiz-feedback ok";
+      } else {
+        state.quizStreak = 0;
+        dom.quizFeedback.textContent = `${t("wrongQuiz")} ${loc(clickedItem.name)}`;
+        dom.quizFeedback.className = "quiz-feedback bad";
+        state.indiaPhysLayerG?.selectAll(".india-phys-group, .river-group")
+          .filter((d) => d?.id === clickedItem.id)
+          .classed("quiz-wrong", true);
+      }
+
+      state.indiaPhysLayerG?.selectAll(".india-phys-group, .river-group")
+        .filter((d) => d?.id === state.quizPhysTarget.id)
+        .classed("quiz-correct", true)
+        .classed("quiz-reveal-phys", true);
+
+      updateQuizScoreUi();
+      setTimeout(() => {
+        if (state.quizMode && !state.districtQuizState && state.quizCategory === cat) {
+          nextQuizPrompt();
+        }
+      }, 1150);
     }
 
     function handleDistrictQuizClick(clickedFeat) {
@@ -80591,7 +82259,7 @@
     }
 
     function handleQuizClick(clickedName) {
-      if (state.districtQuizState) return;
+      if (state.districtQuizState || state.quizCategory !== "states") return;
       if (state.quizLocked || !state.quizTarget) return;
       state.quizLocked = true;
       state.quizTotal++;
@@ -80617,7 +82285,7 @@
 
       updateQuizScoreUi();
       setTimeout(() => {
-        if (state.quizMode) nextQuizPrompt();
+        if (state.quizMode && state.quizCategory === "states") nextQuizPrompt();
       }, 1150);
     }
 
@@ -80805,9 +82473,12 @@
       dom.quizExitBtn.textContent = t("exit");
       if (state.districtQuizState && state.districtQuizTarget) {
         dom.quizTargetName.textContent = `${loc(state.districtQuizTarget._pinItem.name)} (${getStateName(state.districtQuizState)})`;
+      } else if (state.quizPhysTarget) {
+        dom.quizTargetName.textContent = loc(state.quizPhysTarget.name);
       } else if (state.quizTarget) {
         dom.quizTargetName.textContent = getStateName(state.quizTarget);
       }
+      updateQuizCategoryTabsUi();
       updateQuizScoreUi();
 
       if (dom.compareBarLabel) dom.compareBarLabel.textContent = t("compareTitleBar");
@@ -80833,6 +82504,9 @@
 
       updateMapLabelsLanguage();
       updateChoropleth();
+      renderAllIndiaLayer();
+      updateAllIndiaLayersBarUi();
+      if (typeof updateBookmarkButtonsUi === "function") updateBookmarkButtonsUi();
 
       if (state.focusedState && (!state.quizMode || state.districtQuizState) && !state.compareMode) {
         renderStatePins(state.focusedState);
@@ -80840,7 +82514,18 @@
           showPinInfoCard(state.activePin.stateName, state.activePin.category, state.activePin.item);
         }
       } else {
+        if (state.activePin && !state.quizMode) {
+          if (state.activePin.category === "borders") {
+            showBordersInfoCard(state.activePin.stateName);
+          } else {
+            showPinInfoCard(state.activePin.stateName, state.activePin.category, state.activePin.item);
+          }
+        }
         updatePinExplorerBarUi();
+      }
+
+      if (dom.revisionModal?.classList.contains("open") && typeof renderRevisionModalUi === "function") {
+        renderRevisionModalUi();
       }
 
       if (rerenderOpen && dom.drawer.classList.contains("open")) {
@@ -80850,6 +82535,567 @@
           openDetailDrawer(state.selectedState);
         }
       }
+    }
+
+    /* =========================================================================
+       9B. STUDY BOOKMARKS, FLASHCARD REVISION DECK & RAPID-FIRE MCQ
+       ========================================================================= */
+    const BOOKMARKS_STORAGE_KEY = "tg_atlas_bookmarks_v1";
+
+    function loadBookmarksFromStorage() {
+      try {
+        const raw = localStorage.getItem(BOOKMARKS_STORAGE_KEY);
+        const parsed = raw ? JSON.parse(raw) : [];
+        state.bookmarks = Array.isArray(parsed) ? parsed.filter((b) => b && b.id && b.stateName) : [];
+      } catch {
+        state.bookmarks = [];
+      }
+    }
+
+    function saveBookmarksToStorage() {
+      try {
+        localStorage.setItem(BOOKMARKS_STORAGE_KEY, JSON.stringify(state.bookmarks || []));
+      } catch {
+        // Ignore storage quota errors
+      }
+    }
+
+    function isBookmarked(id) {
+      return Boolean(id && (state.bookmarks || []).some((b) => b.id === id));
+    }
+
+    function getBookmarkPayloadForState(stateName) {
+      const d = STATE_DATA[stateName];
+      if (!d) return null;
+      return {
+        id: `state:${stateName}`,
+        kind: "state",
+        stateName,
+        name: {
+          en: getStateName(stateName, "en"),
+          bn: getStateName(stateName, "bn"),
+          hi: getStateName(stateName, "hi")
+        },
+        detail: {
+          en: `Capital: ${loc(d.capital, "en")} · ${d.districts} Districts · Literacy: ${d.literacy.toFixed(1)}% · ${(d.facts?.en || [])[0] || ""}`,
+          bn: `রাজধানী: ${loc(d.capital, "bn")} · ${formatIndianLocaleNumber(d.districts, "bn")}টি জেলা · সাক্ষরতা: ${d.literacy.toFixed(1)}%`,
+          hi: `राजधानी: ${loc(d.capital, "hi")} · ${d.districts} ज़िले · साक्षरता: ${d.literacy.toFixed(1)}%`
+        },
+        savedAt: Date.now()
+      };
+    }
+
+    function getBookmarkPayloadForPin(stateName, category, item) {
+      if (!item) return null;
+      if (category === "borders") return getBookmarkPayloadForState(stateName);
+      return {
+        id: `${category}:${item.id || `${stateName}-${item.name?.en || "pin"}`}`,
+        kind: category,
+        stateName: stateName || "India",
+        itemId: item.id || null,
+        name: {
+          en: item.name?.en || "",
+          bn: item.name?.bn || item.name?.en || "",
+          hi: item.name?.hi || item.name?.en || ""
+        },
+        detail: {
+          en: item.info?.en || "",
+          bn: item.info?.bn || item.info?.en || "",
+          hi: item.info?.hi || item.info?.en || ""
+        },
+        coords: Array.isArray(item.coords) ? item.coords : null,
+        polyId: item.polyId || null,
+        catalogIdx: Number.isInteger(item.catalogIdx) ? item.catalogIdx : null,
+        savedAt: Date.now()
+      };
+    }
+
+    function updateBookmarkButtonsUi() {
+      if (dom.savedDeckBtn) {
+        const cnt = (state.bookmarks || []).length;
+        dom.savedDeckBtn.textContent = `⭐ ${t("savedDeckBtn")} (${formatIndianLocaleNumber(cnt)})`;
+        dom.savedDeckBtn.classList.toggle("active", Boolean(dom.revisionModal?.classList.contains("open")));
+      }
+
+      if (dom.drawerBookmarkBtn) {
+        const showDrawerBm = Boolean(state.drawerMode === "single" && state.selectedState);
+        dom.drawerBookmarkBtn.style.display = showDrawerBm ? "inline-flex" : "none";
+        if (showDrawerBm) {
+          const saved = isBookmarked(`state:${state.selectedState}`);
+          dom.drawerBookmarkBtn.classList.toggle("saved", saved);
+          dom.drawerBookmarkBtn.textContent = saved ? "⭐" : "☆";
+        }
+      }
+
+      if (dom.mobilePreviewBookmarkBtn && state.focusedState) {
+        const saved = isBookmarked(`state:${state.focusedState}`);
+        dom.mobilePreviewBookmarkBtn.classList.toggle("saved", saved);
+        dom.mobilePreviewBookmarkBtn.textContent = saved ? "⭐" : "☆";
+      }
+
+      if (dom.pinInfoBookmarkBtn) {
+        const ap = state.activePin;
+        const payload = ap ? getBookmarkPayloadForPin(ap.stateName, ap.category, ap.item) : null;
+        const saved = payload ? isBookmarked(payload.id) : false;
+        dom.pinInfoBookmarkBtn.classList.toggle("saved", saved);
+        dom.pinInfoBookmarkBtn.textContent = saved ? "⭐" : "☆";
+      }
+    }
+
+    function toggleBookmark(payload) {
+      if (!payload || !payload.id) return;
+      const idx = (state.bookmarks || []).findIndex((b) => b.id === payload.id);
+      if (idx >= 0) {
+        state.bookmarks.splice(idx, 1);
+        state.fcMasteredIds.delete(payload.id);
+        showToast(t("bookmarkRemoved"), "info", 2000);
+      } else {
+        state.bookmarks.unshift(payload);
+        showToast(t("bookmarkAdded"), "success", 2000);
+      }
+      saveBookmarksToStorage();
+      updateBookmarkButtonsUi();
+      if (dom.revisionModal?.classList.contains("open")) {
+        renderRevisionModalUi();
+      }
+    }
+
+    function loadStarterExamPack() {
+      const candidates = [
+        getBookmarkPayloadForState("Sikkim"),
+        getBookmarkPayloadForState("West Bengal"),
+        getBookmarkPayloadForPin("Uttar Pradesh", "river", INDIA_GEO_LAYERS.rivers[0]),
+        getBookmarkPayloadForPin("Madhya Pradesh", "river", INDIA_GEO_LAYERS.rivers[5]),
+        getBookmarkPayloadForPin("Maharashtra", "river", INDIA_GEO_LAYERS.rivers[8]),
+        getBookmarkPayloadForPin("Sikkim", "mountain", INDIA_GEO_LAYERS.mountainItems[6]),
+        getBookmarkPayloadForPin("Sikkim", "mountain", INDIA_GEO_LAYERS.mountainItems[7]),
+        getBookmarkPayloadForPin("Ladakh", "mountain", INDIA_GEO_LAYERS.mountainItems[0]),
+        getBookmarkPayloadForPin("Gujarat", "unesco", INDIA_GEO_LAYERS.unesco[3]),
+        getBookmarkPayloadForPin("Sikkim", "unesco", INDIA_GEO_LAYERS.unesco[13])
+      ].filter(Boolean);
+
+      const existingIds = new Set((state.bookmarks || []).map((b) => b.id));
+      candidates.forEach((c) => {
+        if (!existingIds.has(c.id)) {
+          state.bookmarks.push(c);
+          existingIds.add(c.id);
+        }
+      });
+      saveBookmarksToStorage();
+      updateBookmarkButtonsUi();
+      showToast(t("revLoadedToast"), "success", 2600);
+      if (dom.revisionModal?.classList.contains("open")) {
+        renderRevisionModalUi();
+      }
+    }
+
+    function jumpToBookmarkItem(bm) {
+      if (!bm) return;
+      closeRevisionModal();
+      if (state.quizMode) toggleQuizMode(false);
+      if (state.compareMode) toggleCompareMode(false);
+
+      if (bm.kind === "state") {
+        setAllIndiaLayer("political");
+        selectAndOpenState(bm.stateName);
+        return;
+      }
+
+      if (bm.kind === "mountain" || bm.kind === "unesco" || (bm.kind === "river" && String(bm.itemId || "").startsWith("ind-riv-"))) {
+        clearFocusedPins();
+        closeDrawer(true);
+        state.selectedState = null;
+        const targetLayer = bm.kind === "mountain" ? "mountains" : bm.kind === "unesco" ? "unesco" : "rivers";
+        setAllIndiaLayer(targetLayer);
+        const list = targetLayer === "mountains"
+          ? INDIA_GEO_LAYERS.mountainItems
+          : targetLayer === "unesco"
+            ? INDIA_GEO_LAYERS.unesco
+            : INDIA_GEO_LAYERS.rivers;
+        const found = list.find((x) => x.id === bm.itemId);
+        if (found) showPinInfoCard(found.stateName, bm.kind, found);
+        return;
+      }
+
+      // District / state river / state park inside focused state
+      if (bm.stateName && STATE_DATA[bm.stateName]) {
+        state.selectedState = bm.stateName;
+        state.focusedState = bm.stateName;
+        state.pinFilter = "all";
+        closeDrawer(true);
+        updateChoropleth();
+        renderStatePins(bm.stateName);
+        if (bm.kind === "district") {
+          const polyFeat = bm.polyId
+            ? state.districtByPolyId?.[bm.polyId]
+            : (Number.isInteger(bm.catalogIdx)
+                ? (state.districtByState?.[bm.stateName] || []).find((f) => f._catalogIdx === bm.catalogIdx)
+                : null);
+          const pinItem = polyFeat?._pinItem || (getStateGeoPins(bm.stateName).districts || []).find((p) => p.id === bm.itemId);
+          if (pinItem) {
+            showPinInfoCard(bm.stateName, "district", pinItem);
+            zoomToDistrictPin(bm.stateName, pinItem);
+          } else {
+            zoomToState(bm.stateName, false);
+          }
+        } else {
+          const pinsData = getStateGeoPins(bm.stateName);
+          const pool = bm.kind === "river" ? pinsData.rivers : pinsData.parks;
+          const found = (pool || []).find((x) => x.id === bm.itemId);
+          if (found) {
+            showPinInfoCard(bm.stateName, bm.kind, found);
+            zoomToFeaturePin(bm.stateName, bm.kind, found);
+          } else {
+            zoomToState(bm.stateName, false);
+          }
+        }
+        updateUrlHash();
+      }
+    }
+
+    function openRevisionModal(tab) {
+      if (!dom.revisionModal) return;
+      if (tab && ["saved", "flashcards", "mcq"].includes(tab)) {
+        state.revisionTab = tab;
+      }
+      dom.revisionModal.classList.add("open");
+      dom.revisionModal.setAttribute("aria-hidden", "false");
+      updateBookmarkButtonsUi();
+      renderRevisionModalUi();
+    }
+
+    function closeRevisionModal() {
+      dom.revisionModal?.classList.remove("open");
+      dom.revisionModal?.setAttribute("aria-hidden", "true");
+      updateBookmarkButtonsUi();
+    }
+
+    function getBookmarkCategoryLabel(kind) {
+      if (kind === "state") return t("stateTypeState");
+      if (kind === "district") return t("pinCatDistrict");
+      if (kind === "river") return t("pinCatRiver");
+      if (kind === "park") return t("pinCatPark");
+      if (kind === "mountain") return t("pinCatMountain");
+      if (kind === "unesco") return t("pinCatUnesco");
+      return kind;
+    }
+
+    function buildRevisionMcqPool(deck) {
+      const allStates = Object.keys(STATE_DATA);
+      const questions = [];
+      const shuffledDeck = [...deck].sort(() => Math.random() - 0.5).slice(0, 8);
+
+      shuffledDeck.forEach((bm) => {
+        if (bm.kind === "state") {
+          const d = STATE_DATA[bm.stateName];
+          if (!d) return;
+          const correct = loc(d.capital);
+          const wrongCaps = allStates
+            .filter((s) => s !== bm.stateName && STATE_DATA[s]?.capital)
+            .sort(() => Math.random() - 0.5)
+            .slice(0, 3)
+            .map((s) => loc(STATE_DATA[s].capital));
+          const opts = [correct, ...wrongCaps].sort(() => Math.random() - 0.5);
+          questions.push({
+            q: state.lang === "bn"
+              ? `${getStateName(bm.stateName)}-এর রাজধানী কোনটি?`
+              : state.lang === "hi"
+                ? `${getStateName(bm.stateName)} की राजधानी क्या है?`
+                : `What is the capital of ${getStateName(bm.stateName)}?`,
+            opts,
+            a: opts.indexOf(correct),
+            hint: toNativeDigits(loc(bm.detail))
+          });
+        } else {
+          const correct = getStateName(bm.stateName);
+          const wrongStates = allStates
+            .filter((s) => s !== bm.stateName)
+            .sort(() => Math.random() - 0.5)
+            .slice(0, 3)
+            .map((s) => getStateName(s));
+          const opts = [correct, ...wrongStates].sort(() => Math.random() - 0.5);
+          const titleStr = loc(bm.name);
+          questions.push({
+            q: state.lang === "bn"
+              ? `"${titleStr}" প্রধানত কোন রাজ্য/কেন্দ্রশাসিত অঞ্চলের সাথে সম্পর্কিত?`
+              : state.lang === "hi"
+                ? `"${titleStr}" मुख्य रूप से किस राज्य/केंद्रशासित प्रदेश से संबंधित है?`
+                : `Which state or UT is associated with "${titleStr}"?`,
+            opts,
+            a: opts.indexOf(correct),
+            hint: toNativeDigits(loc(bm.detail))
+          });
+        }
+      });
+      return questions;
+    }
+
+    function renderRevisionModalUi() {
+      if (!dom.revisionModal || !dom.revisionBody) return;
+      if (dom.revisionModalTitle) dom.revisionModalTitle.textContent = t("revModalTitle");
+      if (dom.revisionModalSub) dom.revisionModalSub.textContent = t("revModalSub");
+
+      const tabLabels = {
+        saved: t("revTabSaved"),
+        flashcards: t("revTabFlashcards"),
+        mcq: t("revTabMcq")
+      };
+      dom.revisionTabs?.querySelectorAll(".rev-tab-btn").forEach((btn) => {
+        const key = btn.getAttribute("data-revtab");
+        const act = key === state.revisionTab;
+        btn.classList.toggle("active", act);
+        btn.setAttribute("aria-selected", String(act));
+        if (tabLabels[key]) btn.textContent = tabLabels[key];
+      });
+
+      const deck = state.bookmarks || [];
+
+      if (state.revisionTab === "saved") {
+        const filter = state.bookmarkFilter || "all";
+        const filtered = deck.filter((bm) => {
+          if (filter === "all") return true;
+          if (filter === "states") return bm.kind === "state";
+          if (filter === "districts") return bm.kind === "district";
+          if (filter === "nature") return bm.kind === "river" || bm.kind === "park";
+          if (filter === "geo") return bm.kind === "mountain" || bm.kind === "unesco";
+          return true;
+        });
+
+        const filters = [
+          ["all", t("revFilterAll")],
+          ["states", t("revFilterStates")],
+          ["districts", t("revFilterDistricts")],
+          ["nature", t("revFilterNature")],
+          ["geo", t("revFilterGeo")]
+        ];
+
+        const emptyHtml = `
+          <div style="text-align:center;padding:22px 14px;border:1px dashed var(--border);border-radius:10px;background:var(--bg);">
+            <div style="font-weight:800;font-size:14px;margin-bottom:4px;">${escapeHtml(t("revEmptyTitle"))}</div>
+            <div style="font-size:12px;color:var(--text-muted);margin-bottom:12px;">${escapeHtml(t("revEmptySub"))}</div>
+            <button type="button" id="revLoadStarterBtn" class="btn btn-amber active">${escapeHtml(t("revLoadPackBtn"))}</button>
+          </div>
+        `;
+
+        const listHtml = filtered.length
+          ? `<div class="rev-list">
+               ${filtered.map((bm) => `
+                 <div class="rev-item-card">
+                   <div class="rev-item-main" data-jump-id="${escapeHtml(bm.id)}">
+                     <div class="rev-item-kicker">${escapeHtml(getBookmarkCategoryLabel(bm.kind))} · ${escapeHtml(getStateName(bm.stateName))}</div>
+                     <div class="rev-item-title">${escapeHtml(loc(bm.name))}</div>
+                     <div class="rev-item-detail">${escapeHtml(toNativeDigits(loc(bm.detail)))}</div>
+                   </div>
+                   <div style="display:flex;gap:5px;flex-shrink:0;">
+                     <button type="button" class="btn btn-sm active" data-jump-btn="${escapeHtml(bm.id)}">${escapeHtml(t("revJumpBtn"))}</button>
+                     <button type="button" class="btn btn-sm" data-del-bm="${escapeHtml(bm.id)}" title="${escapeHtml(t("revRemoveBtn"))}">×</button>
+                   </div>
+                 </div>
+               `).join("")}
+             </div>`
+          : emptyHtml;
+
+        dom.revisionBody.innerHTML = `
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+            <div class="rev-filter-row">
+              ${filters.map(([fk, fl]) => `<button type="button" class="quiz-cat-btn${filter === fk ? " active" : ""}" data-rfilter="${fk}">${escapeHtml(fl)}</button>`).join("")}
+            </div>
+            ${deck.length < 10 ? `<button type="button" id="revLoadStarterInlineBtn" class="btn btn-sm">${escapeHtml(t("revLoadPackBtn"))}</button>` : ""}
+          </div>
+          ${listHtml}
+        `;
+
+        dom.revisionBody.querySelectorAll("[data-rfilter]").forEach((b) => {
+          b.addEventListener("click", () => {
+            state.bookmarkFilter = b.getAttribute("data-rfilter") || "all";
+            renderRevisionModalUi();
+          });
+        });
+        document.getElementById("revLoadStarterBtn")?.addEventListener("click", loadStarterExamPack);
+        document.getElementById("revLoadStarterInlineBtn")?.addEventListener("click", loadStarterExamPack);
+        dom.revisionBody.querySelectorAll("[data-jump-id], [data-jump-btn]").forEach((el) => {
+          el.addEventListener("click", () => {
+            const id = el.getAttribute("data-jump-id") || el.getAttribute("data-jump-btn");
+            const found = (state.bookmarks || []).find((x) => x.id === id);
+            if (found) jumpToBookmarkItem(found);
+          });
+        });
+        dom.revisionBody.querySelectorAll("[data-del-bm]").forEach((el) => {
+          el.addEventListener("click", () => {
+            const id = el.getAttribute("data-del-bm");
+            const found = (state.bookmarks || []).find((x) => x.id === id);
+            if (found) toggleBookmark(found);
+          });
+        });
+        return;
+      }
+
+      if (state.revisionTab === "flashcards") {
+        if (!deck.length) {
+          dom.revisionBody.innerHTML = `
+            <div style="text-align:center;padding:22px 14px;border:1px dashed var(--border);border-radius:10px;background:var(--bg);">
+              <div style="font-weight:800;font-size:14px;margin-bottom:4px;">${escapeHtml(t("revEmptyTitle"))}</div>
+              <div style="font-size:12px;color:var(--text-muted);margin-bottom:12px;">${escapeHtml(t("revEmptySub"))}</div>
+              <button type="button" id="revLoadStarterFcBtn" class="btn btn-amber active">${escapeHtml(t("revLoadPackBtn"))}</button>
+            </div>
+          `;
+          document.getElementById("revLoadStarterFcBtn")?.addEventListener("click", loadStarterExamPack);
+          return;
+        }
+
+        if (state.fcIdx >= deck.length) {
+          dom.revisionBody.innerHTML = `
+            <div class="flashcard-stage" style="align-items:center;justify-content:center;text-align:center;">
+              <div style="font-size:18px;font-weight:800;color:var(--primary);">${escapeHtml(t("fcDoneTitle"))}</div>
+              <div style="font-size:13px;color:var(--text-muted);">${escapeHtml(t("fcDoneSub"))} ${formatIndianLocaleNumber(state.fcMasteredIds.size)} / ${formatIndianLocaleNumber(deck.length)}</div>
+              <button type="button" id="fcRestartBtn" class="btn active">${escapeHtml(t("fcRestartBtn"))}</button>
+            </div>
+          `;
+          document.getElementById("fcRestartBtn")?.addEventListener("click", () => {
+            state.fcIdx = 0;
+            state.fcRevealed = false;
+            renderRevisionModalUi();
+          });
+          return;
+        }
+
+        const card = deck[Math.max(0, state.fcIdx)];
+        const promptText = card.kind === "state"
+          ? `${loc(card.name)} — ${t("lblCapital")} & ${t("secBasics")}?`
+          : `${loc(card.name)} (${getBookmarkCategoryLabel(card.kind)})`;
+
+        dom.revisionBody.innerHTML = `
+          <div class="flashcard-stage">
+            <div class="flashcard-meta">
+              <span>${escapeHtml(t("fcCardLbl"))} ${formatIndianLocaleNumber(state.fcIdx + 1)} / ${formatIndianLocaleNumber(deck.length)}</span>
+              <span>${escapeHtml(t("fcMasteredLbl"))}: ${formatIndianLocaleNumber(state.fcMasteredIds.size)}</span>
+            </div>
+            <div class="flashcard-prompt">${escapeHtml(promptText)}</div>
+            <div class="flashcard-answer${state.fcRevealed ? " revealed" : ""}">
+              <div class="flashcard-ans-title">${escapeHtml(getStateName(card.stateName))}</div>
+              <div class="flashcard-ans-sub">${escapeHtml(toNativeDigits(loc(card.detail)))}</div>
+            </div>
+            <div class="flashcard-actions">
+              <button type="button" id="fcPrevBtn" class="btn btn-sm">${escapeHtml(t("fcPrevBtn"))}</button>
+              ${!state.fcRevealed
+                ? `<button type="button" id="fcRevealBtn" class="btn active">${escapeHtml(t("fcRevealBtn"))}</button>`
+                : `<button type="button" id="fcGotItBtn" class="btn btn-sm active">${escapeHtml(t("fcGotItBtn"))}</button>
+                   <button type="button" id="fcAgainBtn" class="btn btn-sm">${escapeHtml(t("fcAgainBtn"))}</button>`
+              }
+              <button type="button" id="fcNextBtn" class="btn btn-sm">${escapeHtml(t("fcNextBtn"))}</button>
+            </div>
+          </div>
+        `;
+
+        document.getElementById("fcRevealBtn")?.addEventListener("click", () => {
+          state.fcRevealed = true;
+          renderRevisionModalUi();
+        });
+        document.getElementById("fcPrevBtn")?.addEventListener("click", () => {
+          state.fcIdx = Math.max(0, state.fcIdx - 1);
+          state.fcRevealed = false;
+          renderRevisionModalUi();
+        });
+        document.getElementById("fcNextBtn")?.addEventListener("click", () => {
+          state.fcIdx = Math.min(deck.length, state.fcIdx + 1);
+          state.fcRevealed = false;
+          renderRevisionModalUi();
+        });
+        document.getElementById("fcGotItBtn")?.addEventListener("click", () => {
+          state.fcMasteredIds.add(card.id);
+          state.fcIdx++;
+          state.fcRevealed = false;
+          renderRevisionModalUi();
+        });
+        document.getElementById("fcAgainBtn")?.addEventListener("click", () => {
+          state.fcMasteredIds.delete(card.id);
+          state.fcIdx++;
+          state.fcRevealed = false;
+          renderRevisionModalUi();
+        });
+        return;
+      }
+
+      // Rapid-Fire MCQ Tab
+      if (deck.length < 4) {
+        dom.revisionBody.innerHTML = `
+          <div style="text-align:center;padding:22px 14px;border:1px dashed var(--border);border-radius:10px;background:var(--bg);">
+            <div style="font-weight:800;font-size:14px;margin-bottom:4px;">${escapeHtml(t("mcqStartTitle"))}</div>
+            <div style="font-size:12px;color:var(--text-muted);margin-bottom:12px;">${escapeHtml(t("mcqNeedMore"))}</div>
+            <button type="button" id="revLoadStarterMcqBtn" class="btn btn-amber active">${escapeHtml(t("revLoadPackBtn"))}</button>
+          </div>
+        `;
+        document.getElementById("revLoadStarterMcqBtn")?.addEventListener("click", loadStarterExamPack);
+        return;
+      }
+
+      if (!state.revMcqState || !state.revMcqState.questions?.length) {
+        state.revMcqState = {
+          questions: buildRevisionMcqPool(deck),
+          idx: 0,
+          score: 0,
+          chosen: null
+        };
+      }
+
+      const mq = state.revMcqState;
+      if (mq.idx >= mq.questions.length) {
+        dom.revisionBody.innerHTML = `
+          <div class="flashcard-stage" style="align-items:center;justify-content:center;text-align:center;">
+            <div style="font-size:18px;font-weight:800;color:var(--primary);">${escapeHtml(t("quizDone"))}</div>
+            <div style="font-size:14px;font-weight:700;">${escapeHtml(t("mcqYourScore"))}: ${formatIndianLocaleNumber(mq.score)} / ${formatIndianLocaleNumber(mq.questions.length)}</div>
+            <button type="button" id="mcqRestartBtn" class="btn active">${escapeHtml(t("quizTryAgain"))}</button>
+          </div>
+        `;
+        document.getElementById("mcqRestartBtn")?.addEventListener("click", () => {
+          state.revMcqState = null;
+          renderRevisionModalUi();
+        });
+        return;
+      }
+
+      const curQ = mq.questions[mq.idx];
+      dom.revisionBody.innerHTML = `
+        <div class="flashcard-stage" style="justify-content:flex-start;">
+          <div class="flashcard-meta">
+            <span>${escapeHtml(t("quizQWord"))} ${formatIndianLocaleNumber(mq.idx + 1)} ${escapeHtml(t("quizOfWord"))} ${formatIndianLocaleNumber(mq.questions.length)}</span>
+            <span>${escapeHtml(t("scoreLbl"))} ${formatIndianLocaleNumber(mq.score)}</span>
+          </div>
+          <div style="font-size:14.5px;font-weight:800;line-height:1.4;">${escapeHtml(curQ.q)}</div>
+          <div style="display:flex;flex-direction:column;gap:6px;">
+            ${curQ.opts.map((opt, i) => {
+              let cls = "quiz-option";
+              if (mq.chosen !== null) {
+                if (i === curQ.a) cls += " correct";
+                else if (i === mq.chosen) cls += " wrong";
+              }
+              return `<button type="button" class="${cls}" data-mcq-opt="${i}" ${mq.chosen !== null ? "disabled" : ""}>${escapeHtml(opt)}</button>`;
+            }).join("")}
+          </div>
+          ${mq.chosen !== null
+            ? `<div style="font-size:11.5px;color:var(--text-muted);line-height:1.4;border-top:1px dashed var(--border);padding-top:8px;">${escapeHtml(curQ.hint)}</div>
+               <div style="display:flex;justify-content:flex-end;">
+                 <button type="button" id="mcqNextBtn" class="btn btn-sm active">${escapeHtml(mq.idx + 1 >= mq.questions.length ? t("mcqFinishBtn") : t("mcqNextBtn"))}</button>
+               </div>`
+            : ""}
+        </div>
+      `;
+
+      dom.revisionBody.querySelectorAll("[data-mcq-opt]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          if (mq.chosen !== null) return;
+          const chosen = Number(btn.getAttribute("data-mcq-opt"));
+          mq.chosen = chosen;
+          if (chosen === curQ.a) mq.score++;
+          renderRevisionModalUi();
+        });
+      });
+
+      document.getElementById("mcqNextBtn")?.addEventListener("click", () => {
+        mq.idx++;
+        mq.chosen = null;
+        renderRevisionModalUi();
+      });
     }
 
     function openAiChatModal() {
@@ -80983,8 +83229,62 @@
       });
 
       dom.quizBtn.addEventListener("click", () => toggleQuizMode());
+      dom.quizCategoryTabs?.querySelectorAll(".quiz-cat-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          startQuizCategory(btn.getAttribute("data-qcat") || "states");
+        });
+      });
       dom.quizSkipBtn.addEventListener("click", nextQuizPrompt);
       dom.quizExitBtn.addEventListener("click", () => toggleQuizMode(false));
+
+      dom.indiaLayerTabs?.querySelectorAll(".india-layer-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          setAllIndiaLayer(btn.getAttribute("data-india-layer") || "political");
+        });
+      });
+
+      dom.pinStateBordersBtn?.addEventListener("click", () => {
+        if (!state.focusedState) return;
+        state.showStateNeighborsInFocus = !state.showStateNeighborsInFocus;
+        renderBordersHighlight();
+        updatePinExplorerBarUi();
+        if (state.showStateNeighborsInFocus) {
+          const nCnt = (state.stateNeighborsByState?.[state.focusedState] || []).length;
+          const intl = INDIA_INTL_BORDERS[state.focusedState];
+          const intlTxt = intl ? ` · ${intl.countries.map((c) => `${c.flag} ${loc(c.name)}`).join(", ")}` : "";
+          showToast(`${formatIndianLocaleNumber(nCnt)} ${t("indianNeighborsLbl")}${intlTxt}`, "info", 2800);
+        }
+      });
+
+      dom.savedDeckBtn?.addEventListener("click", () => openRevisionModal("saved"));
+      dom.revisionModalClose?.addEventListener("click", closeRevisionModal);
+      dom.revisionModal?.addEventListener("click", (e) => {
+        if (e.target === dom.revisionModal) closeRevisionModal();
+      });
+      dom.revisionTabs?.querySelectorAll(".rev-tab-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          state.revisionTab = btn.getAttribute("data-revtab") || "saved";
+          if (state.revisionTab === "mcq") state.revMcqState = null;
+          renderRevisionModalUi();
+        });
+      });
+
+      dom.drawerBookmarkBtn?.addEventListener("click", () => {
+        if (state.drawerMode === "single" && state.selectedState) {
+          toggleBookmark(getBookmarkPayloadForState(state.selectedState));
+        }
+      });
+      dom.mobilePreviewBookmarkBtn?.addEventListener("click", (e) => {
+        e.stopPropagation();
+        if (state.focusedState) {
+          toggleBookmark(getBookmarkPayloadForState(state.focusedState));
+        }
+      });
+      dom.pinInfoBookmarkBtn?.addEventListener("click", (e) => {
+        e.stopPropagation();
+        if (!state.activePin) return;
+        toggleBookmark(getBookmarkPayloadForPin(state.activePin.stateName, state.activePin.category, state.activePin.item));
+      });
 
       document.getElementById("zoomInBtn").addEventListener("click", () => {
         state.svgSel?.transition().duration(240).call(state.zoomBehavior.scaleBy, 1.45);
@@ -81091,8 +83391,15 @@
       dom.pinInfoStateBtn?.addEventListener("click", () => {
         const stNm = state.activePin?.stateName || state.focusedState;
         if (!stNm) return;
-        closePinInfoCard(true);
-        openDetailDrawer(stNm);
+        if (state.focusedState === stNm) {
+          closePinInfoCard(true);
+          openDetailDrawer(stNm);
+        } else {
+          selectAndOpenState(stNm);
+          if (window.innerWidth <= 860) {
+            openDetailDrawer(stNm);
+          }
+        }
       });
 
       dom.pinFilterRow?.querySelectorAll(".pin-filter-btn").forEach((btn) => {
@@ -81161,6 +83468,7 @@
           closeDrawer();
           closePdfOptionsModal();
           closeAiChatModal();
+          closeRevisionModal();
           dom.autocomplete.classList.remove("open");
         }
       });
@@ -82865,8 +85173,10 @@
         }
 
         loadStateExtrasFromStorage();
+        loadBookmarksFromStorage();
         applyTheme(savedTheme);
         applyLanguage(savedLang, false);
+        updateBookmarkButtonsUi();
         bindEvents();
         initMap();
       } catch (err) {
