@@ -3361,156 +3361,532 @@
       color: var(--text-muted);
     }
 
+    /* Decorative mobile bottom-sheet drag handle (hidden on desktop) */
+    .sheet-handle {
+      display: none;
+    }
+
     /* =========================================================================
-       MOBILE RESPONSIVENESS (BOTTOM SHEET + HAMBURGER + SWIPEABLE COMPARE CARDS)
+       MOBILE RESPONSIVENESS — MODERN APP BOTTOM SHEETS & CLEAN TOUCH CHROME
        ========================================================================= */
     @media (max-width: 860px) {
-      .topbar-inner { padding: 6px 10px; gap: 6px; }
-      .brand { gap: 7px; }
-      .brand-logo-img, .brand-mark { width: 30px; height: 30px; font-size: 12px; }
-      .brand-title { font-size: 13.5px; }
+      .sheet-handle {
+        display: block;
+        width: 38px;
+        height: 4px;
+        border-radius: 999px;
+        background: var(--border);
+        margin: 0 auto 6px;
+        flex-shrink: 0;
+        opacity: 0.95;
+      }
+
+      [data-theme="dark"] .sheet-handle {
+        background: #33535b;
+      }
+
+      /* Hide ugly native scrollbars on mobile horizontal pill/chip strips */
+      .pin-explorer-actions,
+      .pin-filter-row,
+      .pin-division-legend,
+      .india-layer-tabs,
+      .atlas-breadcrumb,
+      .quiz-cat-row,
+      .pin-neighbor-chips,
+      .rev-filter-row {
+        scrollbar-width: none !important;
+        -ms-overflow-style: none !important;
+        -webkit-overflow-scrolling: touch;
+      }
+
+      .pin-explorer-actions::-webkit-scrollbar,
+      .pin-filter-row::-webkit-scrollbar,
+      .pin-division-legend::-webkit-scrollbar,
+      .india-layer-tabs::-webkit-scrollbar,
+      .atlas-breadcrumb::-webkit-scrollbar,
+      .quiz-cat-row::-webkit-scrollbar,
+      .pin-neighbor-chips::-webkit-scrollbar,
+      .rev-filter-row::-webkit-scrollbar {
+        display: none !important;
+        width: 0 !important;
+        height: 0 !important;
+      }
+
+      /* Frosted App Topbar */
+      .topbar {
+        background: rgba(255, 255, 255, 0.92);
+        backdrop-filter: blur(14px);
+        -webkit-backdrop-filter: blur(14px);
+        border-bottom: 1px solid var(--border);
+        box-shadow: 0 1px 4px rgba(15, 23, 42, 0.05);
+      }
+
+      [data-theme="dark"] .topbar {
+        background: rgba(17, 30, 33, 0.92);
+        box-shadow: 0 1px 8px rgba(0, 0, 0, 0.35);
+      }
+
+      .topbar-inner {
+        padding: 7px 12px;
+        gap: 8px;
+        min-height: 48px;
+      }
+
+      .brand { gap: 8px; padding: 0; }
+      .brand-logo-img, .brand-mark { width: 32px; height: 32px; font-size: 12px; }
+      .brand-title { font-size: 14px; font-weight: 800; letter-spacing: -0.02em; }
       .brand-sub { display: none; }
-      .menu-toggle { display: inline-flex; width: 32px; height: 32px; }
+
+      .menu-toggle {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 38px;
+        height: 38px;
+        border-radius: 11px;
+        border: 1px solid var(--border);
+        background: var(--bg);
+        font-size: 17px;
+        padding: 0;
+        flex-shrink: 0;
+      }
+
+      .menu-toggle[aria-expanded="true"] {
+        background: var(--primary);
+        border-color: var(--primary);
+        color: #ffffff;
+      }
+
       .footer { display: none; }
 
+      /* Clean structured 2-col Controls Drawer below topbar */
       .controls-bar {
         display: none;
         width: 100%;
-        padding-top: 8px;
+        padding: 10px 0 4px;
+        margin-top: 2px;
         border-top: 1px solid var(--border);
-        justify-content: flex-start;
+        gap: 8px;
       }
 
-      .controls-bar.mobile-open { display: flex; }
+      .controls-bar.mobile-open {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        align-items: center;
+      }
 
-      .search-wrap { width: 100%; }
+      .controls-bar .search-wrap {
+        grid-column: 1 / -1;
+        width: 100%;
+        order: 1;
+      }
 
+      .controls-bar .search-input {
+        height: 42px;
+        border-radius: 12px;
+        font-size: 14px;
+        padding: 0 36px 0 13px;
+        background: var(--bg);
+      }
+
+      .controls-bar .search-clear {
+        width: 30px;
+        height: 30px;
+        right: 6px;
+        font-size: 18px;
+      }
+
+      .controls-bar .lang-group {
+        grid-column: 1 / -1;
+        order: 2;
+        width: 100%;
+        height: 40px;
+        border-radius: 11px;
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        padding: 3px;
+      }
+
+      .controls-bar .lang-pill {
+        height: 32px;
+        border-radius: 8px;
+        font-size: 12.5px;
+      }
+
+      .controls-bar #numeralBtn {
+        order: 3;
+        grid-column: 1 / -1;
+        height: 38px;
+        border-radius: 11px;
+        justify-content: center;
+      }
+
+      .controls-bar .select-metric {
+        grid-column: 1 / -1;
+        order: 4;
+        width: 100%;
+        height: 42px;
+        border-radius: 12px;
+        font-size: 13px;
+        padding: 0 12px;
+      }
+
+      .controls-bar .btn {
+        height: 40px;
+        border-radius: 11px;
+        font-size: 12.5px;
+        font-weight: 700;
+        justify-content: center;
+        padding: 0 10px;
+        white-space: nowrap;
+      }
+
+      .controls-bar #compareBtn { order: 5; }
+      .controls-bar #quizBtn { order: 6; }
+      .controls-bar #savedDeckBtn { order: 7; }
+      .controls-bar #aiChatOpenBtn { order: 8; }
+      .controls-bar #themeBtn { order: 9; grid-column: 1 / -1; }
+
+      /* Edge-to-edge mobile workspace */
       .workspace {
-        padding: 4px;
-        gap: 6px;
+        padding: 0;
+        gap: 0;
       }
 
       .map-card {
         min-height: 0;
         flex: 1;
+        border-radius: 0;
+        border: none;
+        box-shadow: none;
+      }
+
+      /* Compact Mode Banners (Quiz / Compare) */
+      .mode-banner {
+        padding: 8px 10px;
+        gap: 6px;
+        font-size: 12px;
+        border-bottom: 1px solid var(--border);
+      }
+
+      .quiz-cat-row {
+        width: 100%;
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        padding-bottom: 2px;
+      }
+
+      .quiz-cat-btn {
+        height: 32px;
+        padding: 0 11px;
+        border-radius: 9px;
+        font-size: 11.5px;
+        flex-shrink: 0;
+      }
+
+      .quiz-target { font-size: 14px; }
+      .quiz-stats { width: 100%; justify-content: space-between; gap: 6px; font-size: 12px; }
+      .quiz-stats .btn-sm { height: 34px; border-radius: 9px; padding: 0 12px; }
+
+      /* Clean Single-Row Layer & Explorer Strips */
+      .all-india-layers-bar {
+        padding: 6px 10px;
+        gap: 0;
+        background: var(--surface);
+        border-bottom: 1px solid var(--border);
+      }
+
+      [data-theme="dark"] .all-india-layers-bar {
+        background: #101e21;
+      }
+
+      .india-layer-tabs {
+        width: 100%;
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        gap: 6px;
+        padding: 1px 0;
+      }
+
+      .india-layer-btn {
+        height: 34px;
+        padding: 0 12px;
         border-radius: 10px;
+        font-size: 12px;
+        font-weight: 700;
+        background: var(--bg);
+        border: 1px solid var(--border);
+        color: var(--text-muted);
       }
 
-      .legend-card {
-        left: 8px;
-        bottom: 8px;
-        padding: 7px 9px;
-        min-width: 145px;
+      .india-layer-btn.active {
+        background: var(--primary);
+        border-color: var(--primary);
+        color: #ffffff;
+        box-shadow: 0 2px 8px rgba(15, 118, 110, 0.28);
       }
 
-      .zoom-controls {
-        top: 8px;
-        right: 8px;
-        gap: 4px;
-      }
-
-      .zoom-btn {
-        width: 30px;
-        height: 30px;
-        font-size: 14px;
-      }
-
-      .map-stage {
-        flex-direction: column;
-      }
+      .india-layer-note { display: none; }
 
       .pin-explorer-bar {
-        padding: 5px 8px;
-        gap: 4px;
+        padding: 6px 10px 7px;
+        gap: 6px;
+        background: var(--surface);
+        border-bottom: 1px solid var(--border);
+      }
+
+      [data-theme="dark"] .pin-explorer-bar {
+        background: #101e21;
       }
 
       .pin-explorer-head {
         flex-direction: column;
         align-items: stretch;
-        gap: 5px;
+        gap: 6px;
+      }
+
+      .atlas-breadcrumb {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        padding-bottom: 1px;
+        gap: 4px;
+      }
+
+      .crumb-btn, .crumb-current {
+        height: 28px;
+        padding: 0 9px;
+        border-radius: 8px;
+        font-size: 11.5px;
+        flex-shrink: 0;
+        display: inline-flex;
+        align-items: center;
       }
 
       .pin-explorer-actions {
         flex-wrap: nowrap;
         overflow-x: auto;
-        scrollbar-width: none;
-        -ms-overflow-style: none;
+        gap: 6px;
+        padding: 1px 0;
       }
 
-      .pin-explorer-actions::-webkit-scrollbar,
-      .pin-filter-row::-webkit-scrollbar {
-        display: none;
+      .pin-explorer-actions .btn-sm {
+        height: 33px;
+        padding: 0 11px;
+        border-radius: 10px;
+        font-size: 11.5px;
+        font-weight: 700;
+        flex-shrink: 0;
+        white-space: nowrap;
       }
 
       .pin-filter-row {
         flex-wrap: nowrap;
         overflow-x: auto;
         max-width: 100%;
-        scrollbar-width: none;
-        -ms-overflow-style: none;
+        gap: 6px;
+        padding: 1px 0;
       }
 
-      .all-india-layers-bar {
-        padding: 5px 8px;
-        gap: 4px;
+      .pin-filter-btn {
+        height: 31px;
+        padding: 0 11px;
+        border-radius: 9px;
+        font-size: 11.5px;
+        font-weight: 700;
+        background: var(--bg);
+        flex-shrink: 0;
       }
 
-      .india-layer-tabs {
+      .pin-division-legend {
         flex-wrap: nowrap;
         overflow-x: auto;
-        max-width: 100%;
-        scrollbar-width: none;
-        -ms-overflow-style: none;
+        gap: 6px;
+        padding-top: 5px;
       }
 
-      .india-layer-tabs::-webkit-scrollbar {
-        display: none;
+      .div-chip-btn {
+        height: 28px;
+        padding: 0 10px;
+        flex-shrink: 0;
+        white-space: nowrap;
       }
 
-      .india-layer-note {
-        display: none;
+      /* Map Stage & Touch Floating Controls */
+      .map-stage {
+        flex-direction: column;
+        position: relative;
       }
 
       .left-explorer-panel {
         display: none !important;
       }
 
+      .zoom-controls {
+        top: 10px;
+        right: 10px;
+        gap: 6px;
+      }
+
+      .zoom-btn {
+        width: 38px;
+        height: 38px;
+        border-radius: 12px;
+        font-size: 18px;
+        background: rgba(255, 255, 255, 0.92);
+        backdrop-filter: blur(10px);
+        -webkit-backdrop-filter: blur(10px);
+        border: 1px solid var(--border);
+        box-shadow: 0 3px 10px rgba(15, 23, 42, 0.12);
+      }
+
+      [data-theme="dark"] .zoom-btn {
+        background: rgba(17, 30, 33, 0.90);
+        box-shadow: 0 3px 12px rgba(0, 0, 0, 0.42);
+      }
+
+      .legend-card {
+        left: 10px;
+        bottom: 10px;
+        padding: 8px 10px;
+        min-width: 148px;
+        max-width: 196px;
+        border-radius: 12px;
+        background: rgba(255, 255, 255, 0.92);
+        backdrop-filter: blur(10px);
+        -webkit-backdrop-filter: blur(10px);
+        box-shadow: 0 4px 14px rgba(15, 23, 42, 0.10);
+      }
+
+      [data-theme="dark"] .legend-card {
+        background: rgba(17, 30, 33, 0.90);
+      }
+
+      .legend-hint { display: none; }
+
       .pip-mini-card {
-        left: 8px;
-        bottom: 8px;
-        width: 118px;
+        left: 10px;
+        bottom: 10px;
+        width: 108px;
+        border-radius: 12px;
+        box-shadow: 0 4px 16px rgba(15, 23, 42, 0.16);
       }
 
       .pip-mini-body {
-        height: 98px;
+        height: 90px;
       }
 
+      /* Mobile Pin / District Info Bottom Sheet */
       .pin-info-card {
         width: 100%;
         height: auto;
-        max-height: 55%;
+        max-height: 58%;
         border-left: none;
         border-top: 1px solid var(--border);
-        border-radius: 14px 14px 0 0;
-        box-shadow: 0 -6px 20px rgba(15, 23, 42, 0.14);
-        padding: 10px 12px 12px;
-        gap: 7px;
+        border-radius: 22px 22px 0 0;
+        background: var(--surface);
+        box-shadow: 0 -10px 32px rgba(15, 23, 42, 0.16);
+        padding: 8px 16px 16px;
+        gap: 10px;
         -webkit-overflow-scrolling: touch;
       }
 
-      .pin-info-title { font-size: 15px; }
-      .pin-info-body { font-size: 13px; line-height: 1.5; }
-      .pin-neighbor-chips { max-height: 76px; }
+      [data-theme="dark"] .pin-info-card {
+        box-shadow: 0 -10px 36px rgba(0, 0, 0, 0.52);
+      }
+
+      .pin-info-head {
+        align-items: center;
+        gap: 10px;
+      }
+
+      .pin-info-kicker {
+        font-size: 11px;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+      }
+
+      .pin-info-title {
+        font-size: 17px;
+        line-height: 1.25;
+      }
+
+      .pin-info-card .bookmark-star-btn,
+      #pinInfoCloseBtn {
+        width: 36px !important;
+        min-width: 36px !important;
+        height: 36px !important;
+        border-radius: 10px !important;
+        font-size: 16px !important;
+      }
+
+      .pin-info-body {
+        font-size: 13.5px;
+        line-height: 1.55;
+      }
+
+      .pin-neighbor-chips {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        max-height: none;
+        padding: 2px 0;
+        gap: 6px;
+      }
+
+      .pin-neighbor-chip {
+        height: 30px;
+        padding: 0 10px;
+        border-radius: 9px;
+        flex-shrink: 0;
+        white-space: nowrap;
+      }
+
       .pin-info-foot {
         flex-direction: column;
-        align-items: flex-start;
-        gap: 6px;
+        align-items: stretch;
+        gap: 8px;
+        padding-top: 10px;
+      }
+
+      .pin-info-foot > div {
+        display: grid !important;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 7px !important;
+      }
+
+      .pin-info-foot .btn {
+        height: 38px !important;
+        border-radius: 11px !important;
+        font-size: 12px !important;
+        font-weight: 700;
+        justify-content: center;
+        padding: 0 10px !important;
+        width: 100%;
       }
 
       .map-stage.has-pin-card .legend-card,
       .map-stage.has-pin-card .pip-mini-card,
       .map-stage.has-mobile-preview .legend-card {
         display: none;
+      }
+
+      /* Floating Mobile State Quick-Preview Card */
+      .mobile-state-preview {
+        position: relative;
+        width: calc(100% - 16px);
+        margin: 0 8px 8px;
+        background: rgba(255, 255, 255, 0.96);
+        backdrop-filter: blur(14px);
+        -webkit-backdrop-filter: blur(14px);
+        border: 1px solid var(--border);
+        border-radius: 20px;
+        box-shadow: 0 10px 30px rgba(15, 23, 42, 0.16);
+        padding: 8px 14px 14px;
+        gap: 10px;
+      }
+
+      [data-theme="dark"] .mobile-state-preview {
+        background: rgba(17, 30, 33, 0.96);
+        box-shadow: 0 12px 34px rgba(0, 0, 0, 0.55);
       }
 
       .mobile-state-preview.open {
@@ -3521,18 +3897,18 @@
       .msp-top {
         display: flex;
         align-items: center;
-        gap: 9px;
+        gap: 10px;
         min-width: 0;
       }
 
       .msp-badge {
-        width: 34px;
-        height: 34px;
-        border-radius: 9px;
+        width: 40px;
+        height: 40px;
+        border-radius: 12px;
         background: var(--primary-soft);
-        border: 1px solid var(--border);
+        border: 1px solid rgba(15, 118, 110, 0.22);
         color: var(--primary);
-        font-size: 11px;
+        font-size: 12px;
         font-weight: 800;
         display: grid;
         place-items: center;
@@ -3541,6 +3917,7 @@
 
       [data-theme="dark"] .msp-badge {
         color: #5eead4;
+        border-color: rgba(94, 234, 212, 0.28);
       }
 
       .msp-meta {
@@ -3549,17 +3926,18 @@
       }
 
       .msp-title {
-        font-size: 14.5px;
+        font-size: 16px;
         font-weight: 800;
         color: var(--text);
         line-height: 1.2;
+        letter-spacing: -0.015em;
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
       }
 
       .msp-sub {
-        font-size: 11.5px;
+        font-size: 12px;
         font-weight: 600;
         color: var(--text-muted);
         margin-top: 2px;
@@ -3568,51 +3946,117 @@
         text-overflow: ellipsis;
       }
 
+      #mobilePreviewBookmarkBtn,
+      #mobilePreviewDismissBtn {
+        width: 36px !important;
+        min-width: 36px !important;
+        height: 36px !important;
+        border-radius: 10px !important;
+        font-size: 16px !important;
+      }
+
       .msp-actions {
         display: flex;
         align-items: center;
-        gap: 6px;
+        gap: 8px;
       }
 
       .msp-actions .btn {
         flex: 1;
         justify-content: center;
-        height: 33px;
-        font-size: 12px;
+        height: 42px;
+        border-radius: 12px;
+        font-size: 13px;
+        font-weight: 700;
+      }
+
+      /* Modern Rounded-Top Detail Bottom Sheet */
+      .drawer-backdrop {
+        background: rgba(15, 23, 42, 0.42);
+        backdrop-filter: blur(2px);
+        -webkit-backdrop-filter: blur(2px);
       }
 
       .detail-drawer {
-        top: 4px;
+        top: 28px;
         left: 0;
         right: 0;
         bottom: 0;
         width: 100%;
         height: auto;
-        max-height: calc(100% - 4px);
+        max-height: calc(100% - 28px);
         border-left: none;
         border-top: 1px solid var(--border);
-        border-radius: 14px 14px 0 0;
+        border-radius: 24px 24px 0 0;
+        background: var(--bg);
+        box-shadow: 0 -14px 44px rgba(15, 23, 42, 0.24);
         transform: translateY(100%);
+        transition: transform 260ms cubic-bezier(0.16, 1, 0.3, 1);
+      }
+
+      [data-theme="dark"] .detail-drawer {
+        box-shadow: 0 -14px 48px rgba(0, 0, 0, 0.65);
       }
 
       .detail-drawer.wide {
-        top: 4px;
-        max-height: calc(100% - 4px);
+        top: 20px;
+        max-height: calc(100% - 20px);
       }
 
       .detail-drawer.open { transform: translateY(0); }
-      .drawer-header { padding: 10px 12px; gap: 8px; }
-      .drawer-identity { flex: 1; min-width: 0; gap: 9px; }
-      .emblem-badge { width: 38px; height: 38px; border-radius: 10px; }
-      .drawer-title { font-size: 16px; word-break: break-word; }
-      .drawer-map-btn { display: inline-flex; }
-      .drawer-close { width: 32px; height: 32px; font-size: 17px; }
-      .drawer-body { padding: 12px 12px 26px; gap: 11px; }
+
+      .detail-drawer > .sheet-handle {
+        margin: 8px auto 4px;
+      }
+
+      .drawer-header {
+        padding: 4px 16px 12px;
+        gap: 10px;
+        background: transparent;
+        border-bottom: 1px solid var(--border);
+        align-items: center;
+      }
+
+      .drawer-identity { flex: 1; min-width: 0; gap: 11px; }
+      .emblem-badge { width: 42px; height: 42px; border-radius: 13px; background: var(--surface); }
+      .drawer-kicker { font-size: 10.5px; letter-spacing: 0.06em; }
+      .drawer-title { font-size: 18px; line-height: 1.2; word-break: break-word; }
+
+      .drawer-header-actions { gap: 6px; }
+      .drawer-header-actions .bookmark-star-btn {
+        width: 36px;
+        min-width: 36px;
+        height: 36px;
+        border-radius: 10px;
+        padding: 0;
+        font-size: 16px;
+      }
+      .drawer-map-btn {
+        display: inline-flex;
+        height: 36px;
+        padding: 0 10px;
+        border-radius: 10px;
+        font-size: 12px;
+      }
+      .drawer-close {
+        width: 36px;
+        height: 36px;
+        border-radius: 10px;
+        font-size: 19px;
+      }
+
+      .drawer-body {
+        padding: 14px 14px 32px;
+        gap: 12px;
+        scrollbar-width: thin;
+      }
+
       .drawer-actions {
         display: grid;
         grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 7px;
+        gap: 8px;
       }
+
       .drawer-actions .btn {
         min-width: 0 !important;
         width: 100%;
@@ -3621,13 +4065,86 @@
         line-height: 1.2;
         text-align: center;
         height: auto;
-        min-height: 36px;
-        padding: 6px 8px;
-        font-size: 12px;
+        min-height: 42px;
+        padding: 8px 10px;
+        border-radius: 12px;
+        font-size: 12.5px;
+        font-weight: 700;
       }
-      .kv-grid { grid-template-columns: 1fr; }
-      .district-list-grid { grid-template-columns: 1fr; max-height: 240px; }
+
+      /* Cleaner flat-card accordions on mobile (fixes heavy boxed feel) */
+      .section-card {
+        border: 1px solid var(--border);
+        border-radius: 15px;
+        background: var(--surface);
+        box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+      }
+
+      [data-theme="dark"] .section-card {
+        box-shadow: none;
+      }
+
+      .section-toggle {
+        background: transparent;
+        padding: 13px 15px;
+        font-size: 12px;
+        letter-spacing: 0.045em;
+        min-height: 46px;
+      }
+
+      .section-body {
+        padding: 12px 15px 15px;
+        border-top: 1px solid var(--border);
+      }
+
+      .kv-grid { grid-template-columns: 1fr; gap: 8px; }
+      .kv-item {
+        background: var(--bg);
+        border: 1px solid transparent;
+        border-radius: 11px;
+        padding: 10px 12px;
+      }
+
+      [data-theme="dark"] .kv-item {
+        border-color: rgba(34, 60, 66, 0.65);
+      }
+
+      .kv-label { font-size: 11.5px; }
+      .kv-value { font-size: 13.5px; margin-top: 3px; }
+      .facts-list { font-size: 13.5px; line-height: 1.55; gap: 8px; padding-left: 17px; }
+      .extra-detail-card { border-radius: 13px; padding: 12px 14px; }
+      .district-list-grid { grid-template-columns: 1fr; max-height: 260px; }
       .district-meta-grid { grid-template-columns: 1fr; }
+      .district-item-btn { border-radius: 11px; padding: 10px 12px; min-height: 44px; }
+
+      /* Mobile Bottom-Sheet Modals (PDF, AI Tutor, Saved Bookmarks / Flashcards) */
+      .modal-backdrop {
+        align-items: end;
+        padding: 0;
+      }
+
+      .modal-card,
+      .modal-card.chat-modal,
+      .modal-card.revision-modal {
+        width: 100%;
+        max-height: 90dvh;
+        height: auto;
+        border-radius: 24px 24px 0 0;
+        border-left: none;
+        border-right: none;
+        border-bottom: none;
+        padding: 16px 16px 24px;
+      }
+
+      .modal-card.chat-modal {
+        height: 86dvh;
+      }
+
+      .rev-tab-btn {
+        min-height: 38px;
+        font-size: 12px;
+        border-radius: 8px;
+      }
     }
 
     @media (max-width: 768px) {
@@ -3880,6 +4397,7 @@
 
           <!-- Column 3: Selected Pin / District Details Right Panel -->
           <div id="pinInfoCard" class="pin-info-card" role="dialog" aria-modal="false" aria-labelledby="pinInfoTitle" aria-hidden="true">
+            <div class="sheet-handle" aria-hidden="true"></div>
             <div class="pin-info-head">
               <div>
                 <div id="pinInfoKicker" class="pin-info-kicker">District</div>
@@ -3905,6 +4423,7 @@
 
           <!-- Mobile Quick-Preview Card (#1) -->
           <div id="mobileStatePreview" class="mobile-state-preview" role="region" aria-label="State quick preview" aria-hidden="true">
+            <div class="sheet-handle" aria-hidden="true"></div>
             <div class="msp-top">
               <div id="mobilePreviewCode" class="msp-badge">IN</div>
               <div class="msp-meta">
@@ -3934,6 +4453,7 @@
   <!-- Slide-in Drawer (Desktop) / Bottom Sheet (Mobile) -->
   <div id="drawerBackdrop" class="drawer-backdrop" aria-hidden="true"></div>
   <aside id="detailDrawer" class="detail-drawer" role="dialog" aria-modal="true" aria-labelledby="drawerTitle" aria-hidden="true">
+    <div class="sheet-handle" aria-hidden="true"></div>
     <div class="drawer-header">
       <div class="drawer-identity">
         <div id="drawerEmblem" class="emblem-badge" aria-hidden="true"></div>

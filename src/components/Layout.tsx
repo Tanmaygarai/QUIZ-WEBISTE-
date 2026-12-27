@@ -74,6 +74,8 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
   const location = useLocation();
 
   const isAdminRoute = location.pathname.startsWith('/admin');
+  const isIndiaMapRoute =
+    location.pathname === '/india-map' || location.pathname.startsWith('/india-map/');
   const isAtlasFrameCollision =
     typeof window !== 'undefined' &&
     (window.name === 'tg-india-map-frame' ||
@@ -489,7 +491,9 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
 
       {/* Target Exam Slide Bar */}
       {!isAdminRoute && (
-        <div className="border-b border-[var(--light-line)] bg-[var(--light-surface)] dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)]">
+        <div
+          className={`${isIndiaMapRoute ? 'hidden lg:block ' : ''}border-b border-[var(--light-line)] bg-[var(--light-surface)] dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)]`}
+        >
           <LayoutGroup id="target-exam-strip">
             <div
               ref={examSlideBarWheel.setRef}
@@ -560,10 +564,12 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
       )}
 
       {/* Main Content */}
-      <main className="flex-1 pb-20 lg:pb-0">{children}</main>
+      <main className={`flex-1 ${isIndiaMapRoute ? 'pb-[58px] lg:pb-0' : 'pb-20 lg:pb-0'}`}>{children}</main>
 
       {/* Deep Maroon 4-Column Footer */}
-      <footer className="border-t border-[var(--navy-soft)] bg-[var(--brand-deep)] pb-20 text-[var(--hero-muted)] lg:pb-0 dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)]">
+      <footer
+        className={`${isIndiaMapRoute ? 'hidden lg:block ' : ''}border-t border-[var(--navy-soft)] bg-[var(--brand-deep)] pb-20 text-[var(--hero-muted)] lg:pb-0 dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)]`}
+      >
         <div className="mx-auto max-w-[1280px] px-4 py-10 sm:px-6 sm:py-12 lg:px-8">
           <div className="grid grid-cols-1 gap-8 md:grid-cols-4">
             <div className="md:col-span-1">
