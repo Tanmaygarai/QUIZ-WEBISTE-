@@ -1,38 +1,32 @@
-import React, { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { Suspense, lazy, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { AnimatePresence, LayoutGroup, MotionConfig, motion } from 'motion/react';
+import { MotionConfig, motion } from 'motion/react';
 import {
   ArrowRight,
-  Award,
-  BookOpen,
+  BarChart3,
   Briefcase,
-  CheckCircle2,
+  Check,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
-  Clock,
-  Cpu,
+  ClipboardCheck,
   Download,
   Eye,
   FileText,
-  Flame,
-  HelpCircle,
   Keyboard,
   Layers,
-  Newspaper,
+  Map as MapIcon,
   Play,
-  Search,
-  ShieldCheck,
-  Smartphone,
-  Sparkles,
+  PlayCircle,
+  Rocket,
   Star,
   Swords,
-  Target,
   Trophy,
+  Users,
   Video,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
-import { DemoLabel, EmptyState } from '../components/CommonUI';
+import { DemoLabel } from '../components/CommonUI';
 import { MegaMockBanner } from '../components/MegaMockBanner';
 import { MaterialThumbnail } from '../components/MaterialThumbnail';
 import { TestCardPracticeRow } from '../components/QuizPracticeStats';
@@ -47,7 +41,7 @@ const VideoPlayerModal = lazy(() =>
 const STUDENT_STORIES = [
   {
     name: 'Anirban Chatterjee',
-    location: 'Kolkata · WBCS & Clerkship Aspirant',
+    location: 'Kolkata · WBCS & Clerkship',
     date: 'Nov 2026',
     quote:
       'Daily Bengali + English mixed quizzes and printable OMR sheet practice helped me cut negative marking mistakes by more than half.',
@@ -66,42 +60,39 @@ const STUDENT_STORIES = [
     quote:
       'Having current affairs capsules, quick revision flashcards, and full-length mocks in one place saved me hours every week.',
   },
-  {
-    name: 'Riya Chakraborty',
-    location: 'Burdwan · WBP & KP Prep',
-    date: 'Sep 2026',
-    quote:
-      'The Watch & Learn short concept videos and saved bookmarks let me revise weak topics on the train even with slow network.',
-  },
-  {
-    name: 'Soumya Das',
-    location: 'Durgapur · Banking & Computer GK',
-    date: 'Sep 2026',
-    quote:
-      'Clean question palette, clear explanations after every mock, and zero clutter or paid paywalls.',
-  },
-  {
-    name: 'Tanushree Sen',
-    location: 'Midnapore · WBPSC Miscellaneous',
-    date: 'Aug 2026',
-    quote:
-      'Installed the PWA right onto my Android home screen—opening Daily GK every morning takes less than two seconds.',
-  },
 ];
 
+const CARD_SURFACE =
+  'rounded-[14px] border border-[var(--light-line)] bg-[var(--light-surface)] shadow-[0_6px_18px_rgba(6,40,92,0.08)] dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)] dark:shadow-[0_6px_18px_rgba(0,0,0,0.3)]';
+
 const SECTION_REVEAL = {
-  initial: { opacity: 0, y: 20 },
+  initial: { opacity: 0, y: 14 },
   whileInView: { opacity: 1, y: 0 },
   viewport: { once: true, amount: 0.05 },
-  transition: { duration: 0.42, ease: [0.16, 1, 0.3, 1] as const },
+  transition: { duration: 0.36, ease: [0.16, 1, 0.3, 1] as const },
 } as const;
+
+const EXAM_BADGE_SPECS: Array<{
+  abbr: string;
+  label: string;
+  matchIds: string[];
+  fallbackTo: string;
+}> = [
+  { abbr: 'SSC', label: 'SSC', matchIds: ['ssc'], fallbackTo: '/exams/ssc' },
+  { abbr: 'RLY', label: 'Railway', matchIds: ['railway', 'rrb'], fallbackTo: '/exams/railway' },
+  { abbr: 'BNK', label: 'Banking', matchIds: ['banking', 'bank'], fallbackTo: '/exams/banking' },
+  { abbr: 'UPSC', label: 'UPSC', matchIds: ['upsc'], fallbackTo: '/exams/upsc' },
+  { abbr: 'PSC', label: 'State PSC', matchIds: ['wbpsc', 'state-psc', 'psc'], fallbackTo: '/exams/wbpsc' },
+  { abbr: 'POL', label: 'Police', matchIds: ['police', 'wbp'], fallbackTo: '/exams/police' },
+  { abbr: 'DEF', label: 'Defence', matchIds: ['defence', 'defense'], fallbackTo: '/exams/defence' },
+  { abbr: '+', label: 'More Exams', matchIds: [], fallbackTo: '/exams' },
+];
 
 export const HomePage: React.FC = () => {
   const {
     state,
     t,
     firebaseUser,
-    liveVisitorCount,
     totalVisitorCount,
     leaderboardEntries,
     leaderboardLoading,
@@ -110,38 +101,12 @@ export const HomePage: React.FC = () => {
     examCategories,
   } = useApp();
 
-  const [heroSlide, setHeroSlide] = useState(0);
-  const [heroDir, setHeroDir] = useState<1 | -1>(1);
-  const [heroSelected, setHeroSelected] = useState<number | null>(null);
-  const [omrDemoAnswers, setOmrDemoAnswers] = useState<Record<number, number>>({ 0: 1 });
-  const [heroSeconds, setHeroSeconds] = useState(3599);
-  const [examSearch, setExamSearch] = useState('');
-  const [examFilter, setExamFilter] = useState<'All' | 'All India' | 'State & WB' | 'Computer'>('All');
-  const [targetExamId, setTargetExamId] = useState<string>('all');
   const [gkSelected, setGkSelected] = useState<number | null>(null);
   const [activeReelVideo, setActiveReelVideo] = useState<VideoItem | null>(null);
 
-  const examFilterWheel = useWheelScrollRef<HTMLDivElement>();
   const trendingScroll = useWheelScrollRef<HTMLDivElement>();
   const reelsScroll = useWheelScrollRef<HTMLDivElement>();
   const notesScroll = useWheelScrollRef<HTMLDivElement>();
-  const heroSlideRef = useRef(heroSlide);
-  heroSlideRef.current = heroSlide;
-  const heroWheelCooldownRef = useRef(0);
-  const heroWheelCleanupRef = useRef<(() => void) | null>(null);
-  const heroTouchStartXRef = useRef<number | null>(null);
-  const heroTouchStartYRef = useRef<number | null>(null);
-  const heroTouchAxisRef = useRef<'none' | 'x' | 'y'>('none');
-
-  useEffect(() => {
-    const id = window.setInterval(() => {
-      setHeroSeconds((s) => (s > 0 ? s - 1 : 0));
-    }, 1000);
-    return () => window.clearInterval(id);
-  }, []);
-
-  const formatTimer = (secs: number) =>
-    `${String(Math.floor(secs / 60)).padStart(2, '0')}:${String(secs % 60).padStart(2, '0')}`;
 
   const scrollTrack = (ref: React.RefObject<HTMLDivElement | null>, dir: -1 | 1) => {
     const el = ref.current;
@@ -149,28 +114,26 @@ export const HomePage: React.FC = () => {
     el.scrollBy({ left: dir * 340, behavior: 'smooth' });
   };
 
-  const filteredExams = useMemo(
-    () =>
-      examCategories.filter((item) => {
-        const matchesGroup = examFilter === 'All' || item.group === examFilter;
-        const matchesTarget = targetExamId === 'all' || item.id === targetExamId;
-        const matchesSearch =
-          !examSearch.trim() ||
-          item.name.toLowerCase().includes(examSearch.trim().toLowerCase()) ||
-          item.description.toLowerCase().includes(examSearch.trim().toLowerCase());
-        return matchesGroup && matchesTarget && matchesSearch;
-      }),
-    [examCategories, examFilter, targetExamId, examSearch]
+  const isSectionVisible = (key: string) => {
+    const found = state.homepageSections.find((s) => s.key === key);
+    return found ? found.visible : true;
+  };
+
+  const getSectionHeading = (key: string, fallback: string) => {
+    const found = state.homepageSections.find((s) => s.key === key);
+    if (!found) return fallback;
+    return state.language === 'en' ? found.heading : fallback;
+  };
+
+  const heroBanner = state.banners.find((b) => b.id === 'b1') || state.banners[0];
+  const extraVisibleBanners = state.banners.filter(
+    (b) => b.visible && b.id !== heroBanner?.id
   );
 
-  const prioritizedTests = useMemo(() => {
-    const published = state.tests.filter((x) => x.published !== false);
-    if (targetExamId === 'all') return published.slice(0, 8);
-    const matched = published.filter((x) => (x.examIds || []).includes(targetExamId));
-    if (matched.length >= 6) return matched.slice(0, 8);
-    const matchedIds = new Set(matched.map((m) => m.id));
-    return [...matched, ...published.filter((x) => !matchedIds.has(x.id))].slice(0, 8);
-  }, [state.tests, targetExamId]);
+  const prioritizedTests = useMemo(
+    () => state.tests.filter((x) => x.published !== false).slice(0, 8),
+    [state.tests]
+  );
 
   const dailyQuizTest = useMemo(
     () =>
@@ -187,11 +150,10 @@ export const HomePage: React.FC = () => {
 
   const reelVideos = useMemo(() => {
     const published = state.videos.filter((v) => v.published);
-    const shortsFirst = [
+    return [
       ...published.filter((v) => v.isShort || v.featured),
       ...published.filter((v) => !v.isShort && !v.featured),
-    ];
-    return shortsFirst.slice(0, 10);
+    ].slice(0, 10);
   }, [state.videos]);
 
   const publishedFlashcardsCount = useMemo(
@@ -199,1675 +161,940 @@ export const HomePage: React.FC = () => {
     [state.flashcards]
   );
 
-  const publishedCoursesCount = useMemo(
-    () => state.courses.filter((c) => c.published !== false).length,
-    [state.courses]
+  const publishedQuestionsCount = useMemo(
+    () => state.questions.filter((q) => q.published).length,
+    [state.questions]
   );
 
-  const filterChips: Array<{ id: 'All' | 'All India' | 'State & WB' | 'Computer'; label: string }> = [
-    { id: 'All', label: t.home.catAll },
-    { id: 'All India', label: t.home.catAllIndia },
-    { id: 'State & WB', label: 'West Bengal & State' },
-    { id: 'Computer', label: t.home.catComputer },
-  ];
-
-  const isSectionVisible = (key: string) => {
-    const found = state.homepageSections.find((s) => s.key === key);
-    return found ? found.visible : true;
-  };
-
-  const getSectionHeading = (key: string, fallback: string) => {
-    const found = state.homepageSections.find((s) => s.key === key);
-    if (!found) return fallback;
-    return state.language === 'en' ? found.heading : fallback;
-  };
-
-  const heroBanner = state.banners.find((b) => b.id === 'b1') || state.banners[0];
-  const heroTitleText =
-    heroBanner &&
-    (state.language === 'en' ||
-      heroBanner.title !== 'Your Complete Destination for Exam Preparation')
-      ? heroBanner.title
-      : t.home.heroTitle;
-  const heroSubtitleText =
-    heroBanner &&
-    (state.language === 'en' ||
-      heroBanner.subtitle !==
-        'Prepare smarter with free mock tests, daily quizzes, previous-year questions and study materials.')
-      ? heroBanner.subtitle
-      : 'Prepare smarter with free mock tests, daily quizzes, previous-year questions and study materials.';
-  const heroButtonText =
-    heroBanner && (state.language === 'en' || heroBanner.buttonText !== 'Start Learning')
-      ? heroBanner.buttonText
-      : t.home.startLearning;
-  const extraVisibleBanners = state.banners.filter(
-    (b) => b.visible && b.id !== heroBanner?.id
+  const publishedMaterialsCount = useMemo(
+    () => state.materials.filter((m) => m.published !== false).length,
+    [state.materials]
   );
 
-  const heroSlides = [
+  const examCards = useMemo(
+    () =>
+      EXAM_BADGE_SPECS.map((spec) => {
+        if (spec.matchIds.length === 0) {
+          return { ...spec, to: spec.fallbackTo };
+        }
+        const matched = examCategories.find((cat) =>
+          spec.matchIds.some(
+            (id) => cat.id.toLowerCase() === id || cat.id.toLowerCase().includes(id)
+          )
+        );
+        return {
+          ...spec,
+          to: matched ? `/exams/${matched.id}` : spec.fallbackTo,
+        };
+      }),
+    [examCategories]
+  );
+
+  const quickActionCards = [
     {
-      kicker: `${t.brand.freeBannerPrefix} · ${t.brand.freeBannerText}`,
-      title: heroTitleText,
-      subtitle: heroSubtitleText,
-      primaryLabel: heroButtonText,
-      primaryTo: targetExamId !== 'all' ? `/tests?exam=${targetExamId}` : '/tests',
-      secondaryLabel: t.home.exploreMocks,
-      secondaryTo: '/tests?type=Mock+Test',
-      sectionBg:
-        'border-[var(--navy-soft)] bg-gradient-to-br from-[var(--brand-deep)] via-[var(--navy)] to-[var(--brand-bright)] text-[var(--dark-text)] dark:border-[var(--dark-line)] dark:from-[var(--dark-bg)] dark:via-[var(--dark-surface)] dark:to-[var(--dark-soft)]',
-      arrowBg: 'bg-[var(--brand-deep)]/85',
-      searchBorder: 'border-[var(--navy-soft)]',
-      metricLabelColor: 'text-[var(--hero-muted)]',
+      title: 'MCQ Quiz',
+      desc: 'Practice with topic-wise and subject-wise quizzes.',
+      to: '/tests?type=Daily+Quiz',
+      color: 'bg-[#0B63F6]',
+      badge: <Check className="h-6 w-6 stroke-[2.75]" />,
     },
     {
-      kicker: 'Digital OMR & Live CBT Engine',
-      title: 'Practice Real Exam Timing with Instant OMR & Rank Analytics',
-      subtitle:
-        'Attempt full mocks online or bubble responses on a digital OMR sheet with section-wise accuracy breakdowns.',
-      primaryLabel: 'Open OMR Practice',
-      primaryTo: '/tests?mode=omr',
-      secondaryLabel: '1v1 Quiz Battle',
-      secondaryTo: '/battle',
-      sectionBg:
-        'border-[#1D6B58] bg-gradient-to-br from-[#0F3F34] via-[#145243] to-[#1D6B58] text-[#F4FBF8] dark:border-[#1E473D] dark:from-[#09241D] dark:via-[#0F362C] dark:to-[#164A3D]',
-      arrowBg: 'bg-[#0B2E26]/85',
-      searchBorder: 'border-[#1D6B58]',
-      metricLabelColor: 'text-[#CBE5DC]',
+      title: 'PDF Materials',
+      desc: 'Download high-quality study materials.',
+      to: '/materials',
+      color: 'bg-[#10B956]',
+      badge: <FileText className="h-5 w-5" />,
     },
     {
-      kicker: 'Bilingual Study Capsules · Free PDFs & Videos',
-      title: 'Download Subject Notes, Flashcards & Watch Quick Concept Reels',
-      subtitle:
-        'Curated PDF notes, WPM typing drills, and YouTube revision playlists for SSC, Railway, Banking & WBPSC.',
-      primaryLabel: 'Browse Study PDFs',
-      primaryTo: '/materials',
-      secondaryLabel: 'Watch Videos',
-      secondaryTo: '/videos',
-      sectionBg:
-        'border-[#26447D] bg-gradient-to-br from-[#112040] via-[#1A315E] to-[#26447D] text-[#F4F7FC] dark:border-[#24385C] dark:from-[#0B1428] dark:via-[#122140] dark:to-[#192D54]',
-      arrowBg: 'bg-[#0D1A35]/85',
-      searchBorder: 'border-[#26447D]',
-      metricLabelColor: 'text-[#CBD8EE]',
+      title: 'Video Lessons',
+      desc: 'Learn key concepts with easy explanations.',
+      to: '/videos',
+      color: 'bg-[#7C3AED]',
+      badge: <Play className="ml-0.5 h-5 w-5 fill-current" />,
+    },
+    {
+      title: 'Track Progress',
+      desc: 'Monitor your performance and improve more.',
+      to: '/leaderboard',
+      color: 'bg-[#F59E0B]',
+      badge: <BarChart3 className="h-5 w-5" />,
     },
   ];
 
-  const activeHero = heroSlides[heroSlide] || heroSlides[0];
-
-  const heroSlideCount = heroSlides.length;
-
-  const goToHeroSlide = useCallback(
-    (nextIndex: number, explicitDir?: 1 | -1) => {
-      const normalized = ((nextIndex % heroSlideCount) + heroSlideCount) % heroSlideCount;
-      const current = heroSlideRef.current;
-      if (normalized === current) return;
-      const dir: 1 | -1 =
-        explicitDir ??
-        (normalized === (current + 1) % heroSlideCount
-          ? 1
-          : normalized === (current - 1 + heroSlideCount) % heroSlideCount
-            ? -1
-            : normalized > current
-              ? 1
-              : -1);
-      setHeroDir(dir);
-      setHeroSlide(normalized);
+  const studyResourceCards = [
+    {
+      title: 'Current Affairs PDF',
+      desc: 'Latest updates and facts',
+      to: '/affairs',
+      color: 'bg-[#C81E1E]',
     },
-    [heroSlideCount]
-  );
-
-  const heroSectionWheelRef = useCallback(
-    (node: HTMLElement | null) => {
-      if (heroWheelCleanupRef.current) {
-        heroWheelCleanupRef.current();
-        heroWheelCleanupRef.current = null;
-      }
-      if (!node) return;
-
-      const handleHeroWheel = (e: WheelEvent) => {
-        if (e.ctrlKey || e.metaKey) return;
-
-        const absX = Math.abs(e.deltaX);
-        const absY = Math.abs(e.deltaY);
-        const isHorizontal = absX > absY;
-        const rawDelta = isHorizontal ? e.deltaX : e.deltaY;
-        if (Math.abs(rawDelta) < 4) return;
-
-        // If user has scrolled well past the hero and is scrolling back up, scroll the page first
-        if (!isHorizontal && node.getBoundingClientRect().top < -80) return;
-
-        const dir: 1 | -1 = rawDelta > 0 ? 1 : -1;
-        const current = heroSlideRef.current;
-        const lastIndex = heroSlideCount - 1;
-        const now = Date.now();
-
-        if (now < heroWheelCooldownRef.current) {
-          e.preventDefault();
-          return;
-        }
-
-        if (dir > 0 && current < lastIndex) {
-          e.preventDefault();
-          heroWheelCooldownRef.current = now + 380;
-          goToHeroSlide(current + 1, 1);
-        } else if (dir < 0 && current > 0) {
-          e.preventDefault();
-          heroWheelCooldownRef.current = now + 380;
-          goToHeroSlide(current - 1, -1);
-        }
-      };
-
-      node.addEventListener('wheel', handleHeroWheel, { passive: false });
-      heroWheelCleanupRef.current = () => {
-        node.removeEventListener('wheel', handleHeroWheel);
-      };
+    {
+      title: 'General Science Notes',
+      desc: 'Key concepts in short',
+      to: '/materials?subject=Science',
+      color: 'bg-[#15803D]',
     },
-    [heroSlideCount, goToHeroSlide]
-  );
-
-  useEffect(() => {
-    return () => {
-      if (heroWheelCleanupRef.current) {
-        heroWheelCleanupRef.current();
-        heroWheelCleanupRef.current = null;
-      }
-    };
-  }, []);
-
-  const dailyQuizQuestionCount = dailyQuizTest
-    ? dailyQuizTest.questionCount ??
-      dailyQuizTest.questionLimit ??
-      (dailyQuizTest.questionIds?.length || 10)
-    : 10;
+    {
+      title: 'Aptitude Tricks',
+      desc: 'Solve faster and better',
+      to: '/cheatsheets',
+      color: 'bg-[#6D28D9]',
+    },
+    {
+      title: 'Reasoning Notes',
+      desc: 'Improve your logic',
+      to: '/materials?subject=Reasoning',
+      color: 'bg-[#B45309]',
+    },
+  ];
 
   return (
     <MotionConfig reducedMotion="user">
-    <div className="pb-14">
-      {/* Section 1: Animated Multi-Theme Hero Showcase with Constant Metrics & Dots */}
-      {isSectionVisible('hero') && (
-          <section
-            ref={heroSectionWheelRef}
-            onTouchStart={(e) => {
-              heroTouchStartXRef.current = e.touches[0]?.clientX ?? null;
-              heroTouchStartYRef.current = e.touches[0]?.clientY ?? null;
-              heroTouchAxisRef.current = 'none';
-            }}
-            onTouchMove={(e) => {
-              if (heroTouchStartXRef.current === null || heroTouchStartYRef.current === null) return;
-              const curX = e.touches[0]?.clientX ?? heroTouchStartXRef.current;
-              const curY = e.touches[0]?.clientY ?? heroTouchStartYRef.current;
-              const dx = curX - heroTouchStartXRef.current;
-              const dy = curY - heroTouchStartYRef.current;
-
-              if (heroTouchAxisRef.current === 'none') {
-                if (Math.abs(dx) > 8 || Math.abs(dy) > 8) {
-                  heroTouchAxisRef.current = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y';
-                }
-              }
-            }}
-            onTouchEnd={(e) => {
-              const axis = heroTouchAxisRef.current;
-              const startX = heroTouchStartXRef.current;
-              heroTouchStartXRef.current = null;
-              heroTouchStartYRef.current = null;
-              heroTouchAxisRef.current = 'none';
-
-              if (startX === null || axis !== 'x') return;
-              const endX = e.changedTouches[0]?.clientX ?? startX;
-              const dx = endX - startX;
-              if (Math.abs(dx) > 45) {
-                if (dx < 0) {
-                  goToHeroSlide(heroSlideRef.current + 1, 1);
-                } else {
-                  goToHeroSlide(heroSlideRef.current - 1, -1);
-                }
-              }
-            }}
-            onTouchCancel={() => {
-              heroTouchStartXRef.current = null;
-              heroTouchStartYRef.current = null;
-              heroTouchAxisRef.current = 'none';
-            }}
-            className="relative touch-pan-y overflow-hidden border-b border-[var(--light-line)] dark:border-[var(--dark-line)]"
-          >
-            {/* Cross-fading Theme Backdrops */}
-            {heroSlides.map((slide, idx) => (
-              <div
-                key={slide.kicker}
-                aria-hidden="true"
-                className={`pointer-events-none absolute inset-0 transition-opacity duration-500 ease-out ${slide.sectionBg} ${
-                  heroSlide === idx ? 'opacity-100' : 'opacity-0'
-                }`}
+      <div className="bg-[var(--bg)] text-[var(--text)]">
+        {/* Section 1: Seamless Full-Bleed Royal Blue Hero with Bottom Wave */}
+        {isSectionVisible('hero') && (
+          <section className="relative overflow-hidden bg-[linear-gradient(108deg,#031F52_0%,#06327A_36%,#0D58B8_66%,#0A4698_100%)] text-white">
+            {/* Desktop Background Artwork positioned cleanly on the right */}
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-y-0 right-0 hidden w-[64%] overflow-hidden lg:block xl:w-[58%]"
+            >
+              <img
+                src="/assets/aistudio/hero-study-desk.jpg"
+                alt=""
+                className="h-full w-full object-cover object-right-bottom"
               />
-            ))}
+              {/* Seamless horizontal navy-to-transparent fade blending image edge & hiding cropped text */}
+              <div className="absolute inset-0 bg-[linear-gradient(to_right,#06327A_0%,#06327A_5%,rgba(7,58,136,0.92)_9%,rgba(10,70,152,0.45)_16%,rgba(10,70,152,0)_27%)]" />
+              {/* Localized soft royal-blue sky patch over the upper-left corner to cover the cropped 'er.' fragment */}
+              <div className="absolute left-0 top-0 h-[47%] w-[16%] bg-[linear-gradient(to_right,#06327A_0%,#0B4CA8_48%,rgba(14,85,184,0)_100%)]" />
+              {/* Subtle bottom navy feather so the curved wave transitions crisply */}
+              <div className="absolute inset-x-0 bottom-0 h-16 bg-[linear-gradient(to_top,rgba(4,34,88,0.42)_0%,rgba(4,34,88,0)_100%)]" />
+            </div>
 
-            {/* Carousel Arrows (XL Edge) */}
-            <button
-              type="button"
-              onClick={() => goToHeroSlide(heroSlide - 1, -1)}
-              aria-label="Previous hero slide"
-              className={`absolute left-3 top-1/2 z-20 hidden h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border border-white/30 text-white shadow-md transition-colors hover:bg-[var(--yellow)] hover:text-[var(--accent-ink)] xl:inline-flex ${activeHero.arrowBg}`}
-            >
-              <ChevronLeft className="h-5 w-5" />
-            </button>
-            <button
-              type="button"
-              onClick={() => goToHeroSlide(heroSlide + 1, 1)}
-              aria-label="Next hero slide"
-              className={`absolute right-3 top-1/2 z-20 hidden h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border border-white/30 text-white shadow-md transition-colors hover:bg-[var(--yellow)] hover:text-[var(--accent-ink)] xl:inline-flex ${activeHero.arrowBg}`}
-            >
-              <ChevronRight className="h-5 w-5" />
-            </button>
+            {/* Subtle top sky glow */}
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute -top-24 left-[18%] h-72 w-96 rounded-full bg-[#2B82F6]/20 blur-3xl"
+            />
 
-            <div className="relative z-10 mx-auto max-w-[1280px] px-4 py-7 sm:px-6 sm:py-10 lg:px-8 lg:py-12">
-              <div className="grid grid-cols-1 items-stretch gap-6 lg:min-h-[520px] lg:grid-cols-12 lg:gap-8">
-                {/* Left Column: Animated Editorial Headline + Constant Search + Constant Footer Metrics & Dots */}
-                <div className="flex flex-col justify-between lg:col-span-7">
-                  <div>
-                    {/* Fixed-Height Grid Slot so Slide Text Changes Never Shift Controls Below */}
-                    <div className="grid">
-                      {heroSlides.map((s) => (
-                        <div
-                          key={`sizer-${s.kicker}`}
-                          aria-hidden="true"
-                          className="invisible pointer-events-none select-none col-start-1 row-start-1"
-                        >
-                          <div className="inline-flex items-center gap-2 text-xs font-semibold">
-                            <span className="h-3.5 w-3.5 shrink-0" />
-                            <span>{s.kicker}</span>
-                          </div>
-                          <div className="mt-3 font-editorial text-[1.95rem] font-bold leading-[1.15] tracking-tight sm:text-4xl lg:text-[2.85rem] text-balance">
-                            {s.title}
-                          </div>
-                          <p className="mt-3 max-w-xl text-sm leading-relaxed sm:text-base">
-                            {s.subtitle}
-                          </p>
-                          <div className="mt-5 grid grid-cols-2 gap-2.5 sm:mt-6 sm:flex sm:flex-wrap sm:items-center sm:gap-3">
-                            <span className="inline-flex h-11 px-5 sm:px-6">{s.primaryLabel}</span>
-                            <span className="inline-flex h-11 px-4 sm:px-5">{s.secondaryLabel}</span>
-                          </div>
-                        </div>
-                      ))}
-
-                      <AnimatePresence mode="wait" custom={heroDir} initial={false}>
-                        <motion.div
-                          key={heroSlide}
-                          custom={heroDir}
-                          initial={{ opacity: 0, y: heroDir > 0 ? 16 : -16, filter: 'blur(4px)' }}
-                          animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
-                          exit={{ opacity: 0, y: heroDir > 0 ? -12 : 12, filter: 'blur(3px)' }}
-                          transition={{ duration: 0.34, ease: [0.16, 1, 0.3, 1] }}
-                          className="col-start-1 row-start-1"
-                        >
-                          <div className="inline-flex items-center gap-2 text-xs font-semibold text-[var(--yellow)]">
-                            <Sparkles className="h-3.5 w-3.5 shrink-0" />
-                            <span>{activeHero.kicker}</span>
-                          </div>
-
-                          {heroSlide === 0 ? (
-                            <h1 className="mt-3 font-editorial text-[1.95rem] font-bold leading-[1.15] tracking-tight text-white sm:text-4xl lg:text-[2.85rem] text-balance">
-                              {activeHero.title}
-                            </h1>
-                          ) : (
-                            <h2 className="mt-3 font-editorial text-[1.95rem] font-bold leading-[1.15] tracking-tight text-white sm:text-4xl lg:text-[2.85rem] text-balance">
-                              {activeHero.title}
-                            </h2>
-                          )}
-                          <p className="mt-3 max-w-xl text-sm leading-relaxed text-[var(--light-soft)]/90 sm:text-base">
-                            {activeHero.subtitle}
-                          </p>
-
-                          <div className="mt-5 grid grid-cols-2 gap-2.5 sm:mt-6 sm:flex sm:flex-wrap sm:items-center sm:gap-3">
-                            <Link
-                              to={activeHero.primaryTo}
-                              className="inline-flex h-11 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-[var(--yellow)] px-5 text-xs font-bold text-[var(--accent-ink)] shadow-xs transition-transform active:scale-[0.98] hover:bg-[var(--yellow-hover)] sm:px-6 sm:text-sm"
-                            >
-                              <span>{activeHero.primaryLabel}</span>
-                              <ArrowRight className="h-4 w-4 shrink-0" />
-                            </Link>
-                            <Link
-                              to={activeHero.secondaryTo}
-                              className="inline-flex h-11 items-center justify-center whitespace-nowrap rounded-xl border border-[var(--light-soft)]/35 bg-white/10 px-4 text-xs font-semibold text-white transition-transform active:scale-[0.98] hover:bg-white/20 sm:px-5 sm:text-sm"
-                            >
-                              {activeHero.secondaryLabel}
-                            </Link>
-                          </div>
-                        </motion.div>
-                      </AnimatePresence>
-                    </div>
-
-                    {/* Constant Hero Search Bar */}
-                    <form
-                      onSubmit={(e) => {
-                        e.preventDefault();
-                        setExamFilter('All');
-                        setTargetExamId('all');
-                        document.getElementById('exam-categories')?.scrollIntoView({ behavior: 'smooth' });
-                      }}
-                      className={`mt-5 flex max-w-xl overflow-hidden rounded-xl border bg-[var(--light-surface)] shadow-sm transition-colors duration-300 sm:mt-6 ${activeHero.searchBorder}`}
-                      role="search"
-                    >
-                      <div className="flex flex-1 items-center gap-2.5 pl-3.5">
-                        <Search className="h-4 w-4 shrink-0 text-[var(--light-muted)]" />
-                        <input
-                          type="search"
-                          value={examSearch}
-                          onChange={(e) => setExamSearch(e.target.value)}
-                          placeholder="Search SSC, Railway, WBP, WBCS..."
-                          aria-label="Search SSC, Railway, WBP, WBCS..."
-                          className="h-12 min-w-0 flex-1 border-0 bg-transparent text-sm text-[var(--light-text)] placeholder:text-[var(--light-muted)] focus:outline-none sm:h-11"
-                        />
-                      </div>
-                      <button
-                        type="submit"
-                        className="inline-flex shrink-0 items-center gap-1.5 bg-[var(--light-soft)] px-4 text-xs font-bold text-[var(--navy)] transition-colors hover:bg-[var(--yellow)] hover:text-[var(--accent-ink)] sm:text-sm"
-                      >
-                        <span>{t.home.searchExamBtn}</span>
-                      </button>
-                    </form>
-                  </div>
-
-                  {/* Constant Portal Metrics + Carousel Controls (Never Shifts Up/Down) */}
-                  <div className="mt-7 flex flex-wrap items-end justify-between gap-4 border-t border-white/15 pt-5">
-                    <div className="grid grid-cols-3 gap-6">
-                      <div>
-                        <div className="font-mono-num text-xl font-extrabold text-[var(--yellow)] sm:text-2xl">
-                          {liveVisitorCount}
-                        </div>
-                        <div className={`text-xs transition-colors duration-300 ${activeHero.metricLabelColor}`}>
-                          Live Learners
-                        </div>
-                      </div>
-                      <div>
-                        <div className="font-mono-num text-xl font-extrabold text-white sm:text-2xl">
-                          {totalVisitorCount.toLocaleString()}
-                        </div>
-                        <div className={`text-xs transition-colors duration-300 ${activeHero.metricLabelColor}`}>
-                          Total Visitors
-                        </div>
-                      </div>
-                      <div>
-                        <div className="font-mono-num text-xl font-extrabold text-[var(--yellow)] sm:text-2xl">
-                          100%
-                        </div>
-                        <div className={`text-xs transition-colors duration-300 ${activeHero.metricLabelColor}`}>
-                          Free Access
-                        </div>
-                      </div>
-                    </div>
-
-                    <div className="flex h-8 shrink-0 items-center gap-2">
-                      <button
-                        type="button"
-                        onClick={() => goToHeroSlide(heroSlide - 1, -1)}
-                        aria-label="Previous slide"
-                        className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-white/25 bg-white/10 text-white transition-colors hover:bg-[var(--yellow)] hover:text-[var(--accent-ink)] xl:hidden"
-                      >
-                        <ChevronLeft className="h-4 w-4" />
-                      </button>
-                      {heroSlides.map((dotSlide, idx) => (
-                        <button
-                          key={dotSlide.kicker}
-                          type="button"
-                          onClick={() => goToHeroSlide(idx)}
-                          aria-label={`Show slide ${idx + 1}`}
-                          aria-pressed={heroSlide === idx}
-                          className={`h-2.5 rounded-full transition-all duration-300 ${
-                            heroSlide === idx ? 'w-7 bg-[var(--yellow)]' : 'w-2.5 bg-white/35 hover:bg-white/60'
-                          }`}
-                        />
-                      ))}
-                      <button
-                        type="button"
-                        onClick={() => goToHeroSlide(heroSlide + 1, 1)}
-                        aria-label="Next slide"
-                        className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-white/25 bg-white/10 text-white transition-colors hover:bg-[var(--yellow)] hover:text-[var(--accent-ink)] xl:hidden"
-                      >
-                        <ChevronRight className="h-4 w-4" />
-                      </button>
-                    </div>
-                  </div>
+            <div className="relative z-10 mx-auto max-w-[1220px] px-5 pb-14 pt-10 sm:px-8 sm:pb-16 sm:pt-12 lg:pb-20 lg:pt-11">
+              <div className="max-w-[590px]">
+                <div className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3.5 py-1.5 text-[12px] font-semibold tracking-wide text-white/95 backdrop-blur-xs">
+                  <Star className="h-3.5 w-3.5 fill-[#FFC928] text-[#FFC928]" />
+                  <span>Your Complete Exam Preparation Partner</span>
                 </div>
 
-                {/* Right Column: Depth-Scale Animated Interactive Showcase Card */}
-                <div className="flex flex-col lg:col-span-5">
-                  <AnimatePresence mode="wait" custom={heroDir} initial={false}>
-                    <motion.div
-                      key={heroSlide}
-                      custom={heroDir}
-                      initial={{ opacity: 0, scale: 0.96, y: heroDir > 0 ? 18 : -18 }}
-                      animate={{ opacity: 1, scale: 1, y: 0 }}
-                      exit={{ opacity: 0, scale: 0.97, y: heroDir > 0 ? -12 : 12 }}
-                      transition={{ duration: 0.36, ease: [0.16, 1, 0.3, 1] }}
-                      className="flex h-full flex-col"
-                    >
-                      {heroSlide === 0 && (
-                        <div className="flex h-full flex-col overflow-hidden rounded-2xl border border-[var(--light-line)]/40 bg-[var(--light-surface)] text-[var(--light-text)] shadow-xl dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)] dark:text-[var(--dark-text)]">
-                          <div className="flex items-center justify-between border-b border-[var(--light-line)] bg-[var(--light-soft)] px-4 py-3 text-xs sm:text-sm dark:border-[var(--dark-line)] dark:bg-[var(--dark-bg)]">
-                            <span className="font-bold text-[var(--navy)] dark:text-[var(--dark-text)]">
-                              {t.home.samplePaperLabel}
-                            </span>
-                            <span className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--navy)] px-2.5 py-1 font-mono-num text-xs font-bold text-[var(--yellow)]">
-                              <Clock className="h-3.5 w-3.5" />
-                              <span>{formatTimer(heroSeconds)}</span>
-                            </span>
-                          </div>
+                <h1 className="mt-4 font-editorial text-[2.6rem] font-bold leading-[1.06] tracking-tight text-white drop-shadow-sm sm:text-[3.35rem] lg:text-[58px]">
+                  Learn with TG
+                  <span className="mt-1 block whitespace-nowrap text-[1.6rem] font-extrabold leading-[1.15] tracking-tight text-[#FFC928] sm:text-[2.25rem] lg:text-[36px]">
+                    Prepare Better. Score Higher.
+                  </span>
+                </h1>
 
-                          <div className="flex flex-1 flex-col justify-between p-5">
-                            <div>
-                              <DemoLabel text={t.home.demoQuestionTag} />
-                              <h2 className="mt-2 font-display text-lg font-bold leading-snug text-[var(--light-text)] dark:text-white">
-                                {t.home.heroQuestion}
-                              </h2>
+                <p className="mt-3.5 max-w-[465px] text-[15px] leading-relaxed text-[#E4EEFF] sm:text-[16px]">
+                  Take free mock tests, explore MCQ quizzes and access quality study materials for
+                  all major government exams &mdash; all in one place!
+                </p>
 
-                              <div className="mt-4 space-y-2">
-                                {t.home.heroOptions.map((opt, idx) => {
-                                  const isSel = heroSelected === idx;
-                                  const isCorrect = idx === 0;
-                                  let style =
-                                    'border-[var(--light-line)] bg-white text-[var(--light-text)] hover:border-[var(--navy)] hover:bg-[var(--light-bg)] dark:border-[var(--dark-line)] dark:bg-[var(--dark-bg)] dark:text-[var(--dark-text)] dark:hover:border-[var(--yellow)]';
-                                  if (heroSelected !== null) {
-                                    if (isCorrect) {
-                                      style =
-                                        'border-[#16A36A] bg-emerald-50 text-emerald-950 dark:bg-emerald-950/40 dark:text-emerald-200';
-                                    } else if (isSel) {
-                                      style =
-                                        'border-[#E5484D] bg-red-50 text-red-950 dark:bg-red-950/40 dark:text-red-200';
-                                    }
-                                  }
+                <div className="mt-6 flex flex-wrap items-center gap-3">
+                  <Link
+                    to="/tests"
+                    className="inline-flex items-center justify-center gap-2 rounded-full bg-[#FFC928] px-6 py-3 text-[15px] font-bold text-[#06285C] shadow-[0_6px_20px_rgba(255,201,40,0.3)] transition-all hover:-translate-y-0.5 hover:bg-[#ffd44f]"
+                  >
+                    <Rocket className="h-4 w-4 stroke-[2.25]" />
+                    <span>Start Learning</span>
+                    <ArrowRight className="h-4 w-4 stroke-[2.5]" />
+                  </Link>
+                  <Link
+                    to="/tests?type=Mock+Test"
+                    className="inline-flex items-center justify-center gap-2 rounded-full border border-white/60 bg-white/5 px-6 py-3 text-[15px] font-bold text-white backdrop-blur-xs transition-all hover:-translate-y-0.5 hover:bg-white/15"
+                  >
+                    <PlayCircle className="h-4 w-4 stroke-[2.25]" />
+                    <span>Explore Mock Tests</span>
+                  </Link>
+                </div>
 
-                                  return (
-                                    <button
-                                      key={opt}
-                                      type="button"
-                                      onClick={() => setHeroSelected(idx)}
-                                      className={`flex min-h-[48px] w-full items-center gap-2.5 rounded-xl border px-3.5 py-2.5 text-left text-sm font-medium transition-all active:scale-[0.99] ${style}`}
-                                    >
-                                      <span className="grid h-6 w-6 shrink-0 place-items-center rounded-md bg-[var(--light-soft)] font-mono-num text-xs font-bold text-[var(--navy)] dark:bg-[var(--dark-soft)] dark:text-[var(--yellow)]">
-                                        {'ABCD'[idx]}
-                                      </span>
-                                      <span>{opt}</span>
-                                    </button>
-                                  );
-                                })}
-                              </div>
-
-                              {heroSelected !== null && (
-                                <p
-                                  className={`mt-3 text-xs font-semibold ${
-                                    heroSelected === 0 ? 'text-[#16A36A]' : 'text-[#E5484D]'
-                                  }`}
-                                >
-                                  {heroSelected === 0 ? t.home.heroCorrectNote : t.home.heroWrongNote}
-                                </p>
-                              )}
-                            </div>
-
-                            <div className="mt-5 border-t border-[var(--light-line)] pt-4 dark:border-[var(--dark-line)]">
-                              <div className="flex flex-wrap items-center justify-between gap-2">
-                                <div className="flex flex-wrap gap-1.5" aria-hidden="true">
-                                  {[1, 2, 3, 4, 5, 6, 7, 8].map((n) => (
-                                    <span
-                                      key={n}
-                                      className={`grid h-7 w-7 place-items-center rounded-lg font-mono-num text-xs font-bold ${
-                                        n === 1
-                                          ? heroSelected !== null
-                                            ? 'bg-[#16A36A] text-white'
-                                            : 'bg-[var(--yellow)] text-[var(--accent-ink)]'
-                                          : 'bg-[var(--light-soft)] text-[var(--light-muted)] dark:bg-[var(--dark-soft)] dark:text-[var(--dark-muted)]'
-                                      }`}
-                                    >
-                                      {n}
-                                    </span>
-                                  ))}
-                                </div>
-                                <Link
-                                  to="/tests"
-                                  className="text-xs font-bold text-[var(--navy)] hover:underline dark:text-[var(--yellow)]"
-                                >
-                                  Open Full Engine →
-                                </Link>
-                              </div>
-                              <p className="mt-2 text-xs text-[var(--light-muted)] dark:text-[var(--dark-muted)]">
-                                {t.home.heroPaletteNote}
-                              </p>
-                            </div>
-                          </div>
-                        </div>
-                      )}
-
-                      {heroSlide === 1 && (
-                        <div className="flex h-full flex-col overflow-hidden rounded-2xl border border-white/20 bg-[var(--light-surface)] text-[var(--light-text)] shadow-xl dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)] dark:text-[var(--dark-text)]">
-                          <div className="flex items-center justify-between border-b border-[var(--light-line)] bg-[var(--light-soft)] px-4 py-3 text-xs sm:text-sm dark:border-[var(--dark-line)] dark:bg-[var(--dark-bg)]">
-                            <span className="font-bold text-[#145243] dark:text-[var(--yellow)]">
-                              Digital OMR Sheet · Preview
-                            </span>
-                            <span className="inline-flex items-center gap-1.5 rounded-lg bg-[#145243] px-2.5 py-1 font-mono-num text-xs font-bold text-white">
-                              <CheckCircle2 className="h-3.5 w-3.5 text-[var(--yellow)]" />
-                              <span>{Object.keys(omrDemoAnswers).length}/4 Bubbled</span>
-                            </span>
-                          </div>
-
-                          <div className="flex flex-1 flex-col justify-between p-5">
-                            <div>
-                              <div className="text-xs font-semibold text-[#145243] dark:text-[var(--yellow)]">
-                                Tap any bubble to mark OMR response
-                              </div>
-                              <div className="mt-3 space-y-2.5">
-                                {[
-                                  { q: 'Q1. Constitution Day', hint: '26 Nov' },
-                                  { q: 'Q2. Sundarbans River', hint: 'WB Geo' },
-                                  { q: 'Q3. Ctrl + Shift + Esc', hint: 'Computer' },
-                                  { q: 'Q4. Battle of Plassey', hint: '1757 AD' },
-                                ].map((row, qIdx) => (
-                                  <div
-                                    key={row.q}
-                                    className="flex items-center justify-between gap-3 rounded-xl border border-[var(--light-line)] bg-white px-3.5 py-2.5 dark:border-[var(--dark-line)] dark:bg-[var(--dark-bg)]"
-                                  >
-                                    <div className="min-w-0">
-                                      <div className="truncate text-xs font-bold text-[var(--light-text)] sm:text-sm dark:text-white">
-                                        {row.q}
-                                      </div>
-                                      <div className="text-[11px] text-[var(--light-muted)] dark:text-[var(--dark-muted)]">
-                                        {row.hint}
-                                      </div>
-                                    </div>
-                                    <div className="flex shrink-0 items-center gap-1.5">
-                                      {['A', 'B', 'C', 'D'].map((optLetter, oIdx) => {
-                                        const filled = omrDemoAnswers[qIdx] === oIdx;
-                                        return (
-                                          <button
-                                            key={optLetter}
-                                            type="button"
-                                            onClick={() =>
-                                              setOmrDemoAnswers((prev) => ({ ...prev, [qIdx]: oIdx }))
-                                            }
-                                            aria-label={`${row.q} Option ${optLetter}`}
-                                            className={`grid h-8 w-8 place-items-center rounded-full border font-mono-num text-xs font-bold transition-colors ${
-                                              filled
-                                                ? 'border-[#145243] bg-[#145243] text-white dark:border-[var(--yellow)] dark:bg-[var(--yellow)] dark:text-[var(--accent-ink)]'
-                                                : 'border-[var(--light-line)] bg-[var(--light-soft)] text-[var(--light-muted)] hover:border-[#145243] dark:border-[var(--dark-line)] dark:bg-[var(--dark-soft)] dark:text-[var(--dark-muted)]'
-                                            }`}
-                                          >
-                                            {optLetter}
-                                          </button>
-                                        );
-                                      })}
-                                    </div>
-                                  </div>
-                                ))}
-                              </div>
-                            </div>
-
-                            <div className="mt-5 flex items-center justify-between border-t border-[var(--light-line)] pt-4 text-xs dark:border-[var(--dark-line)]">
-                              <span className="text-[var(--light-muted)] dark:text-[var(--dark-muted)]">
-                                Auto negative marking &amp; instant rank
-                              </span>
-                              <Link
-                                to="/tests?mode=omr"
-                                className="font-bold text-[#145243] hover:underline dark:text-[var(--yellow)]"
-                              >
-                                Launch Full OMR →
-                              </Link>
-                            </div>
-                          </div>
-                        </div>
-                      )}
-
-                      {heroSlide === 2 && (
-                        <div className="flex h-full flex-col overflow-hidden rounded-2xl border border-white/20 bg-[var(--light-surface)] text-[var(--light-text)] shadow-xl dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)] dark:text-[var(--dark-text)]">
-                          <div className="flex items-center justify-between border-b border-[var(--light-line)] bg-[var(--light-soft)] px-4 py-3 text-xs sm:text-sm dark:border-[var(--dark-line)] dark:bg-[var(--dark-bg)]">
-                            <span className="font-bold text-[#1A315E] dark:text-[var(--yellow)]">
-                              Study Library &amp; Skill Tools
-                            </span>
-                            <span className="inline-flex items-center gap-1.5 rounded-lg bg-[#1A315E] px-2.5 py-1 font-mono-num text-xs font-bold text-[var(--yellow)]">
-                              <BookOpen className="h-3.5 w-3.5" />
-                              <span>Free Access</span>
-                            </span>
-                          </div>
-
-                          <div className="flex flex-1 flex-col justify-between p-5">
-                            <div className="space-y-2.5">
-                              {[
-                                {
-                                  to: '/materials',
-                                  title: 'PDF Study Notes & Capsules',
-                                  meta: `${state.materials.filter((m) => m.published !== false).length} Free PDFs`,
-                                  icon: FileText,
-                                },
-                                {
-                                  to: '/videos',
-                                  title: 'Concept Reels & Video Classes',
-                                  meta: `${state.videos.filter((v) => v.published).length} Lessons`,
-                                  icon: Video,
-                                },
-                                {
-                                  to: '/flashcards',
-                                  title: 'One-Liner Revision Flashcards',
-                                  meta: `${publishedFlashcardsCount} Cards`,
-                                  icon: Layers,
-                                },
-                                {
-                                  to: '/typing',
-                                  title: 'SSC & Clerkship WPM Typing Lab',
-                                  meta: `${publishedCoursesCount} Courses · Live WPM`,
-                                  icon: Keyboard,
-                                },
-                              ].map((hub) => {
-                                const HubIcon = hub.icon;
-                                return (
-                                  <Link
-                                    key={hub.to}
-                                    to={hub.to}
-                                    className="flex items-center justify-between gap-3 rounded-xl border border-[var(--light-line)] bg-white px-3.5 py-3 transition-colors hover:border-[#1A315E] hover:bg-[var(--light-soft)] dark:border-[var(--dark-line)] dark:bg-[var(--dark-bg)] dark:hover:border-[var(--yellow)]"
-                                  >
-                                    <div className="flex items-center gap-3">
-                                      <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-[#1A315E]/10 text-[#1A315E] dark:bg-[var(--dark-soft)] dark:text-[var(--yellow)]">
-                                        <HubIcon className="h-4 w-4" />
-                                      </span>
-                                      <div>
-                                        <div className="text-xs font-bold text-[var(--light-text)] sm:text-sm dark:text-white">
-                                          {hub.title}
-                                        </div>
-                                        <div className="font-mono-num text-[11px] text-[var(--light-muted)] dark:text-[var(--dark-muted)]">
-                                          {hub.meta}
-                                        </div>
-                                      </div>
-                                    </div>
-                                    <ArrowRight className="h-4 w-4 shrink-0 text-[#1A315E] dark:text-[var(--yellow)]" />
-                                  </Link>
-                                );
-                              })}
-                            </div>
-
-                            <div className="mt-5 flex items-center justify-between border-t border-[var(--light-line)] pt-4 text-xs dark:border-[var(--dark-line)]">
-                              <span className="text-[var(--light-muted)] dark:text-[var(--dark-muted)]">
-                                Save bookmarks &amp; revise offline anytime
-                              </span>
-                              <Link
-                                to="/materials"
-                                className="font-bold text-[#1A315E] hover:underline dark:text-[var(--yellow)]"
-                              >
-                                Browse Notes →
-                              </Link>
-                            </div>
-                          </div>
-                        </div>
-                      )}
-                    </motion.div>
-                  </AnimatePresence>
+                {/* 3 Bold Horizontal Stats with Yellow Icons */}
+                <div className="mt-8 flex flex-wrap items-center gap-6 sm:gap-9">
+                  <div className="flex items-center gap-2.5">
+                    <Users className="h-6 w-6 shrink-0 text-[#FFC928]" />
+                    <div>
+                      <div className="font-mono-num text-[20px] font-extrabold leading-none text-white sm:text-[22px]">
+                        {totalVisitorCount > 0 ? `${totalVisitorCount.toLocaleString()}+` : 'Free'}
+                      </div>
+                      <div className="mt-1 text-[12px] text-[#CFE0FA]">Happy Learners</div>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2.5">
+                    <ClipboardCheck className="h-6 w-6 shrink-0 text-[#FFC928]" />
+                    <div>
+                      <div className="font-mono-num text-[20px] font-extrabold leading-none text-white sm:text-[22px]">
+                        {publishedQuestionsCount > 0 ? `${publishedQuestionsCount}+` : '100%'}
+                      </div>
+                      <div className="mt-1 text-[12px] text-[#CFE0FA]">MCQ Questions</div>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2.5">
+                    <FileText className="h-6 w-6 shrink-0 text-[#FFC928]" />
+                    <div>
+                      <div className="font-mono-num text-[20px] font-extrabold leading-none text-white sm:text-[22px]">
+                        {publishedMaterialsCount > 0 ? `${publishedMaterialsCount}+` : 'CBT+OMR'}
+                      </div>
+                      <div className="mt-1 text-[12px] text-[#CFE0FA]">
+                        {publishedMaterialsCount > 0 ? 'PDF Materials' : 'Practice Modes'}
+                      </div>
+                    </div>
+                  </div>
                 </div>
               </div>
-            </div>
-          </section>
-      )}
 
-      {/* Extra Admin Promotional Banners */}
-      {extraVisibleBanners.length > 0 && (
-        <section className="mx-auto max-w-[1280px] px-4 pt-6 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-1 gap-3">
-            {extraVisibleBanners.map((b) => (
-              <div
-                key={b.id}
-                className="flex flex-col justify-between gap-4 rounded-2xl border border-[var(--light-line)] bg-[var(--light-surface)] p-5 shadow-xs sm:flex-row sm:items-center dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)]"
-              >
+              {/* Mobile / Tablet Inline Desk Showcase (cleanly masked edge) */}
+              <div className="relative mt-7 overflow-hidden rounded-2xl border border-white/15 shadow-xl lg:hidden">
+                <img
+                  src="/assets/aistudio/hero-study-desk.jpg"
+                  alt="Exam books, a mug and a laptop showing LearnWith TG"
+                  className="h-[220px] w-full object-cover object-right sm:h-[290px]"
+                />
                 <div
-                  className={`flex-1 ${
-                    b.align === 'center'
-                      ? 'text-center'
-                      : b.align === 'right'
-                        ? 'text-right'
-                        : 'text-left'
-                  }`}
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-y-0 left-0 w-[12%] bg-[linear-gradient(to_right,#06327A_0%,#0A4698_35%,rgba(10,70,152,0)_100%)]"
+                />
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute left-0 top-0 h-[48%] w-[18%] bg-[linear-gradient(to_right,#06327A_0%,#0B4CA8_46%,rgba(14,85,184,0)_100%)]"
+                />
+              </div>
+            </div>
+
+            {/* Smooth Bottom Curved Wave Divider */}
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 1440 72"
+              preserveAspectRatio="none"
+              className="pointer-events-none absolute bottom-0 left-0 z-20 h-[30px] w-full sm:h-[44px] lg:h-[56px]"
+            >
+              <path
+                d="M0,18 C240,72 520,0 820,38 C1080,70 1280,58 1440,26 L1440,72 L0,72 Z"
+                className="fill-[var(--bg)]"
+              />
+            </svg>
+          </section>
+        )}
+
+        <div className="mx-auto max-w-[1220px] px-4 sm:px-6 lg:px-8">
+          {/* Section 2: 4 Quick Action Cards with Colored Circles & Right Arrow Buttons */}
+          <section className="relative z-30 -mt-1 grid grid-cols-1 gap-4 pb-12 pt-5 sm:grid-cols-2 lg:grid-cols-4">
+            {quickActionCards.map((card) => (
+              <Link
+                key={card.title}
+                to={card.to}
+                className={`${CARD_SURFACE} group flex items-center gap-3.5 rounded-[16px] px-4 py-4 transition-all duration-200 hover:-translate-y-0.5 hover:border-[#0B5ED7]/45 hover:shadow-[0_10px_24px_rgba(6,40,92,0.12)] dark:hover:border-[#FFC928]/50`}
+              >
+                <span
+                  aria-hidden="true"
+                  className={`flex h-[50px] w-[50px] shrink-0 items-center justify-center rounded-full text-white shadow-sm ${card.color}`}
                 >
-                  <h2 className="font-editorial text-lg font-bold text-[var(--navy)] dark:text-white">
-                    {b.title}
-                  </h2>
-                  {b.subtitle && (
-                    <p className="mt-0.5 text-sm text-[var(--light-muted)] dark:text-[var(--dark-muted)]">
-                      {b.subtitle}
-                    </p>
+                  {card.badge}
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block text-[16px] font-bold leading-snug text-[#06285C] group-hover:text-[#0B5ED7] dark:text-white dark:group-hover:text-[#FFC928]">
+                    {card.title}
+                  </span>
+                  <span className="mt-0.5 block text-[12px] leading-snug text-[#4A628A] dark:text-[var(--dark-muted)]">
+                    {card.desc}
+                  </span>
+                </span>
+                <span
+                  aria-hidden="true"
+                  className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#EAF1FD] text-[#0B5ED7] transition-all group-hover:translate-x-0.5 group-hover:bg-[#0B5ED7] group-hover:text-white dark:bg-[#132C52] dark:text-[#FFC928] dark:group-hover:bg-[#FFC928] dark:group-hover:text-[#06285C]"
+                >
+                  <ArrowRight className="h-3.5 w-3.5" />
+                </span>
+              </Link>
+            ))}
+          </section>
+
+          {/* Extra Admin Promotional Banners */}
+          {extraVisibleBanners.length > 0 && (
+            <section className="mb-10 space-y-3">
+              {extraVisibleBanners.map((b) => (
+                <div
+                  key={b.id}
+                  className={`${CARD_SURFACE} flex flex-col items-center justify-between gap-4 px-6 py-5 sm:flex-row sm:px-8`}
+                >
+                  <div className="flex-1 text-center sm:text-left">
+                    <h2 className="font-editorial text-xl font-bold text-[#06285C] dark:text-white">
+                      {b.title}
+                    </h2>
+                    {b.subtitle && (
+                      <p className="mt-1 text-sm text-[#4A628A] dark:text-[var(--dark-muted)]">
+                        {b.subtitle}
+                      </p>
+                    )}
+                  </div>
+                  {b.buttonText && (
+                    <Link
+                      to="/tests?type=Daily+Quiz"
+                      className="inline-flex h-10 shrink-0 items-center justify-center whitespace-nowrap rounded-full bg-[#FFC928] px-5 text-sm font-bold text-[#06285C] transition-colors hover:bg-[#eab308]"
+                    >
+                      {b.buttonText}
+                    </Link>
                   )}
                 </div>
-                {b.buttonText && (
-                  <Link
-                    to="/tests?type=Daily+Quiz"
-                    className="inline-flex h-10 shrink-0 items-center justify-center whitespace-nowrap rounded-xl bg-[var(--navy)] px-5 text-xs font-bold text-white transition-colors hover:bg-[var(--navy-soft)] sm:text-sm dark:bg-[var(--yellow)] dark:text-[var(--accent-ink)]"
-                  >
-                    {b.buttonText}
-                  </Link>
-                )}
-              </div>
-            ))}
-          </div>
-        </section>
-      )}
-
-      {/* Section 2: Browse by Exam Category ("Shop by Category" Rhythm) */}
-      {isSectionVisible('exams') && (
-        <motion.section
-          id="exam-categories"
-          {...SECTION_REVEAL}
-          className="mx-auto max-w-[1280px] px-4 pt-12 sm:px-6 lg:px-8"
-        >
-          <div className="text-center">
-            <div className="text-xs font-semibold tracking-wide text-[var(--navy)] dark:text-[var(--yellow)]">
-              Exam Tracks
-            </div>
-            <h2 className="mt-1 font-editorial text-2xl font-bold text-[var(--light-text)] sm:text-3xl dark:text-white">
-              {getSectionHeading('exams', t.home.exploreExamsTitle)}
-            </h2>
-            <p className="mx-auto mt-1.5 max-w-2xl text-sm text-[var(--light-muted)] dark:text-[var(--dark-muted)]">
-              {t.home.exploreExamsSub}
-            </p>
-          </div>
-
-          <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
-            <LayoutGroup id="home-exam-filters">
-              <div
-                ref={examFilterWheel.setRef}
-                className="no-scrollbar flex max-w-full flex-nowrap items-center gap-1 overflow-x-auto rounded-xl border border-[var(--light-line)] bg-[var(--light-surface)] p-1 sm:inline-flex sm:flex-wrap dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)]"
-              >
-                {filterChips.map((chip) => {
-                  const isActiveChip = examFilter === chip.id;
-                  return (
-                    <button
-                      key={chip.id}
-                      type="button"
-                      onClick={() => setExamFilter(chip.id)}
-                      aria-pressed={isActiveChip}
-                      className={`relative min-h-[40px] shrink-0 whitespace-nowrap rounded-lg px-3.5 py-1.5 text-xs font-semibold transition-colors sm:min-h-[36px] sm:text-sm ${
-                        isActiveChip
-                          ? 'text-white dark:text-[var(--accent-ink)]'
-                          : 'text-[var(--light-muted)] hover:bg-[var(--light-soft)] hover:text-[var(--navy)] dark:text-[var(--dark-muted)] dark:hover:bg-[var(--dark-soft)] dark:hover:text-white'
-                      }`}
-                    >
-                      {isActiveChip && (
-                        <motion.span
-                          layoutId="homeExamFilterPill"
-                          transition={{ type: 'spring', stiffness: 460, damping: 34 }}
-                          aria-hidden="true"
-                          className="absolute inset-0 rounded-lg bg-[var(--navy)] shadow-xs dark:bg-[var(--yellow)]"
-                        />
-                      )}
-                      <span className="relative z-10">{chip.label}</span>
-                    </button>
-                  );
-                })}
-              </div>
-            </LayoutGroup>
-
-            <div className="flex items-center gap-3">
-              {targetExamId !== 'all' && (
-                <button
-                  type="button"
-                  onClick={() => setTargetExamId('all')}
-                  className="text-xs font-bold text-[var(--navy)] hover:underline dark:text-[var(--yellow)]"
-                >
-                  Clear filter
-                </button>
-              )}
-              <Link
-                to="/exams"
-                className="inline-flex items-center gap-1 whitespace-nowrap rounded-lg border border-[var(--light-line)] bg-[var(--light-surface)] px-3 py-1.5 text-xs font-bold text-[var(--navy)] transition-colors hover:bg-[var(--light-soft)] dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)] dark:text-[var(--yellow)]"
-              >
-                <span>{t.common.viewAll}</span>
-                <ArrowRight className="h-3.5 w-3.5" />
-              </Link>
-            </div>
-          </div>
-
-          <div className="mt-5">
-            {filteredExams.length === 0 ? (
-              <EmptyState
-                onReset={() => {
-                  setExamFilter('All');
-                  setExamSearch('');
-                  setTargetExamId('all');
-                }}
-              />
-            ) : (
-              <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
-                {filteredExams.map((exam, idx) => (
-                  <motion.div
-                    key={`${examFilter}-${exam.id}`}
-                    initial={{ opacity: 0, y: 10 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{
-                      duration: 0.28,
-                      delay: Math.min(idx * 0.03, 0.18),
-                      ease: [0.16, 1, 0.3, 1],
-                    }}
-                    className="h-full"
-                  >
-                    <Link
-                      to={`/exams/${exam.id}`}
-                      className="group flex h-full flex-col justify-between rounded-2xl border border-[var(--light-line)] bg-[var(--light-surface)] p-4 transition-all duration-200 hover:-translate-y-1 hover:border-[var(--navy)]/50 hover:shadow-md dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)] dark:hover:border-[var(--yellow)]/60"
-                    >
-                      <div>
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="grid h-10 w-10 place-items-center rounded-full border border-[var(--light-line)] bg-[var(--light-soft)] text-[var(--navy)] transition-colors group-hover:bg-[var(--navy)] group-hover:text-[var(--yellow)] dark:border-[var(--dark-line)] dark:bg-[var(--dark-soft)] dark:text-[var(--yellow)]">
-                            <BookOpen className="h-4 w-4" />
-                          </span>
-                          <span className="text-[11px] font-medium text-[var(--light-muted)] dark:text-[var(--dark-muted)]">
-                            {exam.group === 'State & WB' ? 'State / WB' : exam.group}
-                          </span>
-                        </div>
-                        <h3 className="mt-3 font-display text-sm font-bold text-[var(--light-text)] sm:text-base dark:text-white">
-                          {exam.name}
-                        </h3>
-                        <p className="mt-1 line-clamp-2 text-xs text-[var(--light-muted)] dark:text-[var(--dark-muted)]">
-                          {exam.description}
-                        </p>
-                      </div>
-
-                      <div className="mt-4 flex items-center justify-between border-t border-[var(--light-line)]/70 pt-2.5 font-mono-num text-[11px] text-[var(--light-muted)] dark:border-[var(--dark-line)] dark:text-[var(--dark-muted)]">
-                        <span>{exam.mocksCount} Mocks</span>
-                        <span className="font-sans font-bold text-[var(--navy)] dark:text-[var(--yellow)]">
-                          Explore →
-                        </span>
-                      </div>
-                    </Link>
-                  </motion.div>
-                ))}
-              </div>
-            )}
-          </div>
-        </motion.section>
-      )}
-
-      {/* Section 3: Practice by Time & Format ("Shop by Price" 6-Card Strip Rhythm) */}
-      <motion.section {...SECTION_REVEAL} className="mx-auto max-w-[1280px] px-4 pt-12 sm:px-6 lg:px-8">
-        <div className="text-center">
-          <div className="text-xs font-semibold tracking-wide text-[var(--navy)] dark:text-[var(--yellow)]">
-            Quick Study Modes
-          </div>
-          <h2 className="mt-1 font-editorial text-2xl font-bold text-[var(--light-text)] sm:text-3xl dark:text-white">
-            Practice by Time &amp; Format
-          </h2>
-          <p className="mt-1 text-sm text-[var(--light-muted)] dark:text-[var(--dark-muted)]">
-            Pick a quick sprint or full-length exam module tailored to your schedule today
-          </p>
-        </div>
-
-        <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-          {[
-            { label: '5-Min Daily Quiz', sub: '10 Quick MCQs', to: '/tests?type=Daily+Quiz' },
-            { label: '15-Min Sectional', sub: 'Topic Accuracy', to: '/tests?type=Sectional+Test' },
-            { label: 'Full Mock Test', sub: 'Real Exam Timer', to: '/tests?type=Mock+Test' },
-            { label: 'Digital OMR Sheet', sub: 'Bubble & Score', to: '/tests?mode=omr' },
-            { label: 'Free PDF Notes', sub: 'Offline Capsules', to: '/materials' },
-            { label: 'WPM Typing Test', sub: 'SSC & Clerkship', to: '/typing' },
-          ].map((slot, idx) => (
-            <motion.div
-              key={slot.label}
-              initial={{ opacity: 0, y: 14 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, amount: 0.05 }}
-              transition={{ duration: 0.34, delay: idx * 0.04, ease: [0.16, 1, 0.3, 1] }}
-              className="h-full"
-            >
-              <Link
-                to={slot.to}
-                className="group flex h-full flex-col items-center justify-between rounded-2xl border border-[var(--light-line)] bg-[var(--light-surface)] px-3 py-5 text-center transition-all duration-200 hover:-translate-y-1 hover:border-[var(--navy)] hover:shadow-md dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)] dark:hover:border-[var(--yellow)]"
-              >
-                <div>
-                  <div className="text-[11px] font-medium text-[var(--light-muted)] dark:text-[var(--dark-muted)]">
-                    {slot.sub}
-                  </div>
-                  <div className="mt-1.5 font-editorial text-base font-bold text-[var(--navy)] dark:text-[var(--dark-text)]">
-                    {slot.label}
-                  </div>
-                </div>
-                <span className="mt-3 text-[11px] font-bold tracking-wide text-[var(--light-text)] group-hover:text-[var(--navy)] dark:text-[var(--yellow)]">
-                  START NOW →
-                </span>
-              </Link>
-            </motion.div>
-          ))}
-        </div>
-      </motion.section>
-
-      {/* Section 4: Curated Study Collections (3 Showcase Cards) */}
-      <motion.section {...SECTION_REVEAL} className="mx-auto max-w-[1280px] px-4 pt-12 sm:px-6 lg:px-8">
-        <div className="text-center">
-          <div className="text-xs font-semibold tracking-wide text-[var(--navy)] dark:text-[var(--yellow)]">
-            Focused Pathways
-          </div>
-          <h2 className="mt-1 font-editorial text-2xl font-bold text-[var(--light-text)] sm:text-3xl dark:text-white">
-            Curated Study Collections
-          </h2>
-          <p className="mt-1 text-sm text-[var(--light-muted)] dark:text-[var(--dark-muted)]">
-            Organized tracks for State Civil Services, Central Govt &amp; Computer Skill Exams
-          </p>
-        </div>
-
-        <div className="mt-6 grid grid-cols-1 gap-4 md:grid-cols-3">
-          {[
-            {
-              title: 'WB Govt & State Exams',
-              sub: 'WBCS, WBP Constable, SI, Clerkship & Miscellaneous',
-              to: '/exams/wbpsc',
-              cta: 'Explore WB Track',
-              badge: 'West Bengal Special',
-              gradient: 'from-[#4B0B18] via-[var(--navy)] to-[#8C1B32]',
-              icon: Award,
-            },
-            {
-              title: 'Central Govt · SSC & RRB',
-              sub: 'SSC CGL, CHSL, MTS, GD & Railway NTPC / Group D',
-              to: '/exams/ssc',
-              cta: 'Explore Central Track',
-              badge: 'All India Exams',
-              gradient: 'from-[var(--navy)] via-[#7A182B] to-[#540D1B]',
-              icon: Trophy,
-            },
-            {
-              title: 'Computer & Typing Prep',
-              sub: 'MS Office, Shortcuts, DBMS, Networking & Live WPM Drills',
-              to: '/exams/computer',
-              cta: 'Explore Computer Track',
-              badge: 'Skill & CBT Ready',
-              gradient: 'from-[#3B0A15] via-[#5D1020] to-[#7D192E]',
-              icon: Cpu,
-            },
-          ].map((col, idx) => {
-            const Icon = col.icon;
-            return (
-              <motion.div
-                key={col.title}
-                initial={{ opacity: 0, y: 16 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true, amount: 0.05 }}
-                transition={{ duration: 0.36, delay: idx * 0.06, ease: [0.16, 1, 0.3, 1] }}
-                className="h-full"
-              >
-                <Link
-                  to={col.to}
-                  className={`group relative flex h-full min-h-[220px] flex-col justify-between overflow-hidden rounded-2xl border border-[var(--navy-soft)] bg-gradient-to-br ${col.gradient} p-6 text-[var(--dark-text)] shadow-sm transition-all duration-200 hover:-translate-y-1 hover:shadow-lg dark:border-[var(--dark-line)]`}
-                >
-                  <div className="flex items-start justify-between gap-3">
-                    <span className="text-xs font-semibold text-[var(--yellow)]">{col.badge}</span>
-                    <span className="grid h-11 w-11 place-items-center rounded-2xl border border-white/15 bg-white/10 text-[var(--yellow)] transition-transform duration-200 group-hover:scale-105">
-                      <Icon className="h-5 w-5" />
-                    </span>
-                  </div>
-
-                  <div className="mt-6">
-                    <h3 className="font-editorial text-xl font-bold text-white sm:text-2xl">
-                      {col.title}
-                    </h3>
-                    <p className="mt-1.5 text-xs leading-relaxed text-[var(--light-soft)]/90 sm:text-sm">
-                      {col.sub}
-                    </p>
-                    <div className="mt-4 inline-flex items-center gap-1.5 text-xs font-bold text-[var(--yellow)] group-hover:underline">
-                      <span>{col.cta}</span>
-                      <ArrowRight className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-0.5" />
-                    </div>
-                  </div>
-                </Link>
-              </motion.div>
-            );
-          })}
-        </div>
-      </motion.section>
-
-      {/* Section 5: Trending Tests Carousel ("Trending Now" Rhythm) */}
-      {isSectionVisible('mocks') && (
-        <motion.section {...SECTION_REVEAL} className="mx-auto max-w-[1280px] px-4 pt-12 sm:px-6 lg:px-8">
-          <div className="flex flex-wrap items-end justify-between gap-4">
-            <div>
-              <div className="text-xs font-semibold text-[var(--navy)] dark:text-[var(--yellow)]">
-                Most Attempted
-              </div>
-              <h2 className="mt-0.5 font-editorial text-2xl font-bold text-[var(--light-text)] sm:text-3xl dark:text-white">
-                {getSectionHeading('mocks', 'Trending Mock Tests')}
-              </h2>
-              <p className="mt-1 text-sm text-[var(--light-muted)] dark:text-[var(--dark-muted)]">
-                {t.home.popularMocksSub}
-              </p>
-            </div>
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={() => scrollTrack(trendingScroll.ref, -1)}
-                aria-label="Scroll tests left"
-                className="hidden h-9 w-9 items-center justify-center rounded-full border border-[var(--light-line)] bg-[var(--light-surface)] text-[var(--navy)] hover:bg-[var(--light-soft)] sm:inline-flex dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)] dark:text-[var(--yellow)]"
-              >
-                <ChevronLeft className="h-4 w-4" />
-              </button>
-              <button
-                type="button"
-                onClick={() => scrollTrack(trendingScroll.ref, 1)}
-                aria-label="Scroll tests right"
-                className="hidden h-9 w-9 items-center justify-center rounded-full border border-[var(--light-line)] bg-[var(--light-surface)] text-[var(--navy)] hover:bg-[var(--light-soft)] sm:inline-flex dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)] dark:text-[var(--yellow)]"
-              >
-                <ChevronRight className="h-4 w-4" />
-              </button>
-              <Link
-                to="/tests"
-                className="inline-flex h-9 items-center gap-1 whitespace-nowrap rounded-lg border border-[var(--light-line)] bg-[var(--light-surface)] px-3.5 text-xs font-bold text-[var(--navy)] hover:bg-[var(--light-soft)] dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)] dark:text-[var(--yellow)]"
-              >
-                <span>{t.common.viewAll}</span>
-                <ArrowRight className="h-3.5 w-3.5" />
-              </Link>
-            </div>
-          </div>
-
-          <div
-            ref={trendingScroll.setRef}
-            className="no-scrollbar mt-5 flex gap-4 overflow-x-auto pb-2 pt-1"
-          >
-            {prioritizedTests.map((test) => {
-              const count =
-                test.questionCount ??
-                test.questionLimit ??
-                (test.questionIds && test.questionIds.length > 0
-                  ? state.questions.filter(
-                      (q) => q.published && test.questionIds?.includes(q.id)
-                    ).length
-                  : test.type === 'Daily Quiz'
-                    ? 10
-                    : test.type === 'Mock Test'
-                      ? 50
-                      : state.questions.filter(
-                          (q) => q.published && test.subjectKeys.includes(q.subjectKey)
-                        ).length);
-
-              return (
-                <div
-                  key={test.id}
-                  className="flex w-[275px] shrink-0 snap-start flex-col justify-between rounded-2xl border border-[var(--light-line)] bg-[var(--light-surface)] p-5 shadow-xs transition-all duration-200 hover:-translate-y-1 hover:border-[var(--navy)]/50 hover:shadow-md sm:w-[295px] dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)]"
-                >
-                  <div>
-                    <div className="flex items-center justify-between gap-2 text-xs font-semibold text-[var(--navy)] dark:text-[var(--yellow)]">
-                      <span>{test.type}</span>
-                      <span className="font-mono-num text-[var(--light-muted)] dark:text-[var(--dark-muted)]">
-                        {test.negativeMarking > 0 ? `-${test.negativeMarking} Neg.` : 'No Neg.'}
-                      </span>
-                    </div>
-                    <h3 className="mt-2 line-clamp-2 font-display text-base font-bold text-[var(--light-text)] dark:text-white">
-                      {test.name}
-                    </h3>
-                    <div className="mt-3 flex items-center gap-2.5 font-mono-num text-xs text-[var(--light-muted)] dark:text-[var(--dark-muted)]">
-                      <span>
-                        <strong className="text-[var(--light-text)] dark:text-white">{count}</strong>{' '}
-                        {t.common.questionsCount}
-                      </span>
-                      <span aria-hidden="true">·</span>
-                      <span>
-                        <strong className="text-[var(--light-text)] dark:text-white">{test.minutes}</strong>{' '}
-                        {t.common.minutes}
-                      </span>
-                    </div>
-                    <TestCardPracticeRow testId={test.id} compact />
-                  </div>
-
-                  <div className="mt-5">
-                    <Link
-                      to={`/tests?start=${test.id}`}
-                      className="inline-flex h-10 w-full items-center justify-center rounded-xl bg-[var(--navy)] px-4 text-xs font-bold text-white transition-colors hover:bg-[var(--navy-soft)] sm:text-sm dark:bg-[var(--yellow)] dark:text-[var(--accent-ink)] dark:hover:bg-[var(--yellow-hover)]"
-                    >
-                      {t.home.startTest}
-                    </Link>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </motion.section>
-      )}
-
-      {/* Section 6: Watch & Learn — Full 16:9 Thumbnail Video Carousel */}
-      <motion.section {...SECTION_REVEAL} className="mx-auto max-w-[1280px] px-4 pt-12 sm:px-6 lg:px-8">
-        <div className="flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <div className="text-xs font-semibold tracking-wide text-[var(--navy)] dark:text-[var(--yellow)]">
-              দেখুন ও শিখুন · Watch &amp; Learn
-            </div>
-            <h2 className="mt-0.5 font-editorial text-2xl font-bold text-[var(--light-text)] sm:text-3xl dark:text-white">
-              Quick Concept Reels &amp; Video Classes
-            </h2>
-            <p className="mt-1 text-sm text-[var(--light-muted)] dark:text-[var(--dark-muted)]">
-              Tap any video to watch bite-sized GK tricks, reasoning shortcuts &amp; class explanations
-            </p>
-          </div>
-
-          {reelVideos.length > 0 && (
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={() => scrollTrack(reelsScroll.ref, -1)}
-                aria-label="Scroll videos left"
-                className="hidden h-9 w-9 items-center justify-center rounded-full border border-[var(--light-line)] bg-[var(--light-surface)] text-[var(--navy)] hover:bg-[var(--light-soft)] sm:inline-flex dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)] dark:text-[var(--yellow)]"
-              >
-                <ChevronLeft className="h-4 w-4" />
-              </button>
-              <button
-                type="button"
-                onClick={() => scrollTrack(reelsScroll.ref, 1)}
-                aria-label="Scroll videos right"
-                className="hidden h-9 w-9 items-center justify-center rounded-full border border-[var(--light-line)] bg-[var(--light-surface)] text-[var(--navy)] hover:bg-[var(--light-soft)] sm:inline-flex dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)] dark:text-[var(--yellow)]"
-              >
-                <ChevronRight className="h-4 w-4" />
-              </button>
-              <Link
-                to="/videos"
-                className="inline-flex h-9 items-center gap-1 whitespace-nowrap rounded-lg border border-[var(--light-line)] bg-[var(--light-surface)] px-3.5 text-xs font-bold text-[var(--navy)] hover:bg-[var(--light-soft)] dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)] dark:text-[var(--yellow)]"
-              >
-                <span>Open Full Video Library</span>
-                <ArrowRight className="h-3.5 w-3.5" />
-              </Link>
-            </div>
+              ))}
+            </section>
           )}
-        </div>
 
-        {reelVideos.length > 0 ? (
-          <div
-            ref={reelsScroll.setRef}
-            className="no-scrollbar mt-5 flex gap-4 overflow-x-auto pb-2"
-          >
-            {reelVideos.map((vid) => (
-              <button
-                key={vid.id}
-                type="button"
-                onClick={() => {
-                  recordVideoWatch(vid.id);
-                  setActiveReelVideo(vid);
-                }}
-                className="group flex w-[290px] shrink-0 flex-col overflow-hidden rounded-2xl border border-[var(--light-line)] bg-[var(--light-surface)] text-left shadow-xs transition-all hover:-translate-y-0.5 hover:border-[var(--navy)]/50 hover:shadow-md sm:w-[325px] dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)] dark:hover:border-[var(--yellow)]/60"
-              >
-                <div className="relative aspect-video w-full overflow-hidden bg-[var(--navy)]">
-                  <YouTubeThumbnail
-                    videoId={vid.youtubeVideoId}
-                    customThumbnailUrl={vid.thumbnailUrl}
-                    title={vid.title}
-                    className="transition-transform duration-300 group-hover:scale-[1.03]"
-                  />
-                  <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-black/25 opacity-0 transition-opacity group-hover:opacity-100">
-                    <span className="flex h-11 w-11 items-center justify-center rounded-full bg-[var(--yellow)] text-[var(--accent-ink)] shadow-lg">
-                      <Play className="ml-0.5 h-5 w-5 fill-current" />
-                    </span>
-                  </div>
-                </div>
-
-                <div className="flex flex-1 flex-col justify-between p-4">
-                  <div>
-                    <div className="flex flex-wrap items-center gap-1.5 text-xs font-semibold text-[var(--navy)] dark:text-[var(--yellow)]">
-                      <span>{vid.category}</span>
-                      {vid.duration && (
-                        <>
-                          <span aria-hidden="true">·</span>
-                          <span className="font-mono-num text-[var(--light-muted)] dark:text-[var(--dark-muted)]">
-                            {vid.duration}
-                          </span>
-                        </>
-                      )}
-                      {vid.isShort && (
-                        <>
-                          <span aria-hidden="true">·</span>
-                          <span className="text-[var(--light-muted)] dark:text-[var(--dark-muted)]">
-                            Short
-                          </span>
-                        </>
-                      )}
-                    </div>
-                    <h3 className="mt-1.5 line-clamp-2 font-display text-sm font-bold leading-snug text-[var(--light-text)] group-hover:text-[var(--navy)] sm:text-base dark:text-white dark:group-hover:text-[var(--yellow)]">
-                      {vid.title}
-                    </h3>
-                  </div>
-
-                  <div className="mt-3 inline-flex items-center gap-1.5 text-xs font-bold text-[var(--navy)] dark:text-[var(--yellow)]">
-                    <Play className="h-3.5 w-3.5 fill-current" />
-                    <span>Watch Video</span>
-                    <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
-                  </div>
-                </div>
-              </button>
-            ))}
-          </div>
-        ) : (
-          <div className="mt-5 rounded-2xl border border-[var(--light-line)] bg-[var(--light-surface)] p-6 text-center dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)]">
-            <Link
-              to="/videos"
-              className="inline-flex items-center gap-2 rounded-xl bg-[var(--navy)] px-5 py-2.5 text-sm font-bold text-white"
-            >
-              <Video className="h-4 w-4 text-[var(--yellow)]" />
-              <span>Explore Video Classes</span>
-            </Link>
-          </div>
-        )}
-      </motion.section>
-
-      {/* Section 7: Scheduled / Live Mega Mock Highlight Banner ("Best Sellers" Banner Rhythm) */}
-      <MegaMockBanner />
-
-      {/* Section 8: Daily GK Quiz Challenge Strip */}
-      <motion.section {...SECTION_REVEAL} className="mx-auto max-w-[1280px] px-4 pt-8 sm:px-6 lg:px-8">
-        <div className="flex flex-col justify-between gap-5 rounded-2xl border border-[var(--yellow)]/50 bg-[var(--light-soft)] p-6 sm:flex-row sm:items-center dark:border-[var(--yellow)]/30 dark:bg-[var(--dark-surface)]">
-          <div className="flex items-start gap-4">
-            <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-[var(--navy)] text-[var(--yellow)] shadow-xs">
-              <Flame className="h-6 w-6" />
-            </span>
-            <div>
-              <div className="flex flex-wrap items-center gap-2 text-xs font-bold text-[var(--navy)] dark:text-[var(--yellow)]">
-                <span>Daily GK Quiz Challenge</span>
-                <span aria-hidden="true">·</span>
-                <span className="font-mono-num">
-                  {dailyQuizQuestionCount} Questions · {dailyQuizTest?.minutes || 10} Min
-                </span>
-                {state.testHistory.length > 0 && (
-                  <>
-                    <span aria-hidden="true">·</span>
-                    <span className="text-[#16A36A]">
-                      {state.testHistory.length} Completed
-                    </span>
-                  </>
-                )}
-              </div>
-              <h2 className="mt-1 font-editorial text-xl font-bold text-[var(--light-text)] sm:text-2xl dark:text-white">
-                {dailyQuizTest ? dailyQuizTest.name : 'Daily Current Affairs & Static GK Sprint'}
-              </h2>
-              <p className="mt-1 text-sm text-[var(--light-muted)] dark:text-[var(--dark-muted)]">
-                Build daily accuracy across Indian Polity, History, West Bengal GK, Geography &amp; Computer basics.
-              </p>
-              <TestCardPracticeRow testId={dailyQuizTest ? dailyQuizTest.id : 'daily_gk'} />
-            </div>
-          </div>
-
-          <Link
-            to={dailyQuizTest ? `/tests?start=${dailyQuizTest.id}` : '/tests?type=Daily+Quiz'}
-            className="inline-flex h-11 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-[var(--navy)] px-6 text-sm font-bold text-white transition-colors hover:bg-[var(--navy-soft)] dark:bg-[var(--yellow)] dark:text-[var(--accent-ink)] dark:hover:bg-[var(--yellow-hover)]"
-          >
-            <HelpCircle className="h-4 w-4 text-[var(--yellow)] dark:text-[var(--accent-ink)]" />
-            <span>Take the Quiz</span>
-          </Link>
-        </div>
-      </motion.section>
-
-      {/* Section 9: Study Materials Carousel + Learning Hub */}
-      <motion.section {...SECTION_REVEAL} className="mx-auto max-w-[1280px] px-4 pt-12 sm:px-6 lg:px-8">
-        <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[var(--light-line)] pb-4 dark:border-[var(--dark-line)]">
-          <div>
-            <div className="text-xs font-semibold text-[var(--navy)] dark:text-[var(--yellow)]">
-              PDF Notes &amp; Practice Modules
-            </div>
-            <h2 className="mt-0.5 font-editorial text-2xl font-bold text-[var(--light-text)] sm:text-3xl dark:text-white">
-              Study Materials &amp; Learning Hub
-            </h2>
-            <p className="mt-1 text-sm text-[var(--light-muted)] dark:text-[var(--dark-muted)]">
-              Download revision PDFs and practice across Computer Knowledge, Flashcards, Typing &amp; Current Affairs.
-            </p>
-          </div>
-          <div className="flex items-center gap-2">
-            {featuredMaterials.length > 3 && (
-              <>
-                <button
-                  type="button"
-                  onClick={() => scrollTrack(notesScroll.ref, -1)}
-                  aria-label="Scroll notes left"
-                  className="hidden h-9 w-9 items-center justify-center rounded-full border border-[var(--light-line)] bg-[var(--light-surface)] text-[var(--navy)] hover:bg-[var(--light-soft)] sm:inline-flex dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)] dark:text-[var(--yellow)]"
-                >
-                  <ChevronLeft className="h-4 w-4" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => scrollTrack(notesScroll.ref, 1)}
-                  aria-label="Scroll notes right"
-                  className="hidden h-9 w-9 items-center justify-center rounded-full border border-[var(--light-line)] bg-[var(--light-surface)] text-[var(--navy)] hover:bg-[var(--light-soft)] sm:inline-flex dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)] dark:text-[var(--yellow)]"
-                >
-                  <ChevronRight className="h-4 w-4" />
-                </button>
-              </>
-            )}
-            <Link
-              to="/materials"
-              className="inline-flex h-9 items-center gap-1 whitespace-nowrap rounded-lg border border-[var(--light-line)] bg-[var(--light-surface)] px-3.5 text-xs font-bold text-[var(--navy)] hover:bg-[var(--light-soft)] dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)] dark:text-[var(--yellow)]"
-            >
-              <span>All Study Notes</span>
-              <ArrowRight className="h-3.5 w-3.5" />
-            </Link>
-          </div>
-        </div>
-
-        {/* Horizontal Carousel for Study Materials */}
-        {featuredMaterials.length > 0 && (
-          <div
-            ref={notesScroll.setRef}
-            className="no-scrollbar mt-5 flex gap-4 overflow-x-auto pb-2"
-          >
-            {featuredMaterials.map((mat) => (
-              <div
-                key={mat.id}
-                className="flex w-[280px] shrink-0 snap-start flex-col justify-between overflow-hidden rounded-2xl border border-[var(--light-line)] bg-[var(--light-surface)] shadow-xs transition-all hover:border-[var(--navy)]/40 hover:shadow-md sm:w-[305px] dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)] dark:hover:border-[var(--yellow)]/50"
-              >
-                <div>
-                  <Link to={`/materials?mat=${encodeURIComponent(mat.id)}`} className="block">
-                    <MaterialThumbnail material={mat} />
-                  </Link>
-                  <div className="p-4">
-                    <div className="text-xs font-semibold text-[var(--light-muted)] dark:text-[var(--dark-muted)]">
-                      {mat.subject} · {mat.pages ? `${mat.pages} Pages` : 'PDF'}
-                    </div>
-                    <h3 className="mt-1 line-clamp-2 font-display text-base font-bold text-[var(--navy)] dark:text-white">
-                      {mat.title}
-                    </h3>
-                    <p className="mt-1 line-clamp-2 text-xs text-[var(--light-muted)] dark:text-[var(--dark-muted)]">
-                      {mat.summary}
-                    </p>
-                    <div className="mt-2.5 flex items-center gap-3 text-[11px] font-semibold text-[var(--light-muted)] dark:text-[var(--dark-muted)]">
-                      <span className="inline-flex items-center gap-1">
-                        <Eye className="h-3.5 w-3.5 text-[var(--navy)] dark:text-[var(--yellow)]" />
-                        <span className="font-mono-num text-[var(--light-text)] dark:text-white">
-                          {(mat.viewCount || 0).toLocaleString()}
-                        </span>
-                        <span>views</span>
-                      </span>
-                      <span aria-hidden="true">·</span>
-                      <span className="inline-flex items-center gap-1">
-                        <Download className="h-3.5 w-3.5 text-[#16A36A]" />
-                        <span className="font-mono-num text-[var(--light-text)] dark:text-white">
-                          {(mat.downloadCount || 0).toLocaleString()}
-                        </span>
-                        <span>downloads</span>
-                      </span>
-                    </div>
-                  </div>
-                </div>
-                <div className="px-4 pb-4">
-                  <Link
-                    to={`/materials?mat=${encodeURIComponent(mat.id)}`}
-                    className="inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-xl bg-[var(--light-soft)] px-3.5 text-xs font-bold text-[var(--navy)] transition-colors hover:bg-[var(--navy)] hover:text-white dark:bg-[var(--dark-soft)] dark:text-white dark:hover:bg-[var(--yellow)] dark:hover:text-[var(--accent-ink)]"
-                  >
-                    <FileText className="h-3.5 w-3.5" />
-                    <span>Open Notes</span>
-                  </Link>
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
-
-        {/* 8 Learning Hub Cards */}
-        <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {[
-            {
-              to: '/flashcards',
-              title: 'Audio Revision Flashcards',
-              desc: `${publishedFlashcardsCount} cards with hands-free audio listen mode for Polity, History & GK.`,
-              icon: Layers,
-            },
-            {
-              to: '/cheatsheets',
-              title: 'Formula & Shortcut Sheets',
-              desc: 'Instant search & print sheets for Maths formulas, Reasoning, Articles & Shortcuts.',
-              icon: Sparkles,
-            },
-            {
-              to: '/cutoffs',
-              title: 'Cutoff & Safe Score Guide',
-              desc: 'UR/OBC/SC/ST exam cutoff benchmarks with live net score & negative calculator.',
-              icon: Target,
-            },
-            {
-              to: '/tests?type=Previous-Year+Paper',
-              title: 'Year-Wise PYQ Archive',
-              desc: 'Filter 2022–2024 WBCS, SSC, RRB & WBP previous-year papers & challenge friends.',
-              icon: BookOpen,
-            },
-            {
-              to: '/exams/computer',
-              title: 'Computer Knowledge',
-              desc: 'MS Office, Shortcuts, Networking, DBMS & Cyber Security questions.',
-              icon: Cpu,
-            },
-            {
-              to: '/typing',
-              title: 'Typing Practice',
-              desc: 'Timed WPM & accuracy test tailored for SSC CHSL, CGL & WB Clerkship.',
-              icon: Keyboard,
-            },
-            {
-              to: '/affairs',
-              title: 'Current Affairs',
-              desc: 'Daily news capsules and monthly exam-focused summaries.',
-              icon: Newspaper,
-            },
-            {
-              to: '/courses',
-              title: 'Free Video Courses',
-              desc: `${publishedCoursesCount} curated playlists for Maths, Reasoning, English & GK.`,
-              icon: Video,
-            },
-          ].map((hub, idx) => {
-            const Icon = hub.icon;
-            return (
-              <motion.div
-                key={hub.title}
-                initial={{ opacity: 0, y: 14 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true, amount: 0.05 }}
-                transition={{ duration: 0.34, delay: Math.min(idx * 0.04, 0.24), ease: [0.16, 1, 0.3, 1] }}
-                className="h-full"
-              >
-                <Link
-                  to={hub.to}
-                  className="group flex h-full items-start gap-3.5 rounded-2xl border border-[var(--light-line)] bg-[var(--light-surface)] p-5 transition-all duration-200 hover:-translate-y-1 hover:border-[var(--navy)]/50 hover:shadow-md dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)] dark:hover:border-[var(--yellow)]/50"
-                >
-                  <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[var(--light-soft)] text-[var(--navy)] transition-colors group-hover:bg-[var(--navy)] group-hover:text-[var(--yellow)] dark:bg-[var(--dark-soft)] dark:text-[var(--yellow)]">
-                    <Icon className="h-5 w-5" />
-                  </span>
-                  <div className="min-w-0">
-                    <h3 className="font-display text-base font-bold text-[var(--navy)] dark:text-white">
-                      {hub.title}
-                    </h3>
-                    <p className="mt-1 text-xs leading-relaxed text-[var(--light-muted)] dark:text-[var(--dark-muted)]">
-                      {hub.desc}
-                    </p>
-                  </div>
-                </Link>
-              </motion.div>
-            );
-          })}
-        </div>
-      </motion.section>
-
-      {/* Section 10: Daily GK Question & Leaderboard Preview */}
-      {isSectionVisible('quiz') && (
-        <motion.section {...SECTION_REVEAL} className="mx-auto max-w-[1280px] px-4 pt-12 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-1 items-stretch gap-6 lg:grid-cols-2">
-            {/* Daily GK Question */}
-            <div className="flex flex-col">
-              <div className="border-b border-[var(--light-line)] pb-3 dark:border-[var(--dark-line)]">
-                <h2 className="font-editorial text-2xl font-bold text-[var(--light-text)] dark:text-white">
-                  {getSectionHeading('quiz', t.home.dailyGkTitle)}
+          {/* Section 3: Explore exam categories — 8 Circular Badge Cards */}
+          {isSectionVisible('exams') && (
+            <motion.section id="exam-categories" {...SECTION_REVEAL}>
+              <div className="mb-6 text-center">
+                <h2 className="font-editorial text-[28px] font-bold leading-tight text-[#06285C] sm:text-[34px] dark:text-white">
+                  {getSectionHeading('exams', 'Explore exam categories')}
                 </h2>
-                <p className="mt-1 text-sm text-[var(--light-muted)] dark:text-[var(--dark-muted)]">
-                  {t.home.dailyGkSub}
+                <p className="mt-1 text-[15px] text-[#4A628A] dark:text-[var(--dark-muted)]">
+                  Choose your target exam and start your preparation journey
                 </p>
               </div>
 
-              <div className="mt-4 flex-1 rounded-2xl border border-[var(--light-line)] bg-[var(--light-surface)] p-5 shadow-xs dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)]">
-                <DemoLabel />
-                <h3 className="mt-2 font-display text-lg font-bold text-[var(--light-text)] dark:text-white">
-                  {t.home.dailyGkQuestion}
-                </h3>
-                <div className="mt-4 space-y-2">
-                  {t.home.dailyGkOptions.map((opt, idx) => {
-                    const isCorrect = idx === 1;
-                    const isSel = gkSelected === idx;
-                    let cls =
-                      'border-[var(--light-line)] bg-white text-[var(--light-text)] hover:border-[var(--navy)] hover:bg-[var(--light-bg)] dark:border-[var(--dark-line)] dark:bg-[var(--dark-bg)] dark:text-[var(--dark-text)] dark:hover:border-[var(--yellow)]';
-                    if (gkSelected !== null) {
-                      if (isCorrect)
-                        cls =
-                          'border-[#16A36A] bg-emerald-50 text-emerald-950 dark:bg-emerald-950/40 dark:text-emerald-200';
-                      else if (isSel)
-                        cls =
-                          'border-[#E5484D] bg-red-50 text-red-950 dark:bg-red-950/40 dark:text-red-200';
-                    }
-                    return (
-                      <button
-                        key={opt}
-                        type="button"
-                        onClick={() => {
-                          if (gkSelected === null) setGkSelected(idx);
-                        }}
-                        className={`block w-full rounded-xl border px-4 py-2.5 text-left text-sm font-medium transition-colors ${cls}`}
-                      >
-                        {opt}
-                      </button>
-                    );
-                  })}
-                </div>
-                {gkSelected !== null && (
-                  <p
-                    className={`mt-3 text-xs font-semibold ${
-                      gkSelected === 1 ? 'text-[#16A36A]' : 'text-[#E5484D]'
-                    }`}
-                  >
-                    {gkSelected === 1 ? t.home.dailyGkCorrect : t.home.dailyGkWrong}
-                  </p>
-                )}
-                <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--light-line)] pt-3.5 dark:border-[var(--dark-line)]">
-                  <span className="text-xs font-medium text-[var(--light-muted)] dark:text-[var(--dark-muted)]">
-                    Want to challenge friends live?
-                  </span>
+              <div className="grid grid-cols-2 gap-4 sm:grid-cols-4 lg:grid-cols-8">
+                {examCards.map((exam) => (
                   <Link
-                    to="/battle"
-                    className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-[var(--navy)] px-3.5 text-xs font-bold text-[var(--yellow)] transition-colors hover:bg-[var(--navy-soft)]"
+                    key={exam.label}
+                    to={exam.to}
+                    className={`${CARD_SURFACE} group flex flex-col items-center px-2 py-[18px] text-center font-bold text-[#06285C] transition-all duration-200 hover:-translate-y-0.5 hover:border-[#0B5ED7]/45 dark:text-white dark:hover:border-[#FFC928]/50`}
                   >
-                    <Swords className="h-3.5 w-3.5" />
-                    <span>1v1 Quiz Battle</span>
+                    <span
+                      aria-hidden="true"
+                      className="mb-2.5 flex h-14 w-14 items-center justify-center rounded-full bg-[#EAF1FD] text-[14px] font-extrabold text-[#0B5ED7] transition-colors group-hover:bg-[#0B5ED7] group-hover:text-white dark:bg-[#132C52] dark:text-[#FFC928] dark:group-hover:bg-[#FFC928] dark:group-hover:text-[#06285C]"
+                    >
+                      {exam.abbr}
+                    </span>
+                    <span className="text-[14px] leading-snug">{exam.label}</span>
+                  </Link>
+                ))}
+              </div>
+            </motion.section>
+          )}
+
+          {/* Section 4: Daily GK Quiz Challenge Gradient Banner */}
+          <motion.section
+            {...SECTION_REVEAL}
+            className="mt-10 flex flex-wrap items-center justify-between gap-5 rounded-[18px] bg-[linear-gradient(100deg,#06285C,#0B5ED7)] px-6 py-8 text-white sm:px-11 sm:py-9"
+          >
+            <div className="max-w-xl">
+              <h2 className="font-editorial text-[28px] font-bold leading-tight sm:text-[34px]">
+                Daily <span className="text-[#FFC928]">GK Quiz</span> Challenge
+              </h2>
+              <p className="mb-5 mt-1.5 text-[15px] text-[#E6EEFC]">
+                Keep your mind sharp with daily current affairs and GK quizzes.
+              </p>
+              <Link
+                to={dailyQuizTest ? `/tests?start=${dailyQuizTest.id}` : '/tests?type=Daily+Quiz'}
+                className="inline-flex items-center justify-center rounded-full border border-[#FFC928] bg-[#FFC928] px-6 py-3 text-[15px] font-bold text-[#06285C] transition-colors hover:bg-[#eab308]"
+              >
+                Take the Quiz
+              </Link>
+            </div>
+            <div className="font-editorial text-[32px] font-bold text-[#FFC928] sm:text-[40px]">
+              Score more!
+            </div>
+          </motion.section>
+
+          {/* Section 5: Study resources — 4 Solid Colored Download Cards */}
+          <motion.section {...SECTION_REVEAL} className="py-12">
+            <div className="mb-6 text-center">
+              <h2 className="font-editorial text-[28px] font-bold leading-tight text-[#06285C] sm:text-[34px] dark:text-white">
+                Study resources
+              </h2>
+              <p className="mt-1 text-[15px] text-[#4A628A] dark:text-[var(--dark-muted)]">
+                Download PDFs and read important notes
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              {studyResourceCards.map((res) => (
+                <Link
+                  key={res.title}
+                  to={res.to}
+                  className={`${CARD_SURFACE} group flex items-center gap-3.5 p-[18px] transition-all duration-200 hover:-translate-y-0.5 hover:border-[#0B5ED7]/45 dark:hover:border-[#FFC928]/50`}
+                >
+                  <span
+                    aria-hidden="true"
+                    className={`flex h-[52px] w-[52px] shrink-0 items-center justify-center rounded-full text-white ${res.color}`}
+                  >
+                    <Download className="h-5 w-5" />
+                  </span>
+                  <span className="min-w-0">
+                    <span className="block text-[17px] font-bold leading-snug text-[#06285C] group-hover:text-[#0B5ED7] dark:text-white dark:group-hover:text-[#FFC928]">
+                      {res.title}
+                    </span>
+                    <span className="block text-[14px] leading-snug text-[#4A628A] dark:text-[var(--dark-muted)]">
+                      {res.desc}
+                    </span>
+                  </span>
+                </Link>
+              ))}
+            </div>
+          </motion.section>
+
+          {/* Mega Mock Banner */}
+          <MegaMockBanner />
+
+          {/* Dynamic App Section: Trending Mock Tests Carousel */}
+          {isSectionVisible('mocks') && prioritizedTests.length > 0 && (
+            <motion.section {...SECTION_REVEAL} className="pt-8">
+              <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[var(--light-line)] pb-3.5 dark:border-[var(--dark-line)]">
+                <div>
+                  <h2 className="font-editorial text-2xl font-bold text-[#06285C] sm:text-[28px] dark:text-white">
+                    {getSectionHeading('mocks', 'Trending Mock Tests')}
+                  </h2>
+                  <p className="mt-0.5 text-sm text-[#4A628A] dark:text-[var(--dark-muted)]">
+                    {t.home.popularMocksSub}
+                  </p>
+                </div>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => scrollTrack(trendingScroll.ref, -1)}
+                    aria-label="Scroll tests left"
+                    className="hidden h-9 w-9 items-center justify-center rounded-full border border-[var(--light-line)] bg-[var(--light-surface)] text-[#06285C] transition-colors hover:bg-[#EAF1FD] sm:inline-flex dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)] dark:text-[#FFC928]"
+                  >
+                    <ChevronLeft className="h-4 w-4" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => scrollTrack(trendingScroll.ref, 1)}
+                    aria-label="Scroll tests right"
+                    className="hidden h-9 w-9 items-center justify-center rounded-full border border-[var(--light-line)] bg-[var(--light-surface)] text-[#06285C] transition-colors hover:bg-[#EAF1FD] sm:inline-flex dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)] dark:text-[#FFC928]"
+                  >
+                    <ChevronRight className="h-4 w-4" />
+                  </button>
+                  <Link
+                    to="/tests"
+                    className="inline-flex h-9 items-center gap-1 whitespace-nowrap rounded-full border border-[var(--light-line)] bg-[var(--light-surface)] px-4 text-xs font-bold text-[#06285C] transition-colors hover:bg-[#EAF1FD] dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)] dark:text-[#FFC928]"
+                  >
+                    <span>{t.common.viewAll}</span>
+                    <ArrowRight className="h-3.5 w-3.5" />
                   </Link>
                 </div>
               </div>
-            </div>
 
-            {/* Leaderboard Preview */}
-            <div className="flex flex-col">
-              <div className="flex items-end justify-between border-b border-[var(--light-line)] pb-3 dark:border-[var(--dark-line)]">
+              <div
+                ref={trendingScroll.setRef}
+                className="no-scrollbar mt-5 flex gap-4 overflow-x-auto pb-3 pt-1"
+              >
+                {prioritizedTests.map((test) => {
+                  const count =
+                    test.questionCount ??
+                    test.questionLimit ??
+                    (test.questionIds && test.questionIds.length > 0
+                      ? state.questions.filter((q) => q.published && test.questionIds?.includes(q.id))
+                          .length
+                      : test.type === 'Daily Quiz'
+                        ? 10
+                        : test.type === 'Mock Test'
+                          ? 50
+                          : state.questions.filter(
+                              (q) => q.published && test.subjectKeys.includes(q.subjectKey)
+                            ).length);
+
+                  return (
+                    <div
+                      key={test.id}
+                      className={`${CARD_SURFACE} flex w-[275px] shrink-0 snap-start flex-col justify-between p-5 transition-all duration-200 hover:-translate-y-0.5 hover:border-[#0B5ED7]/45 sm:w-[290px] dark:hover:border-[#FFC928]/50`}
+                    >
+                      <div>
+                        <div className="flex items-center justify-between gap-2 text-xs font-bold text-[#0B5ED7] dark:text-[#FFC928]">
+                          <span>{test.type}</span>
+                          <span className="font-mono-num text-[#4A628A] dark:text-[var(--dark-muted)]">
+                            {test.negativeMarking > 0 ? `-${test.negativeMarking} Neg.` : 'No Neg.'}
+                          </span>
+                        </div>
+                        <h3 className="mt-2 line-clamp-2 font-display text-base font-bold text-[#06285C] dark:text-white">
+                          {test.name}
+                        </h3>
+                        <div className="mt-3 flex items-center gap-2 font-mono-num text-xs text-[#4A628A] dark:text-[var(--dark-muted)]">
+                          <span>
+                            <strong className="text-[#06285C] dark:text-white">{count}</strong>{' '}
+                            {t.common.questionsCount}
+                          </span>
+                          <span aria-hidden="true">·</span>
+                          <span>
+                            <strong className="text-[#06285C] dark:text-white">
+                              {test.minutes}
+                            </strong>{' '}
+                            {t.common.minutes}
+                          </span>
+                        </div>
+                        <TestCardPracticeRow testId={test.id} compact />
+                      </div>
+
+                      <div className="mt-5">
+                        <Link
+                          to={`/tests?start=${test.id}`}
+                          className="inline-flex h-10 w-full items-center justify-center rounded-full bg-[#06285C] px-4 text-xs font-bold text-white transition-colors hover:bg-[#0B5ED7] sm:text-sm dark:bg-[#FFC928] dark:text-[#06285C] dark:hover:bg-[#eab308]"
+                        >
+                          {t.home.startTest}
+                        </Link>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </motion.section>
+          )}
+
+          {/* Compact Tools Row: India Interactive Atlas + Typing + Flashcards */}
+          <motion.section {...SECTION_REVEAL} className="pt-10">
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+              {[
+                {
+                  to: '/india-map',
+                  title: 'Interactive India Atlas',
+                  desc: 'Explore 28 States, 8 UTs, rivers, districts & quick map quizzes.',
+                  cta: 'Open India Atlas',
+                  icon: MapIcon,
+                  color: 'bg-[#0B5ED7]',
+                },
+                {
+                  to: '/typing',
+                  title: 'WPM Typing Practice',
+                  desc: 'Timed speed and accuracy drills for SSC CHSL, CGL & Clerkship.',
+                  cta: 'Start Typing',
+                  icon: Keyboard,
+                  color: 'bg-[#15803D]',
+                },
+                {
+                  to: '/flashcards',
+                  title: 'Revision Flashcards',
+                  desc: `${publishedFlashcardsCount} cards with hands-free audio listen mode.`,
+                  cta: 'Revise Cards',
+                  icon: Layers,
+                  color: 'bg-[#6D28D9]',
+                },
+              ].map((tool) => {
+                const Icon = tool.icon;
+                return (
+                  <Link
+                    key={tool.to}
+                    to={tool.to}
+                    className={`${CARD_SURFACE} group flex flex-col justify-between p-5 transition-all duration-200 hover:-translate-y-0.5 hover:border-[#0B5ED7]/45 dark:hover:border-[#FFC928]/50`}
+                  >
+                    <div className="flex items-start gap-3.5">
+                      <span
+                        className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-white ${tool.color}`}
+                      >
+                        <Icon className="h-5 w-5" />
+                      </span>
+                      <div>
+                        <h3 className="font-display text-base font-bold text-[#06285C] group-hover:text-[#0B5ED7] dark:text-white dark:group-hover:text-[#FFC928]">
+                          {tool.title}
+                        </h3>
+                        <p className="mt-1 text-xs leading-relaxed text-[#4A628A] dark:text-[var(--dark-muted)]">
+                          {tool.desc}
+                        </p>
+                      </div>
+                    </div>
+                    <div className="mt-4 inline-flex items-center gap-1 text-xs font-bold text-[#0B5ED7] dark:text-[#FFC928]">
+                      <span>{tool.cta}</span>
+                      <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
+                    </div>
+                  </Link>
+                );
+              })}
+            </div>
+          </motion.section>
+
+          {/* Dynamic App Section: Watch & Learn Video Reels */}
+          {reelVideos.length > 0 && (
+            <motion.section {...SECTION_REVEAL} className="pt-12">
+              <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[var(--light-line)] pb-3.5 dark:border-[var(--dark-line)]">
                 <div>
-                  <h2 className="font-editorial text-2xl font-bold text-[var(--light-text)] dark:text-white">
-                    {t.home.leaderboardTitle}
+                  <h2 className="font-editorial text-2xl font-bold text-[#06285C] sm:text-[28px] dark:text-white">
+                    Watch &amp; Learn Video Lessons
                   </h2>
-                  <p className="mt-1 text-sm text-[var(--light-muted)] dark:text-[var(--dark-muted)]">
-                    {t.home.leaderboardSub}
+                  <p className="mt-0.5 text-sm text-[#4A628A] dark:text-[var(--dark-muted)]">
+                    Bite-sized GK tricks, reasoning shortcuts &amp; class explanations
+                  </p>
+                </div>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => scrollTrack(reelsScroll.ref, -1)}
+                    aria-label="Scroll videos left"
+                    className="hidden h-9 w-9 items-center justify-center rounded-full border border-[var(--light-line)] bg-[var(--light-surface)] text-[#06285C] transition-colors hover:bg-[#EAF1FD] sm:inline-flex dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)] dark:text-[#FFC928]"
+                  >
+                    <ChevronLeft className="h-4 w-4" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => scrollTrack(reelsScroll.ref, 1)}
+                    aria-label="Scroll videos right"
+                    className="hidden h-9 w-9 items-center justify-center rounded-full border border-[var(--light-line)] bg-[var(--light-surface)] text-[#06285C] transition-colors hover:bg-[#EAF1FD] sm:inline-flex dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)] dark:text-[#FFC928]"
+                  >
+                    <ChevronRight className="h-4 w-4" />
+                  </button>
+                  <Link
+                    to="/videos"
+                    className="inline-flex h-9 items-center gap-1 whitespace-nowrap rounded-full border border-[var(--light-line)] bg-[var(--light-surface)] px-4 text-xs font-bold text-[#06285C] transition-colors hover:bg-[#EAF1FD] dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)] dark:text-[#FFC928]"
+                  >
+                    <span>All Videos</span>
+                    <ArrowRight className="h-3.5 w-3.5" />
+                  </Link>
+                </div>
+              </div>
+
+              <div
+                ref={reelsScroll.setRef}
+                className="no-scrollbar mt-5 flex gap-4 overflow-x-auto pb-3"
+              >
+                {reelVideos.map((vid) => (
+                  <button
+                    key={vid.id}
+                    type="button"
+                    onClick={() => {
+                      recordVideoWatch(vid.id);
+                      setActiveReelVideo(vid);
+                    }}
+                    className={`${CARD_SURFACE} group flex w-[285px] shrink-0 flex-col overflow-hidden text-left transition-all hover:-translate-y-0.5 hover:border-[#0B5ED7]/45 sm:w-[310px] dark:hover:border-[#FFC928]/50`}
+                  >
+                    <div className="relative aspect-video w-full overflow-hidden bg-[#06285C]">
+                      <YouTubeThumbnail
+                        videoId={vid.youtubeVideoId}
+                        customThumbnailUrl={vid.thumbnailUrl}
+                        title={vid.title}
+                        className="transition-transform duration-300 group-hover:scale-[1.03]"
+                      />
+                      <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-black/25 opacity-0 transition-opacity group-hover:opacity-100">
+                        <span className="flex h-11 w-11 items-center justify-center rounded-full bg-[#FFC928] text-[#06285C] shadow-lg">
+                          <Play className="ml-0.5 h-5 w-5 fill-current" />
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="flex flex-1 flex-col justify-between p-4">
+                      <div>
+                        <div className="flex flex-wrap items-center gap-1.5 text-xs font-semibold text-[#0B5ED7] dark:text-[#FFC928]">
+                          <span>{vid.category}</span>
+                          {vid.duration && (
+                            <>
+                              <span aria-hidden="true">·</span>
+                              <span className="font-mono-num text-[#4A628A] dark:text-[var(--dark-muted)]">
+                                {vid.duration}
+                              </span>
+                            </>
+                          )}
+                        </div>
+                        <h3 className="mt-1.5 line-clamp-2 font-display text-sm font-bold leading-snug text-[#06285C] group-hover:text-[#0B5ED7] sm:text-base dark:text-white dark:group-hover:text-[#FFC928]">
+                          {vid.title}
+                        </h3>
+                      </div>
+
+                      <div className="mt-3 inline-flex items-center gap-1.5 text-xs font-bold text-[#0B5ED7] dark:text-[#FFC928]">
+                        <Video className="h-3.5 w-3.5" />
+                        <span>Watch Lesson</span>
+                      </div>
+                    </div>
+                  </button>
+                ))}
+              </div>
+            </motion.section>
+          )}
+
+          {/* Featured PDF Study Notes Carousel */}
+          {featuredMaterials.length > 0 && (
+            <motion.section {...SECTION_REVEAL} className="pt-10">
+              <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[var(--light-line)] pb-3.5 dark:border-[var(--dark-line)]">
+                <div>
+                  <h2 className="font-editorial text-2xl font-bold text-[#06285C] sm:text-[28px] dark:text-white">
+                    Featured PDF Notes
+                  </h2>
+                  <p className="mt-0.5 text-sm text-[#4A628A] dark:text-[var(--dark-muted)]">
+                    Latest uploaded study materials ready to read and download
+                  </p>
+                </div>
+                <div className="flex items-center gap-2">
+                  {featuredMaterials.length > 3 && (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => scrollTrack(notesScroll.ref, -1)}
+                        aria-label="Scroll notes left"
+                        className="hidden h-9 w-9 items-center justify-center rounded-full border border-[var(--light-line)] bg-[var(--light-surface)] text-[#06285C] hover:bg-[#EAF1FD] sm:inline-flex dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)] dark:text-[#FFC928]"
+                      >
+                        <ChevronLeft className="h-4 w-4" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => scrollTrack(notesScroll.ref, 1)}
+                        aria-label="Scroll notes right"
+                        className="hidden h-9 w-9 items-center justify-center rounded-full border border-[var(--light-line)] bg-[var(--light-surface)] text-[#06285C] hover:bg-[#EAF1FD] sm:inline-flex dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)] dark:text-[#FFC928]"
+                      >
+                        <ChevronRight className="h-4 w-4" />
+                      </button>
+                    </>
+                  )}
+                  <Link
+                    to="/materials"
+                    className="inline-flex h-9 items-center gap-1 whitespace-nowrap rounded-full border border-[var(--light-line)] bg-[var(--light-surface)] px-4 text-xs font-bold text-[#06285C] hover:bg-[#EAF1FD] dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)] dark:text-[#FFC928]"
+                  >
+                    <span>All PDFs</span>
+                    <ArrowRight className="h-3.5 w-3.5" />
+                  </Link>
+                </div>
+              </div>
+
+              <div
+                ref={notesScroll.setRef}
+                className="no-scrollbar mt-5 flex gap-4 overflow-x-auto pb-3"
+              >
+                {featuredMaterials.map((mat) => (
+                  <div
+                    key={mat.id}
+                    className={`${CARD_SURFACE} flex w-[275px] shrink-0 snap-start flex-col justify-between overflow-hidden transition-all hover:border-[#0B5ED7]/45 sm:w-[295px] dark:hover:border-[#FFC928]/50`}
+                  >
+                    <div>
+                      <Link to={`/materials?mat=${encodeURIComponent(mat.id)}`} className="block">
+                        <MaterialThumbnail material={mat} />
+                      </Link>
+                      <div className="p-4">
+                        <div className="text-xs font-medium text-[#4A628A] dark:text-[var(--dark-muted)]">
+                          {mat.subject} · {mat.pages ? `${mat.pages} Pages` : 'PDF'}
+                        </div>
+                        <h3 className="mt-1 line-clamp-2 font-display text-base font-bold text-[#06285C] dark:text-white">
+                          {mat.title}
+                        </h3>
+                        <div className="mt-2.5 flex items-center gap-3 text-[11px] font-medium text-[#4A628A] dark:text-[var(--dark-muted)]">
+                          <span className="inline-flex items-center gap-1">
+                            <Eye className="h-3.5 w-3.5 text-[#0B5ED7] dark:text-[#FFC928]" />
+                            <span className="font-mono-num text-[#06285C] dark:text-white">
+                              {(mat.viewCount || 0).toLocaleString()}
+                            </span>
+                          </span>
+                          <span aria-hidden="true">·</span>
+                          <span className="inline-flex items-center gap-1">
+                            <Download className="h-3.5 w-3.5 text-[#15803D]" />
+                            <span className="font-mono-num text-[#06285C] dark:text-white">
+                              {(mat.downloadCount || 0).toLocaleString()}
+                            </span>
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                    <div className="px-4 pb-4">
+                      <Link
+                        to={`/materials?mat=${encodeURIComponent(mat.id)}`}
+                        className="inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-full bg-[#EAF1FD] px-3.5 text-xs font-bold text-[#06285C] transition-colors hover:bg-[#06285C] hover:text-white dark:bg-[#132C52] dark:text-white dark:hover:bg-[#FFC928] dark:hover:text-[#06285C]"
+                      >
+                        <FileText className="h-3.5 w-3.5" />
+                        <span>Open Notes</span>
+                      </Link>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </motion.section>
+          )}
+
+          {/* Dynamic App Section: Daily GK Question & Live Leaderboard */}
+          {isSectionVisible('quiz') && (
+            <motion.section {...SECTION_REVEAL} className="pt-12">
+              <div className="grid grid-cols-1 items-stretch gap-6 lg:grid-cols-2">
+                <div className="flex flex-col">
+                  <div className="border-b border-[var(--light-line)] pb-3 dark:border-[var(--dark-line)]">
+                    <h2 className="font-editorial text-2xl font-bold text-[#06285C] dark:text-white">
+                      {getSectionHeading('quiz', t.home.dailyGkTitle)}
+                    </h2>
+                    <p className="mt-0.5 text-sm text-[#4A628A] dark:text-[var(--dark-muted)]">
+                      {t.home.dailyGkSub}
+                    </p>
+                  </div>
+
+                  <div className={`${CARD_SURFACE} mt-4 flex flex-1 flex-col justify-between p-5 sm:p-6`}>
+                    <div>
+                      <DemoLabel text={t.home.dailyGkTitle} />
+                      <h3 className="mt-2 font-display text-lg font-bold text-[#06285C] dark:text-white">
+                        {t.home.dailyGkQuestion}
+                      </h3>
+                      <div className="mt-4 space-y-2">
+                        {t.home.dailyGkOptions.map((opt, idx) => {
+                          const isCorrect = idx === 1;
+                          const isSel = gkSelected === idx;
+                          let cls =
+                            'border-[var(--light-line)] bg-[#F7F9FE] text-[#06285C] hover:border-[#0B5ED7] dark:border-[var(--dark-line)] dark:bg-[var(--dark-bg)] dark:text-[var(--dark-text)] dark:hover:border-[#FFC928]';
+                          if (gkSelected !== null) {
+                            if (isCorrect) {
+                              cls =
+                                'border-[#15803D] bg-emerald-50 text-emerald-950 dark:bg-emerald-950/40 dark:text-emerald-200';
+                            } else if (isSel) {
+                              cls =
+                                'border-[#C81E1E] bg-red-50 text-red-950 dark:bg-red-950/40 dark:text-red-200';
+                            }
+                          }
+                          return (
+                            <button
+                              key={opt}
+                              type="button"
+                              onClick={() => {
+                                if (gkSelected === null) setGkSelected(idx);
+                              }}
+                              className={`block min-h-[44px] w-full rounded-xl border px-4 py-2.5 text-left text-sm font-medium transition-colors ${cls}`}
+                            >
+                              {opt}
+                            </button>
+                          );
+                        })}
+                      </div>
+                      {gkSelected !== null && (
+                        <p
+                          className={`mt-3 text-xs font-semibold ${
+                            gkSelected === 1 ? 'text-[#15803D]' : 'text-[#C81E1E]'
+                          }`}
+                        >
+                          {gkSelected === 1 ? t.home.dailyGkCorrect : t.home.dailyGkWrong}
+                        </p>
+                      )}
+                    </div>
+                    <div className="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--light-line)] pt-4 dark:border-[var(--dark-line)]">
+                      <span className="text-xs font-medium text-[#4A628A] dark:text-[var(--dark-muted)]">
+                        Want to challenge friends live?
+                      </span>
+                      <Link
+                        to="/battle"
+                        className="inline-flex h-9 items-center gap-1.5 rounded-full bg-[#06285C] px-4 text-xs font-bold text-white transition-colors hover:bg-[#0B5ED7] dark:bg-[#FFC928] dark:text-[#06285C]"
+                      >
+                        <Swords className="h-3.5 w-3.5" />
+                        <span>1v1 Quiz Battle</span>
+                      </Link>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="flex flex-col">
+                  <div className="flex items-end justify-between border-b border-[var(--light-line)] pb-3 dark:border-[var(--dark-line)]">
+                    <div>
+                      <h2 className="font-editorial text-2xl font-bold text-[#06285C] dark:text-white">
+                        {t.home.leaderboardTitle}
+                      </h2>
+                      <p className="mt-0.5 text-sm text-[#4A628A] dark:text-[var(--dark-muted)]">
+                        {t.home.leaderboardSub}
+                      </p>
+                    </div>
+                    <Link
+                      to="/leaderboard"
+                      className="inline-flex items-center gap-1 whitespace-nowrap text-xs font-bold text-[#0B5ED7] hover:underline sm:text-sm dark:text-[#FFC928]"
+                    >
+                      <span>View All</span>
+                      <ArrowRight className="h-4 w-4" />
+                    </Link>
+                  </div>
+
+                  <div
+                    className={`${CARD_SURFACE} mt-4 flex-1 divide-y divide-[var(--light-line)] px-5 dark:divide-[var(--dark-line)]`}
+                  >
+                    {leaderboardLoading && leaderboardEntries.length === 0 ? (
+                      [1, 2, 3, 4].map((n) => (
+                        <div key={n} className="flex items-center justify-between py-4">
+                          <div className="flex items-center gap-3">
+                            <div className="h-8 w-8 animate-pulse rounded-full bg-[#EAF1FD] dark:bg-[var(--dark-soft)]" />
+                            <div className="space-y-1.5">
+                              <div className="h-4 w-28 animate-pulse rounded bg-[#EAF1FD] dark:bg-[var(--dark-soft)]" />
+                              <div className="h-3 w-20 animate-pulse rounded bg-[#EAF1FD] dark:bg-[var(--dark-soft)]" />
+                            </div>
+                          </div>
+                          <div className="h-4 w-14 animate-pulse rounded bg-[#EAF1FD] dark:bg-[var(--dark-soft)]" />
+                        </div>
+                      ))
+                    ) : leaderboardEntries.length === 0 ? (
+                      <div className="py-10 text-center">
+                        <Trophy className="mx-auto h-8 w-8 text-[#FFC928]" />
+                        <p className="mt-2 text-sm font-semibold text-[#06285C] dark:text-white">
+                          No live scores recorded yet
+                        </p>
+                        <p className="mt-1 text-xs text-[#4A628A] dark:text-[var(--dark-muted)]">
+                          Complete a mock test or quiz while signed in to take #1.
+                        </p>
+                        <Link
+                          to="/tests"
+                          className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-[#FFC928] px-5 py-2 text-xs font-bold text-[#06285C]"
+                        >
+                          <span>{t.home.exploreMocks}</span>
+                          <ArrowRight className="h-3.5 w-3.5" />
+                        </Link>
+                      </div>
+                    ) : (
+                      leaderboardEntries.slice(0, 4).map((entry, idx) => {
+                        const isMe = Boolean(firebaseUser && entry.uid === firebaseUser.uid);
+                        return (
+                          <div key={entry.uid} className="flex items-center justify-between py-4">
+                            <div className="flex items-center gap-3">
+                              <span
+                                className={`grid h-8 w-8 place-items-center rounded-full font-mono-num text-sm font-extrabold ${
+                                  idx === 0
+                                    ? 'bg-[#FFC928] text-[#06285C]'
+                                    : idx === 1
+                                      ? 'bg-[#06285C] text-white dark:bg-slate-200 dark:text-slate-900'
+                                      : 'bg-[#EAF1FD] text-[#0B5ED7] dark:bg-[var(--dark-soft)] dark:text-[var(--dark-text)]'
+                                }`}
+                              >
+                                {idx + 1}
+                              </span>
+                              <div>
+                                <div className="flex items-center gap-1.5 text-sm font-bold text-[#06285C] dark:text-white">
+                                  <span>{entry.displayName}</span>
+                                  {isMe && (
+                                    <span className="text-[11px] font-bold text-[#0B5ED7] dark:text-[#FFC928]">
+                                      (You)
+                                    </span>
+                                  )}
+                                </div>
+                                <div className="text-xs text-[#4A628A] dark:text-[var(--dark-muted)]">
+                                  {entry.targetExam || 'SSC'}
+                                  {entry.testsCompleted > 0
+                                    ? ` · ${entry.testsCompleted} tests`
+                                    : ` · ${t.home.weeklyPoints}`}
+                                </div>
+                              </div>
+                            </div>
+                            <span className="font-mono-num text-sm font-bold text-[#0B5ED7] dark:text-[#FFC928]">
+                              {entry.points.toLocaleString('en-IN')} {t.common.pts}
+                            </span>
+                          </div>
+                        );
+                      })
+                    )}
+                  </div>
+                </div>
+              </div>
+            </motion.section>
+          )}
+
+          {/* Latest Job Updates */}
+          {isSectionVisible('jobs') && (
+            <motion.section {...SECTION_REVEAL} className="pt-12">
+              <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[var(--light-line)] pb-3 dark:border-[var(--dark-line)]">
+                <div>
+                  <h2 className="font-editorial text-2xl font-bold text-[#06285C] dark:text-white">
+                    {getSectionHeading('jobs', t.home.jobsTitle)}
+                  </h2>
+                  <p className="mt-0.5 text-sm text-[#4A628A] dark:text-[var(--dark-muted)]">
+                    {t.home.jobsSub}
                   </p>
                 </div>
                 <Link
-                  to="/leaderboard"
-                  className="inline-flex items-center gap-1 whitespace-nowrap text-sm font-bold text-[var(--navy)] hover:underline dark:text-[var(--yellow)]"
-                >
-                  <span>View Full Leaderboard</span>
-                  <ArrowRight className="h-4 w-4" />
-                </Link>
-              </div>
-
-              <div className="mt-4 flex-1 divide-y divide-[var(--light-line)] rounded-2xl border border-[var(--light-line)] bg-[var(--light-surface)] px-5 shadow-xs dark:divide-[var(--dark-line)] dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)]">
-                {leaderboardLoading && leaderboardEntries.length === 0 ? (
-                  [1, 2, 3, 4].map((n) => (
-                    <div key={n} className="flex items-center justify-between py-3.5">
-                      <div className="flex items-center gap-3">
-                        <div className="h-8 w-8 animate-pulse rounded-xl bg-[var(--light-soft)] dark:bg-[var(--dark-soft)]" />
-                        <div className="space-y-1.5">
-                          <div className="h-4 w-28 animate-pulse rounded bg-[var(--light-soft)] dark:bg-[var(--dark-soft)]" />
-                          <div className="h-3 w-20 animate-pulse rounded bg-[var(--light-soft)] dark:bg-[var(--dark-soft)]" />
-                        </div>
-                      </div>
-                      <div className="h-4 w-14 animate-pulse rounded bg-[var(--light-soft)] dark:bg-[var(--dark-soft)]" />
-                    </div>
-                  ))
-                ) : leaderboardEntries.length === 0 ? (
-                  <div className="py-8 text-center">
-                    <Trophy className="mx-auto h-8 w-8 text-[var(--yellow-hover)]" />
-                    <p className="mt-2 text-sm font-semibold text-[var(--light-text)] dark:text-white">
-                      No live scores recorded yet
-                    </p>
-                    <p className="mt-1 text-xs text-[var(--light-muted)] dark:text-[var(--dark-muted)]">
-                      Complete a mock test or quiz while signed in to take #1.
-                    </p>
-                    <Link
-                      to="/tests"
-                      className="mt-3 inline-flex items-center gap-1.5 rounded-xl bg-[var(--yellow)] px-3.5 py-2 text-xs font-bold text-[var(--accent-ink)] hover:bg-[var(--yellow-hover)]"
-                    >
-                      <span>{t.home.exploreMocks}</span>
-                      <ArrowRight className="h-3.5 w-3.5" />
-                    </Link>
-                  </div>
-                ) : (
-                  leaderboardEntries.slice(0, 4).map((entry, idx) => {
-                    const isMe = Boolean(firebaseUser && entry.uid === firebaseUser.uid);
-                    return (
-                      <div key={entry.uid} className="flex items-center justify-between py-3.5">
-                        <div className="flex items-center gap-3">
-                          <span
-                            className={`grid h-8 w-8 place-items-center rounded-xl font-mono-num text-sm font-extrabold ${
-                              idx === 0
-                                ? 'bg-[var(--yellow)] text-[var(--accent-ink)]'
-                                : idx === 1
-                                  ? 'bg-[var(--navy)] text-white dark:bg-slate-200 dark:text-slate-900'
-                                  : 'bg-[var(--light-soft)] text-[var(--navy)] dark:bg-[var(--dark-soft)] dark:text-[var(--dark-text)]'
-                            }`}
-                          >
-                            {idx + 1}
-                          </span>
-                          <div>
-                            <div className="flex items-center gap-1.5 text-sm font-bold text-[var(--light-text)] dark:text-white">
-                              <span>{entry.displayName}</span>
-                              {isMe && (
-                                <span className="rounded-md bg-[var(--navy)] px-1.5 py-0.5 text-[10px] font-bold uppercase text-[var(--yellow)]">
-                                  You
-                                </span>
-                              )}
-                              {idx === 0 && <Trophy className="h-3.5 w-3.5 text-[var(--yellow-hover)]" />}
-                              {idx === 1 && <Award className="h-3.5 w-3.5 text-[var(--navy)] dark:text-[var(--yellow)]" />}
-                            </div>
-                            <div className="text-xs text-[var(--light-muted)] dark:text-[var(--dark-muted)]">
-                              {entry.targetExam || 'SSC'}
-                              {entry.testsCompleted > 0
-                                ? ` · ${entry.testsCompleted} tests`
-                                : ` · ${t.home.weeklyPoints}`}
-                            </div>
-                          </div>
-                        </div>
-                        <span className="font-mono-num text-sm font-bold text-[var(--navy)] dark:text-[var(--yellow)]">
-                          {entry.points.toLocaleString('en-IN')} {t.common.pts}
-                        </span>
-                      </div>
-                    );
-                  })
-                )}
-              </div>
-              <p className="mt-2 text-xs text-[var(--light-muted)] dark:text-[var(--dark-muted)]">
-                {t.home.sampleDataOnly}
-              </p>
-            </div>
-          </div>
-        </motion.section>
-      )}
-
-      {/* Section 11: Job Updates, Why Learn With TG, Student Reviews & Trust Pillars */}
-      {(isSectionVisible('jobs') || isSectionVisible('why') || isSectionVisible('faq')) && (
-        <motion.section {...SECTION_REVEAL} className="mx-auto max-w-[1280px] px-4 pt-12 sm:px-6 lg:px-8">
-          {isSectionVisible('jobs') && (
-            <div>
-              <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[var(--light-line)] pb-3 dark:border-[var(--dark-line)]">
-                <div>
-                  <h2 className="font-editorial text-2xl font-bold text-[var(--light-text)] dark:text-white">
-                    {getSectionHeading('jobs', t.home.jobsTitle)}
-                  </h2>
-                  <p className="mt-1 text-sm text-[var(--light-muted)] dark:text-[var(--dark-muted)]">{t.home.jobsSub}</p>
-                </div>
-                <Link
                   to="/jobs"
-                  className="inline-flex items-center gap-1 whitespace-nowrap text-sm font-bold text-[var(--navy)] hover:underline dark:text-[var(--yellow)]"
+                  className="inline-flex items-center gap-1 whitespace-nowrap text-sm font-bold text-[#0B5ED7] hover:underline dark:text-[#FFC928]"
                 >
                   <span>{t.common.viewAll}</span>
                   <ArrowRight className="h-4 w-4" />
                 </Link>
               </div>
 
-              <div className="mt-4 divide-y divide-[var(--light-line)] rounded-2xl border border-[var(--light-line)] bg-[var(--light-surface)] px-5 shadow-xs dark:divide-[var(--dark-line)] dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)]">
+              <div
+                className={`${CARD_SURFACE} mt-4 divide-y divide-[var(--light-line)] px-5 dark:divide-[var(--dark-line)]`}
+              >
                 {state.jobs
                   .filter((j) => j.published !== false)
                   .slice(0, 3)
@@ -1877,170 +1104,133 @@ export const HomePage: React.FC = () => {
                       className="flex flex-col justify-between gap-3 py-4 sm:flex-row sm:items-center"
                     >
                       <div className="flex items-start gap-3">
-                        <span className="mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-xl bg-[var(--light-soft)] text-[var(--navy)] dark:bg-[var(--dark-soft)] dark:text-[var(--yellow)]">
-                          <Briefcase className="h-4 w-4" />
-                        </span>
+                        <Briefcase className="mt-1 h-4 w-4 shrink-0 text-[#0B5ED7] dark:text-[#FFC928]" />
                         <div>
-                          <div className="font-bold text-[var(--light-text)] dark:text-white">{job.title}</div>
-                          <div className="mt-0.5 text-xs text-[var(--light-muted)] dark:text-[var(--dark-muted)]">
+                          <div className="font-bold text-[#06285C] dark:text-white">{job.title}</div>
+                          <div className="mt-0.5 text-xs text-[#4A628A] dark:text-[var(--dark-muted)]">
                             {job.organization} · {t.updates.deadline}: {job.deadline}
                           </div>
                         </div>
                       </div>
                       <Link
                         to="/jobs"
-                        className="inline-flex h-9 shrink-0 items-center justify-center rounded-xl border border-[var(--light-line)] bg-[var(--light-soft)] px-4 text-xs font-bold text-[var(--navy)] transition-colors hover:bg-[var(--navy)] hover:text-white dark:border-[var(--dark-line)] dark:bg-[var(--dark-soft)] dark:text-white dark:hover:bg-[var(--yellow)] dark:hover:text-[var(--accent-ink)]"
+                        className="inline-flex h-9 shrink-0 items-center justify-center rounded-full border border-[var(--light-line)] bg-[#EAF1FD] px-4 text-xs font-bold text-[#06285C] transition-colors hover:bg-[#06285C] hover:text-white dark:border-[var(--dark-line)] dark:bg-[var(--dark-soft)] dark:text-white dark:hover:bg-[#FFC928] dark:hover:text-[#06285C]"
                       >
                         {t.common.details}
                       </Link>
                     </div>
                   ))}
               </div>
-            </div>
+            </motion.section>
           )}
 
-          {/* Loved by Aspirants Across India (3x2 Review Grid from Video) */}
-          <div className="mt-14">
-            <div className="text-center">
-              <div className="text-xs font-semibold tracking-wide text-[var(--navy)] dark:text-[var(--yellow)]">
-                Student Stories
-              </div>
-              <h2 className="mt-1 font-editorial text-2xl font-bold text-[var(--light-text)] sm:text-3xl dark:text-white">
-                Loved by Aspirants Across India
+          {/* Section 6: What our learners say — 3 Real Review Cards */}
+          <motion.section {...SECTION_REVEAL} className="pt-12 pb-12">
+            <div className="mb-6 text-center">
+              <h2 className="font-editorial text-[28px] font-bold leading-tight text-[#06285C] sm:text-[34px] dark:text-white">
+                What our learners say
               </h2>
-              <p className="mt-1 text-sm text-[var(--light-muted)] dark:text-[var(--dark-muted)]">
-                Feedback from SSC, Railway, Banking &amp; WBPSC learners practicing on LEARN WITH TG
+              <p className="mt-1 text-[15px] text-[#4A628A] dark:text-[var(--dark-muted)]">
+                Real feedback from SSC, Railway &amp; WBPSC aspirants
               </p>
             </div>
 
-            <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {STUDENT_STORIES.map((story, idx) => (
-                <motion.div
-                  key={story.name}
-                  initial={{ opacity: 0, y: 14 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true, amount: 0.05 }}
-                  transition={{ duration: 0.35, delay: Math.min(idx * 0.05, 0.25), ease: [0.16, 1, 0.3, 1] }}
-                  className="flex flex-col justify-between rounded-2xl border border-[var(--light-line)] bg-[var(--light-surface)] p-5 shadow-xs transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)]"
-                >
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+              {STUDENT_STORIES.map((story) => (
+                <div key={story.name} className={`${CARD_SURFACE} flex flex-col justify-between p-[22px]`}>
                   <div>
-                    <div className="flex items-center justify-between text-xs text-[var(--light-muted)] dark:text-[var(--dark-muted)]">
-                      <span className="inline-flex items-center gap-0.5 text-[var(--yellow-hover)]" aria-label="5 out of 5 stars">
+                    <div className="flex items-center justify-between text-xs text-[#4A628A] dark:text-[var(--dark-muted)]">
+                      <span
+                        className="inline-flex items-center gap-0.5 text-[#eab308]"
+                        aria-label="5 out of 5 stars"
+                      >
                         {[0, 1, 2, 3, 4].map((n) => (
                           <Star key={n} className="h-3.5 w-3.5 fill-current" />
                         ))}
                       </span>
                       <span className="font-mono-num">{story.date}</span>
                     </div>
-                    <p className="mt-3 text-sm leading-relaxed text-[var(--light-text)] dark:text-[var(--hero-muted)]">
+                    <p className="mt-3 text-[15px] leading-relaxed text-[#06285C] dark:text-[#D8E4F8]">
                       &ldquo;{story.quote}&rdquo;
                     </p>
                   </div>
-                  <div className="mt-4 flex items-center justify-between border-t border-[var(--light-line)]/70 pt-3 dark:border-[var(--dark-line)]">
-                    <div>
-                      <div className="text-xs font-bold text-[var(--navy)] dark:text-white">{story.name}</div>
-                      <div className="text-[11px] text-[var(--light-muted)] dark:text-[var(--dark-muted)]">
-                        {story.location}
-                      </div>
+                  <div className="mt-4">
+                    <div className="text-sm font-bold text-[#06285C] dark:text-white">
+                      {story.name}
                     </div>
-                    <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#16A36A]">
-                      <CheckCircle2 className="h-3.5 w-3.5" />
-                      <span>Learner</span>
-                    </span>
+                    <div className="text-xs text-[#4A628A] dark:text-[var(--dark-muted)]">
+                      {story.location}
+                    </div>
                   </div>
-                </motion.div>
+                </div>
               ))}
             </div>
-          </div>
+          </motion.section>
 
-          {isSectionVisible('why') && (
-            <div className="mt-12">
-              <h2 className="border-b border-[var(--light-line)] pb-3 font-editorial text-2xl font-bold text-[var(--light-text)] dark:border-[var(--dark-line)] dark:text-white">
-                {getSectionHeading('why', t.home.whyTitle)}
-              </h2>
-              <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                {t.home.whyItems.map((item) => (
-                  <div
-                    key={item.title}
-                    className="rounded-2xl border border-[var(--light-line)] bg-[var(--light-surface)] p-5 shadow-xs dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)]"
-                  >
-                    <h3 className="font-display text-base font-bold text-[var(--navy)] dark:text-white">
-                      {item.title}
-                    </h3>
-                    <p className="mt-2 text-sm leading-relaxed text-[var(--light-muted)] dark:text-[var(--dark-muted)]">
-                      {item.desc}
-                    </p>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-
+          {/* Compact FAQ Accordion */}
           {isSectionVisible('faq') && (
-            <div className="mt-12 max-w-3xl">
-              <h2 className="font-editorial text-2xl font-bold text-[var(--light-text)] dark:text-white">
-                {getSectionHeading('faq', t.home.faqTitle)}
-              </h2>
-              <div className="mt-4 divide-y divide-[var(--light-line)] rounded-2xl border border-[var(--light-line)] bg-[var(--light-surface)] shadow-xs dark:divide-[var(--dark-line)] dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)]">
+            <motion.section {...SECTION_REVEAL} className="pb-12">
+              <div className="mb-6 text-center">
+                <h2 className="font-editorial text-[28px] font-bold text-[#06285C] sm:text-[32px] dark:text-white">
+                  {getSectionHeading('faq', t.home.faqTitle)}
+                </h2>
+              </div>
+              <div
+                className={`${CARD_SURFACE} mx-auto max-w-3xl divide-y divide-[var(--light-line)] dark:divide-[var(--dark-line)]`}
+              >
                 {t.home.faqs.map((faq) => (
-                  <details key={faq.q} className="group p-4">
-                    <summary className="flex cursor-pointer list-none items-center justify-between gap-2 font-semibold text-[var(--light-text)] dark:text-white">
+                  <details key={faq.q} className="group p-5">
+                    <summary className="flex cursor-pointer list-none items-center justify-between gap-3 font-semibold text-[#06285C] dark:text-white">
                       <span>{faq.q}</span>
-                      <ChevronDown className="h-4 w-4 shrink-0 text-[var(--light-muted)] transition-transform group-open:rotate-180 dark:text-[var(--dark-muted)]" />
+                      <ChevronDown className="h-4 w-4 shrink-0 text-[#4A628A] transition-transform group-open:rotate-180 dark:text-[var(--dark-muted)]" />
                     </summary>
-                    <p className="mt-2.5 text-sm leading-relaxed text-[var(--light-muted)] dark:text-[var(--dark-muted)]">
+                    <p className="mt-2.5 text-sm leading-relaxed text-[#4A628A] dark:text-[var(--dark-muted)]">
                       {faq.a}
                     </p>
                   </details>
                 ))}
               </div>
-            </div>
+            </motion.section>
           )}
+        </div>
 
-          {/* Bottom 4-Badge Trust Strip (Matching Video Bottom Pillars) */}
-          <div className="mt-12 grid grid-cols-2 gap-4 border-t border-[var(--light-line)] pt-8 sm:grid-cols-4 dark:border-[var(--dark-line)]">
-            {[
-              { title: '100% Free Forever', sub: 'All mocks, quizzes & PDFs open to every student', icon: ShieldCheck },
-              { title: 'EN · বাংলা · हिन्दी', sub: 'Switch study language seamlessly anytime', icon: BookOpen },
-              { title: 'CBT & Digital OMR', sub: 'Practice both computer-based & bubble tests', icon: CheckCircle2 },
-              { title: 'Offline PWA Ready', sub: 'Install on mobile for fast revision anywhere', icon: Smartphone },
-            ].map((pillar) => {
-              const Icon = pillar.icon;
-              return (
-                <div key={pillar.title} className="flex flex-col items-center text-center">
-                  <span className="grid h-10 w-10 place-items-center rounded-full bg-[var(--light-soft)] text-[var(--navy)] dark:bg-[var(--dark-soft)] dark:text-[var(--yellow)]">
-                    <Icon className="h-5 w-5" />
-                  </span>
-                  <div className="mt-2.5 font-display text-sm font-bold text-[var(--light-text)] dark:text-white">
-                    {pillar.title}
-                  </div>
-                  <div className="mt-0.5 text-xs text-[var(--light-muted)] dark:text-[var(--dark-muted)]">
-                    {pillar.sub}
-                  </div>
-                </div>
-              );
-            })}
+        {/* Section 7: Pre-footer Navy CTA Band */}
+        <section className="border-b border-[#35548A] bg-[#06285C] px-6 py-7 text-white">
+          <div className="mx-auto flex max-w-[1180px] flex-wrap items-center justify-between gap-4">
+            <div>
+              <h2 className="font-editorial text-[26px] font-bold leading-tight sm:text-[28px]">
+                Your dream job is possible!
+              </h2>
+              <p className="mt-0.5 text-[15px] text-[#D8E4F8]">
+                Start preparing today with LearnWith TG.
+              </p>
+            </div>
+            <Link
+              to="/tests"
+              className="inline-flex items-center justify-center rounded-full border border-[#FFC928] bg-[#FFC928] px-6 py-3 text-[15px] font-bold text-[#06285C] transition-colors hover:bg-[#eab308]"
+            >
+              Start Learning Now
+            </Link>
           </div>
-        </motion.section>
-      )}
+        </section>
 
-      {/* Inline Video Reel Modal */}
-      {activeReelVideo && (
-        <Suspense fallback={null}>
-          <VideoPlayerModal
-            video={activeReelVideo}
-            relatedVideos={reelVideos.filter((v) => v.id !== activeReelVideo.id).slice(0, 6)}
-            isFavorite={(state.favoriteVideos || []).includes(activeReelVideo.id)}
-            onToggleFavorite={toggleFavoriteVideo}
-            onSelectVideo={(vid) => {
-              recordVideoWatch(vid.id);
-              setActiveReelVideo(vid);
-            }}
-            onClose={() => setActiveReelVideo(null)}
-          />
-        </Suspense>
-      )}
-    </div>
+        {/* Inline Video Reel Modal */}
+        {activeReelVideo && (
+          <Suspense fallback={null}>
+            <VideoPlayerModal
+              video={activeReelVideo}
+              relatedVideos={reelVideos.filter((v) => v.id !== activeReelVideo.id).slice(0, 6)}
+              isFavorite={(state.favoriteVideos || []).includes(activeReelVideo.id)}
+              onToggleFavorite={toggleFavoriteVideo}
+              onSelectVideo={(vid) => {
+                recordVideoWatch(vid.id);
+                setActiveReelVideo(vid);
+              }}
+              onClose={() => setActiveReelVideo(null)}
+            />
+          </Suspense>
+        )}
+      </div>
     </MotionConfig>
   );
 };

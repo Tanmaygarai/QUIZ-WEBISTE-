@@ -490,10 +490,8 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
       <GlobalSearchModal open={searchOpen} onClose={() => setSearchOpen(false)} />
 
       {/* Target Exam Slide Bar */}
-      {!isAdminRoute && (
-        <div
-          className={`${isIndiaMapRoute ? 'hidden lg:block ' : ''}border-b border-[var(--light-line)] bg-[var(--light-surface)] dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)]`}
-        >
+      {!isAdminRoute && !isIndiaMapRoute && (
+        <div className="border-b border-[var(--light-line)] bg-[var(--light-surface)] dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)]">
           <LayoutGroup id="target-exam-strip">
             <div
               ref={examSlideBarWheel.setRef}

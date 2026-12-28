@@ -3,42 +3,42 @@
 
 @layer base {
   :root {
-    --navy: #6b1224;
-    --navy-soft: #85182f;
-    --brand-deep: #540c1a;
-    --brand-bright: #7f172d;
-    --brand-footer: #3b0712;
-    --hero-muted: #ead9dc;
-    --soft-tint: #eef2f8;
-    --yellow: #f3b73f;
-    --yellow-hover: #d99b26;
-    --accent-ink: #6b1224;
+    --navy: #06285c;
+    --navy-soft: #0b3c82;
+    --brand-deep: #041b40;
+    --brand-bright: #0b5ed7;
+    --brand-footer: #06285c;
+    --hero-muted: #d8e4f8;
+    --soft-tint: #eaf1fd;
+    --yellow: #ffc928;
+    --yellow-hover: #eab308;
+    --accent-ink: #06285c;
     --primary-ink: #ffffff;
-    --light-bg: #fbf6ee;
-    --light-surface: #fffdf9;
-    --light-soft: #f4ead9;
-    --light-line: #e6d7c3;
-    --light-text: #241418;
-    --light-muted: #6e5a5e;
-    --dark-bg: #18080c;
-    --dark-surface: #240d13;
-    --dark-soft: #31121b;
-    --dark-soft-hover: #421825;
-    --dark-line: #4a1f2b;
-    --dark-text: #fdf6ec;
-    --dark-muted: #d2b8bd;
+    --light-bg: #f7f9fe;
+    --light-surface: #ffffff;
+    --light-soft: #eaf1fd;
+    --light-line: #e1e8f5;
+    --light-text: #06285c;
+    --light-muted: #4a628a;
+    --dark-bg: #071429;
+    --dark-surface: #0d1f3c;
+    --dark-soft: #132c52;
+    --dark-soft-hover: #1a3a6a;
+    --dark-line: #214070;
+    --dark-text: #f2f6fc;
+    --dark-muted: #a9bdd9;
     --bg: var(--light-bg);
     --surface: var(--light-surface);
     --soft: var(--light-soft);
     --text: var(--light-text);
     --muted: var(--light-muted);
     --line: var(--light-line);
-    --success: #16a36a;
-    --error: #e5484d;
+    --success: #15803d;
+    --error: #c81e1e;
   }
 
   .dark {
-    --yellow-hover: #fbd16d;
+    --yellow-hover: #ffd659;
     --bg: var(--dark-bg);
     --surface: var(--dark-surface);
     --soft: var(--dark-soft);
