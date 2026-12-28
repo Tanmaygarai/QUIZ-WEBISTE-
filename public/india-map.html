@@ -4472,6 +4472,624 @@
       background: #06285c;
       border-color: #ffc928;
     }
+
+    /* =====================================================================
+       AI SEARCH ASSISTANT (WHITE + BLUE + TEAL, GROUNDED WITH GOOGLE SEARCH)
+       ===================================================================== */
+    .ai-asst-card {
+      background: #ffffff;
+      border: 1px solid #cce0ff;
+      border-radius: 18px;
+      padding: 14px;
+      box-shadow: 0 10px 28px rgba(11, 99, 246, 0.08), 0 2px 6px rgba(13, 148, 136, 0.06);
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+      position: relative;
+      overflow: hidden;
+    }
+    .ai-asst-card::before {
+      content: "";
+      position: absolute;
+      inset: 0 0 auto 0;
+      height: 3.5px;
+      background: linear-gradient(90deg, #0b63f6 0%, #0ea5e9 50%, #0d9488 100%);
+    }
+    [data-theme="dark"] .ai-asst-card {
+      background: #0d1f3c;
+      border-color: #1f3f72;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
+    }
+
+    .ai-asst-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+      padding-top: 2px;
+    }
+    .ai-asst-title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      min-width: 0;
+    }
+    .ai-asst-icon {
+      width: 32px;
+      height: 32px;
+      flex-shrink: 0;
+      border-radius: 11px;
+      background: linear-gradient(135deg, #0b63f6 0%, #0d9488 100%);
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 15px;
+      box-shadow: 0 4px 12px rgba(11, 99, 246, 0.25);
+    }
+    .ai-asst-title {
+      font-size: 12.5px;
+      font-weight: 800;
+      letter-spacing: 0.02em;
+      color: #06285c;
+      line-height: 1.25;
+      margin: 0;
+    }
+    [data-theme="dark"] .ai-asst-title {
+      color: #f8fafc;
+    }
+    .ai-asst-sub {
+      font-size: 10.5px;
+      font-weight: 600;
+      color: #0d9488;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      margin-top: 2px;
+    }
+    [data-theme="dark"] .ai-asst-sub {
+      color: #5eead4;
+    }
+    .ai-asst-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 999px;
+      background: #0d9488;
+      display: inline-block;
+      box-shadow: 0 0 0 3px rgba(13, 148, 136, 0.16);
+    }
+
+    .ai-asst-head-actions {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-shrink: 0;
+    }
+    .ai-asst-mini-btn {
+      height: 26px;
+      padding: 0 9px;
+      border-radius: 999px;
+      border: 1px solid #d4e4fc;
+      background: #f4f8ff;
+      color: #0b63f6;
+      font-size: 10.5px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      white-space: nowrap;
+    }
+    .ai-asst-mini-btn:hover {
+      background: #e6f0ff;
+      border-color: #0b63f6;
+    }
+    [data-theme="dark"] .ai-asst-mini-btn {
+      background: #0a1932;
+      border-color: #24477f;
+      color: #93c5fd;
+    }
+    [data-theme="dark"] .ai-asst-mini-btn:hover {
+      background: #132c52;
+    }
+
+    .ai-asst-form {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      background: #f8fbff;
+      border: 1.5px solid #cbdcf7;
+      border-radius: 999px;
+      padding: 4px 4px 4px 13px;
+      transition: border-color 0.18s ease, box-shadow 0.18s ease;
+    }
+    .ai-asst-form:focus-within {
+      background: #ffffff;
+      border-color: #0b63f6;
+      box-shadow: 0 0 0 3.5px rgba(11, 99, 246, 0.14);
+    }
+    [data-theme="dark"] .ai-asst-form {
+      background: #09162b;
+      border-color: #24477f;
+    }
+    [data-theme="dark"] .ai-asst-form:focus-within {
+      border-color: #38bdf8;
+      box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.18);
+    }
+    .ai-asst-input {
+      flex: 1;
+      min-width: 0;
+      border: none;
+      background: transparent;
+      color: #0f172a;
+      font-size: 12.5px;
+      font-weight: 500;
+      outline: none;
+      padding: 6px 2px;
+      font-family: inherit;
+    }
+    .ai-asst-input::placeholder {
+      color: #64748b;
+    }
+    [data-theme="dark"] .ai-asst-input {
+      color: #f8fafc;
+    }
+    [data-theme="dark"] .ai-asst-input::placeholder {
+      color: #94a3b8;
+    }
+    .ai-asst-submit {
+      height: 32px;
+      padding: 0 13px;
+      border: none;
+      border-radius: 999px;
+      background: linear-gradient(135deg, #0b63f6 0%, #0d9488 100%);
+      color: #ffffff;
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      flex-shrink: 0;
+      box-shadow: 0 4px 10px rgba(11, 99, 246, 0.22);
+      transition: transform 0.14s ease, opacity 0.14s ease;
+    }
+    .ai-asst-submit:hover:not(:disabled) {
+      transform: translateY(-1px);
+      opacity: 0.95;
+    }
+    .ai-asst-submit:disabled {
+      opacity: 0.6;
+      cursor: wait;
+    }
+
+    .ai-asst-examples {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .ai-asst-examples-lbl {
+      width: 100%;
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: #64748b;
+      margin-bottom: -2px;
+    }
+    [data-theme="dark"] .ai-asst-examples-lbl {
+      color: #94a3b8;
+    }
+    .ai-asst-chip {
+      border: 1px solid #d4e4fc;
+      background: #f5f9ff;
+      color: #06285c;
+      border-radius: 999px;
+      padding: 4px 10px;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      text-align: left;
+      line-height: 1.3;
+    }
+    .ai-asst-chip:hover {
+      border-color: #0d9488;
+      background: #effcf9;
+      color: #0f766e;
+    }
+    [data-theme="dark"] .ai-asst-chip {
+      background: #0a1932;
+      border-color: #214074;
+      color: #e2e8f0;
+    }
+    [data-theme="dark"] .ai-asst-chip:hover {
+      border-color: #2dd4bf;
+      background: #0d2f3a;
+      color: #99f6e4;
+    }
+
+    .ai-asst-thread {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      max-height: 460px;
+      overflow-y: auto;
+      padding-right: 2px;
+      scroll-behavior: smooth;
+    }
+    .ai-asst-thread::-webkit-scrollbar {
+      width: 5px;
+    }
+    .ai-asst-thread::-webkit-scrollbar-thumb {
+      background: #cbdcf7;
+      border-radius: 999px;
+    }
+    [data-theme="dark"] .ai-asst-thread::-webkit-scrollbar-thumb {
+      background: #24477f;
+    }
+
+    .ai-asst-turn-user {
+      align-self: flex-end;
+      max-width: 90%;
+      background: linear-gradient(135deg, #0b63f6 0%, #0a3a8c 100%);
+      color: #ffffff;
+      border-radius: 14px 14px 4px 14px;
+      padding: 8px 12px;
+      font-size: 12.2px;
+      font-weight: 600;
+      line-height: 1.45;
+      box-shadow: 0 3px 10px rgba(11, 99, 246, 0.2);
+      word-break: break-word;
+    }
+
+    .ai-asst-turn-bot {
+      background: #f8fbff;
+      border: 1px solid #d9e8ff;
+      border-radius: 14px 14px 14px 4px;
+      padding: 11px 12px;
+      color: #1e293b;
+      font-size: 12.5px;
+      line-height: 1.55;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      word-break: break-word;
+    }
+    [data-theme="dark"] .ai-asst-turn-bot {
+      background: #0a1932;
+      border-color: #1f3f72;
+      color: #e2e8f0;
+    }
+    .ai-asst-turn-bot.is-error {
+      background: #fef2f2;
+      border-color: #fecaca;
+      color: #991b1b;
+    }
+    [data-theme="dark"] .ai-asst-turn-bot.is-error {
+      background: rgba(127, 29, 29, 0.28);
+      border-color: rgba(248, 113, 113, 0.45);
+      color: #fecaca;
+    }
+
+    .ai-asst-md-h {
+      margin: 4px 0 1px;
+      font-size: 11.5px;
+      font-weight: 800;
+      letter-spacing: 0.02em;
+      color: #0b63f6;
+      text-transform: uppercase;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+    [data-theme="dark"] .ai-asst-md-h {
+      color: #38bdf8;
+    }
+    .ai-asst-md-p {
+      margin: 0;
+    }
+    .ai-asst-md-ul,
+    .ai-asst-md-ol {
+      margin: 0;
+      padding-left: 17px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .ai-asst-md-ul li::marker {
+      color: #0d9488;
+    }
+    .ai-fact-hl {
+      font-weight: 700;
+      color: #06285c;
+      background: rgba(14, 165, 233, 0.11);
+      padding: 0 3px;
+      border-radius: 4px;
+    }
+    [data-theme="dark"] .ai-fact-hl {
+      color: #f8fafc;
+      background: rgba(45, 212, 191, 0.18);
+    }
+    .ai-asst-code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11.5px;
+      background: #e8f1ff;
+      color: #0a3a8c;
+      padding: 1px 4px;
+      border-radius: 4px;
+    }
+    [data-theme="dark"] .ai-asst-code {
+      background: #173059;
+      color: #bae6fd;
+    }
+
+    /* Loading Skeleton */
+    .ai-asst-loading {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      padding: 11px 12px;
+      background: #f8fbff;
+      border: 1px solid #d9e8ff;
+      border-radius: 14px;
+    }
+    [data-theme="dark"] .ai-asst-loading {
+      background: #0a1932;
+      border-color: #1f3f72;
+    }
+    .ai-asst-loading-head {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: #0b63f6;
+    }
+    [data-theme="dark"] .ai-asst-loading-head {
+      color: #38bdf8;
+    }
+    .ai-asst-skel {
+      height: 9px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #e6f0ff 25%, #cce9e6 50%, #e6f0ff 75%);
+      background-size: 220% 100%;
+      animation: aiAsstShimmer 1.35s ease-in-out infinite;
+    }
+    [data-theme="dark"] .ai-asst-skel {
+      background: linear-gradient(90deg, #132c52 25%, #164e63 50%, #132c52 75%);
+      background-size: 220% 100%;
+    }
+    @keyframes aiAsstShimmer {
+      0% { background-position: 200% 0; }
+      100% { background-position: -200% 0; }
+    }
+
+    /* Map Geography Link Card inside AI Answer */
+    .ai-asst-geo {
+      background: linear-gradient(135deg, #eef6ff 0%, #edfaf7 100%);
+      border: 1px solid #bae6fd;
+      border-radius: 12px;
+      padding: 9px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    [data-theme="dark"] .ai-asst-geo {
+      background: linear-gradient(135deg, #0d274b 0%, #0b2f3a 100%);
+      border-color: #1e5f74;
+    }
+    .ai-asst-geo-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .ai-asst-geo-name {
+      font-size: 11.5px;
+      font-weight: 800;
+      color: #06285c;
+    }
+    [data-theme="dark"] .ai-asst-geo-name {
+      color: #f8fafc;
+    }
+    .ai-asst-geo-badge {
+      font-size: 9.5px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: #0f766e;
+      background: rgba(13, 148, 136, 0.14);
+      padding: 2px 7px;
+      border-radius: 999px;
+    }
+    [data-theme="dark"] .ai-asst-geo-badge {
+      color: #5eead4;
+      background: rgba(45, 212, 191, 0.18);
+    }
+    .ai-asst-geo-stats {
+      font-size: 11px;
+      color: #334155;
+      line-height: 1.4;
+    }
+    [data-theme="dark"] .ai-asst-geo-stats {
+      color: #cbd5e1;
+    }
+    .ai-asst-geo-btns {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+    }
+    .ai-asst-geo-btn {
+      border: 1px solid #93c5fd;
+      background: #ffffff;
+      color: #0b63f6;
+      border-radius: 999px;
+      padding: 3px 9px;
+      font-size: 10.5px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+    .ai-asst-geo-btn:hover {
+      background: #0b63f6;
+      border-color: #0b63f6;
+      color: #ffffff;
+    }
+    [data-theme="dark"] .ai-asst-geo-btn {
+      background: #09162b;
+      border-color: #2563eb;
+      color: #93c5fd;
+    }
+    [data-theme="dark"] .ai-asst-geo-btn:hover {
+      background: #0b63f6;
+      color: #ffffff;
+    }
+
+    /* Sources & Grounding Attribution */
+    .ai-asst-sources-wrap {
+      border-top: 1px dashed #cbdcf7;
+      padding-top: 7px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    [data-theme="dark"] .ai-asst-sources-wrap {
+      border-top-color: #1e3b6e;
+    }
+    .ai-asst-section-lbl {
+      font-size: 10px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: #475569;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+    [data-theme="dark"] .ai-asst-section-lbl {
+      color: #94a3b8;
+    }
+    .ai-asst-source-list {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .ai-asst-source-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 5px 8px;
+      border-radius: 9px;
+      background: #ffffff;
+      border: 1px solid #d4e4fc;
+      text-decoration: none;
+      color: #06285c;
+      font-size: 11px;
+      font-weight: 600;
+      transition: border-color 0.14s ease, background 0.14s ease;
+    }
+    .ai-asst-source-item:hover {
+      border-color: #0b63f6;
+      background: #eff6ff;
+    }
+    [data-theme="dark"] .ai-asst-source-item {
+      background: #0d1f3c;
+      border-color: #214074;
+      color: #e2e8f0;
+    }
+    [data-theme="dark"] .ai-asst-source-item:hover {
+      border-color: #38bdf8;
+      background: #132c52;
+    }
+    .ai-asst-source-title {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      flex: 1;
+      min-width: 0;
+    }
+    .ai-asst-source-dom {
+      font-size: 10px;
+      color: #0d9488;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+    [data-theme="dark"] .ai-asst-source-dom {
+      color: #5eead4;
+    }
+
+    .ai-asst-suggestions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      padding-top: 2px;
+    }
+    .ai-asst-sug-chip {
+      border: 1px solid #99f6e4;
+      background: #f0fdfa;
+      color: #0f766e;
+      border-radius: 999px;
+      padding: 3px 9px;
+      font-size: 10.5px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+    .ai-asst-sug-chip:hover {
+      background: #0d9488;
+      border-color: #0d9488;
+      color: #ffffff;
+    }
+    [data-theme="dark"] .ai-asst-sug-chip {
+      background: #082f35;
+      border-color: #115e59;
+      color: #5eead4;
+    }
+    [data-theme="dark"] .ai-asst-sug-chip:hover {
+      background: #0d9488;
+      color: #ffffff;
+    }
+
+    .ai-asst-attrib {
+      font-size: 10px;
+      color: #64748b;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    [data-theme="dark"] .ai-asst-attrib {
+      color: #94a3b8;
+    }
+    .ai-asst-lang-tag {
+      font-weight: 700;
+      color: #0b63f6;
+      background: #e8f1ff;
+      padding: 1px 6px;
+      border-radius: 999px;
+    }
+    [data-theme="dark"] .ai-asst-lang-tag {
+      background: #173059;
+      color: #93c5fd;
+    }
+
+    @media (max-width: 640px) {
+      .ai-asst-card {
+        padding: 11px;
+        border-radius: 15px;
+      }
+      .ai-asst-thread {
+        max-height: 360px;
+      }
+      .ai-asst-submit span.ai-asst-submit-lbl {
+        display: none;
+      }
+      .ai-asst-submit {
+        padding: 0 11px;
+      }
+    }
   </style>
 </head>
 <body>
@@ -81848,77 +82466,772 @@
       window.speechSynthesis.speak(utter);
     }
 
+    const AI_EXAMPLE_QUESTIONS = [
+      "Which is the largest state in India?",
+      "পশ্চিমবঙ্গের মোট জেলা কতটি?",
+      "Odisha-এর রাজধানী কী?",
+      "ভারতের জাতীয় উদ্যানগুলির নাম কী?",
+      "What is the population of Rajasthan?"
+    ];
+
+    const AI_STATE_ALIASES = {
+      "paschim banga": "West Bengal",
+      "paschimbanga": "West Bengal",
+      "poschimbongo": "West Bengal",
+      "poschim bongo": "West Bengal",
+      "bangla": "West Bengal",
+      "wb": "West Bengal",
+      "orissa": "Odisha",
+      "odisa": "Odisha",
+      "uttaranchal": "Uttarakhand",
+      "bombay": "Maharashtra",
+      "madras": "Tamil Nadu",
+      "pondicherry": "Puducherry",
+      "up": "Uttar Pradesh",
+      "mp": "Madhya Pradesh",
+      "ap": "Andhra Pradesh",
+      "tn": "Tamil Nadu",
+      "hp": "Himachal Pradesh",
+      "jk": "Jammu & Kashmir",
+      "j&k": "Jammu & Kashmir",
+      "andaman": "Andaman & Nicobar Islands",
+      "nicobar": "Andaman & Nicobar Islands",
+      "daman": "Dadra & Nagar Haveli and Daman & Diu",
+      "diu": "Dadra & Nagar Haveli and Daman & Diu"
+    };
+
+    function getAiSearchThread() {
+      if (!Array.isArray(state.aiSearchThread)) state.aiSearchThread = [];
+      return state.aiSearchThread;
+    }
+
+    function appendSafeInlineMarkdown(parent, rawText) {
+      const text = String(rawText || "");
+      const tokenRe = /(\*\*[^*]+\*\*|`[^`]+`|\*[^*\n]+\*)/g;
+      let lastIdx = 0;
+      let match;
+      while ((match = tokenRe.exec(text)) !== null) {
+        if (match.index > lastIdx) {
+          parent.appendChild(document.createTextNode(text.slice(lastIdx, match.index)));
+        }
+        const tok = match[0];
+        if (tok.startsWith("**") && tok.endsWith("**")) {
+          const strong = document.createElement("strong");
+          strong.className = "ai-fact-hl";
+          strong.textContent = tok.slice(2, -2);
+          parent.appendChild(strong);
+        } else if (tok.startsWith("`") && tok.endsWith("`")) {
+          const code = document.createElement("code");
+          code.className = "ai-asst-code";
+          code.textContent = tok.slice(1, -1);
+          parent.appendChild(code);
+        } else if (tok.startsWith("*") && tok.endsWith("*")) {
+          const em = document.createElement("em");
+          em.textContent = tok.slice(1, -1);
+          parent.appendChild(em);
+        }
+        lastIdx = match.index + tok.length;
+      }
+      if (lastIdx < text.length) {
+        parent.appendChild(document.createTextNode(text.slice(lastIdx)));
+      }
+    }
+
+    function appendSafeMarkdownTo(container, markdownText) {
+      const lines = String(markdownText || "").replace(/\r\n/g, "\n").split("\n");
+      let activeList = null;
+      let activeListType = null;
+
+      const flushList = () => {
+        if (activeList) {
+          container.appendChild(activeList);
+          activeList = null;
+          activeListType = null;
+        }
+      };
+
+      for (const rawLine of lines) {
+        const line = rawLine.trim();
+        if (!line) {
+          flushList();
+          continue;
+        }
+
+        const headingMatch = line.match(/^#{1,4}\s+(.+)$/);
+        if (headingMatch) {
+          flushList();
+          const h = document.createElement("div");
+          h.className = "ai-asst-md-h";
+          appendSafeInlineMarkdown(h, headingMatch[1].replace(/\*\*/g, ""));
+          container.appendChild(h);
+          continue;
+        }
+
+        const ulMatch = line.match(/^[-•*]\s+(.+)$/);
+        if (ulMatch) {
+          if (activeListType !== "ul") {
+            flushList();
+            activeList = document.createElement("ul");
+            activeList.className = "ai-asst-md-ul";
+            activeListType = "ul";
+          }
+          const li = document.createElement("li");
+          appendSafeInlineMarkdown(li, ulMatch[1]);
+          activeList.appendChild(li);
+          continue;
+        }
+
+        const olMatch = line.match(/^\d+[.)]\s+(.+)$/);
+        if (olMatch) {
+          if (activeListType !== "ol") {
+            flushList();
+            activeList = document.createElement("ol");
+            activeList.className = "ai-asst-md-ol";
+            activeListType = "ol";
+          }
+          const li = document.createElement("li");
+          appendSafeInlineMarkdown(li, olMatch[1]);
+          activeList.appendChild(li);
+          continue;
+        }
+
+        flushList();
+        const p = document.createElement("p");
+        p.className = "ai-asst-md-p";
+        appendSafeInlineMarkdown(p, line);
+        container.appendChild(p);
+      }
+      flushList();
+    }
+
+    function normalizeMatchText(str) {
+      return String(str || "")
+        .toLowerCase()
+        .replace(/[^\p{L}\p{N}\s&]/gu, " ")
+        .replace(/\s+/g, " ")
+        .trim();
+    }
+
+    function matchesEntityName(haystack, candidate) {
+      if (!haystack || !candidate) return false;
+      const needle = normalizeMatchText(candidate);
+      if (!needle || needle.length < 2) return false;
+      // Use boundary match for short ASCII tokens so "up" or "goa" don't false-match inside words.
+      if (/^[a-z0-9&\s]+$/.test(needle) && needle.length <= 5) {
+        const escaped = needle.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+        return new RegExp(`(?:^|\\s)${escaped}(?:$|\\s)`).test(haystack);
+      }
+      return haystack.includes(needle);
+    }
+
+    function detectMapEntityFromText(queryText, answerText) {
+      const qNorm = normalizeMatchText(queryText);
+      const aNorm = normalizeMatchText(answerText);
+      const allStates = Object.keys(STATE_DATA || {});
+
+      const findStateIn = (hay) => {
+        if (!hay) return null;
+        // Check longer official names first (e.g. "Andhra Pradesh" before short aliases).
+        const sorted = allStates.slice().sort((a, b) => b.length - a.length);
+        for (const stName of sorted) {
+          const d = STATE_DATA[stName];
+          const names = [stName, d?.name?.en, d?.name?.bn, d?.name?.hi].filter(Boolean);
+          for (const nm of names) {
+            if (matchesEntityName(hay, nm)) return stName;
+          }
+        }
+        for (const [alias, stName] of Object.entries(AI_STATE_ALIASES)) {
+          if (STATE_DATA[stName] && matchesEntityName(hay, alias)) return stName;
+        }
+        return null;
+      };
+
+      const findSubEntity = (hay, preferredState) => {
+        if (!hay) return null;
+        const statesToScan = preferredState
+          ? [preferredState, ...allStates.filter((s) => s !== preferredState)]
+          : allStates;
+
+        for (const stName of statesToScan) {
+          const geo = getStateGeoPins(stName);
+          // Rivers
+          for (const riv of (geo.rivers || [])) {
+            const names = [riv?.name?.en, riv?.name?.bn, riv?.name?.hi].filter(Boolean);
+            for (const nm of names) {
+              const baseNm = String(nm).split("(")[0].trim();
+              if (baseNm.length >= 4 && matchesEntityName(hay, baseNm)) {
+                return { kind: "river", stateName: stName, item: riv, label: loc(riv.name) };
+              }
+            }
+          }
+          // National Parks
+          for (const park of (geo.parks || [])) {
+            const names = [park?.name?.en, park?.name?.bn, park?.name?.hi].filter(Boolean);
+            for (const nm of names) {
+              const baseNm = String(nm).replace(/national park|wildlife sanctuary|tiger reserve/gi, "").trim();
+              if (baseNm.length >= 4 && matchesEntityName(hay, baseNm)) {
+                return { kind: "park", stateName: stName, item: park, label: loc(park.name) };
+              }
+            }
+          }
+        }
+
+        // Districts (prefer scanning matched state first for speed and precision)
+        const distStates = preferredState ? [preferredState] : allStates;
+        for (const stName of distStates) {
+          const catalog = getStateDistricts(stName);
+          for (let i = 0; i < catalog.length; i++) {
+            const dist = catalog[i];
+            if (matchesEntityName(hay, dist.n) || (dist.bn && matchesEntityName(hay, dist.bn))) {
+              return { kind: "district", stateName: stName, catalogIdx: i, district: dist, label: (state.lang === "bn" && dist.bn) ? dist.bn : dist.n };
+            }
+          }
+        }
+        return null;
+      };
+
+      const stateInQuery = findStateIn(qNorm);
+      const subInQuery = findSubEntity(qNorm, stateInQuery);
+      if (subInQuery) return subInQuery;
+      if (stateInQuery) {
+        const layerHint = /river|নদী|नदी/i.test(queryText)
+          ? "rivers"
+          : /national park|park|উদ্যান|জাতীয় উদ্যান|राष्ट्रीय उद्यान|sanctuary/i.test(queryText)
+          ? "parks"
+          : /district|জেলা|ज़िला|जिला/i.test(queryText)
+          ? "districts"
+          : "all";
+        return { kind: "state", stateName: stateInQuery, layerHint, label: getStateName(stateInQuery) };
+      }
+
+      const subInAnswer = findSubEntity(aNorm, null);
+      if (subInAnswer) return subInAnswer;
+      const stateInAnswer = findStateIn(aNorm);
+      if (stateInAnswer) {
+        return { kind: "state", stateName: stateInAnswer, layerHint: "all", label: getStateName(stateInAnswer) };
+      }
+      return null;
+    }
+
+    function highlightEntityOnMapWithoutClosingDrawer(entity, forcedLayer) {
+      if (!entity || !entity.stateName || !STATE_DATA[entity.stateName]) return;
+      const stName = entity.stateName;
+      if (state.quizMode) toggleQuizMode(false);
+      if (state.compareMode) toggleCompareMode(false);
+
+      state.borderFocusState = null;
+      state.selectedState = stName;
+      state.focusedState = stName;
+
+      if (forcedLayer) {
+        state.pinFilter = forcedLayer;
+      } else if (entity.kind === "river") {
+        state.pinFilter = "rivers";
+      } else if (entity.kind === "park") {
+        state.pinFilter = "parks";
+      } else if (entity.kind === "district") {
+        state.pinFilter = "all";
+      } else if (entity.layerHint) {
+        state.pinFilter = entity.layerHint;
+      }
+
+      updateChoropleth();
+      renderAllIndiaLayer();
+      updateAllIndiaLayersBarUi();
+      renderStatePins(stName);
+
+      if (entity.kind === "district" && Number.isInteger(entity.catalogIdx)) {
+        const polyFeat = (state.districtByState?.[stName] || []).find((f) => f._catalogIdx === entity.catalogIdx);
+        const pinItem = polyFeat?._pinItem || (getStateGeoPins(stName).districts || []).find((p) => p.catalogIdx === entity.catalogIdx);
+        if (pinItem) {
+          zoomToDistrictPin(stName, pinItem);
+        } else {
+          zoomToState(stName, true);
+        }
+      } else {
+        zoomToState(stName, true);
+      }
+      updateUrlHash();
+    }
+
+    function buildAiGeoCardElement(entity) {
+      if (!entity || !entity.stateName || !STATE_DATA[entity.stateName]) return null;
+      const d = STATE_DATA[entity.stateName];
+      const box = document.createElement("div");
+      box.className = "ai-asst-geo";
+
+      const top = document.createElement("div");
+      top.className = "ai-asst-geo-top";
+
+      const nameEl = document.createElement("span");
+      nameEl.className = "ai-asst-geo-name";
+      const icon = entity.kind === "river" ? "🌊" : entity.kind === "park" ? "🌲" : entity.kind === "district" ? "📌" : "📍";
+      nameEl.textContent = `${icon} ${entity.label}${entity.kind !== "state" ? ` · ${getStateName(entity.stateName)}` : ""}`;
+      top.appendChild(nameEl);
+
+      const badge = document.createElement("span");
+      badge.className = "ai-asst-geo-badge";
+      badge.textContent = entity.kind === "river" ? "River on Map" : entity.kind === "park" ? "National Park" : entity.kind === "district" ? "District Highlighted" : "Highlighted on Map";
+      top.appendChild(badge);
+      box.appendChild(top);
+
+      const stats = document.createElement("div");
+      stats.className = "ai-asst-geo-stats";
+      const cap = loc(d.capital) || "-";
+      const distCount = formatIndianLocaleNumber(d.districts || 0);
+      const areaTxt = d.area ? `${formatIndianLocaleNumber(d.area)} km²` : "-";
+      const litTxt = d.literacy ? `${formatIndianLocaleNumber(d.literacy)}%` : "-";
+      const riversTxt = loc(d.rivers);
+      const extraInfo = entity.kind === "district" && entity.district?.h
+        ? `HQ: ${entity.district.h} · `
+        : "";
+      stats.textContent = `${extraInfo}Capital: ${cap} · Districts: ${distCount} · Area: ${areaTxt} · Literacy: ${litTxt}${riversTxt ? ` · Rivers: ${riversTxt}` : ""}`;
+      box.appendChild(stats);
+
+      const btns = document.createElement("div");
+      btns.className = "ai-asst-geo-btns";
+
+      const focusBtn = document.createElement("button");
+      focusBtn.type = "button";
+      focusBtn.className = "ai-asst-geo-btn";
+      focusBtn.textContent = "Focus on Map";
+      focusBtn.addEventListener("click", () => {
+        highlightEntityOnMapWithoutClosingDrawer(entity);
+        showToast(`${entity.label} highlighted on map`, "info", 2200);
+      });
+      btns.appendChild(focusBtn);
+
+      const geoPins = getStateGeoPins(entity.stateName);
+      if (geoPins.rivers?.length) {
+        const rivBtn = document.createElement("button");
+        rivBtn.type = "button";
+        rivBtn.className = "ai-asst-geo-btn";
+        rivBtn.textContent = `Rivers (${formatIndianLocaleNumber(geoPins.rivers.length)})`;
+        rivBtn.addEventListener("click", () => highlightEntityOnMapWithoutClosingDrawer(entity, "rivers"));
+        btns.appendChild(rivBtn);
+      }
+      if (geoPins.parks?.length) {
+        const pkBtn = document.createElement("button");
+        pkBtn.type = "button";
+        pkBtn.className = "ai-asst-geo-btn";
+        pkBtn.textContent = `Parks (${formatIndianLocaleNumber(geoPins.parks.length)})`;
+        pkBtn.addEventListener("click", () => highlightEntityOnMapWithoutClosingDrawer(entity, "parks"));
+        btns.appendChild(pkBtn);
+      }
+
+      const openBtn = document.createElement("button");
+      openBtn.type = "button";
+      openBtn.className = "ai-asst-geo-btn";
+      openBtn.textContent = "Open State Sheet →";
+      openBtn.addEventListener("click", () => selectAndOpenState(entity.stateName));
+      btns.appendChild(openBtn);
+
+      box.appendChild(btns);
+      return box;
+    }
+
     function renderAiSummarySlot(cacheKey, requestPayload, targetStateForNotes) {
       const host = document.getElementById("aiSummaryHost");
       if (!host) return;
-      const cached = state.aiSummaryCache[cacheKey];
-      if (cached) {
-        const srcHtml = cached.sources?.length
-          ? `<div class="ai-sources">${cached.sources.map((s) => `<a class="ai-source-link" href="${escapeHtml(s.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(s.title || s.url)}</a>`).join("")}</div>`
-          : "";
-        host.innerHTML = `
-          <div class="ai-summary-card">
-            <div class="ai-summary-head">
-              <span class="ai-badge">✨ ${escapeHtml(t("aiSummaryTitle"))}</span>
-            </div>
-            <p class="ai-summary-text">${escapeHtml(cached.summary)}</p>
-            ${srcHtml}
-          </div>
-        `;
-        return;
-      }
+      host.innerHTML = "";
 
-      host.innerHTML = `
-        <div class="ai-summary-card">
-          <div class="ai-summary-head">
-            <span class="ai-badge">✨ ${escapeHtml(t("aiSummaryTitle"))}</span>
-          </div>
-          <p class="ai-summary-text" style="color:var(--text-muted);display:flex;align-items:center;gap:8px;">
-            <span class="spinner-inline" style="border-color:rgba(15,118,110,.3);border-top-color:var(--primary);" aria-hidden="true"></span>
-            <span>${escapeHtml(t("aiLoading"))}</span>
-          </p>
-        </div>
-      `;
+      const card = document.createElement("div");
+      card.className = "ai-asst-card";
+      card.setAttribute("role", "region");
+      card.setAttribute("aria-label", "AI Search Assistant");
 
-      const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 10000);
-      fetch("/api/atlas/ai-summary", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(requestPayload),
-        signal: controller.signal
-      })
-        .then(async (res) => {
-          clearTimeout(timeoutId);
+      // Header
+      const head = document.createElement("div");
+      head.className = "ai-asst-head";
+
+      const titleWrap = document.createElement("div");
+      titleWrap.className = "ai-asst-title-wrap";
+      const iconBox = document.createElement("div");
+      iconBox.className = "ai-asst-icon";
+      iconBox.setAttribute("aria-hidden", "true");
+      iconBox.textContent = "✦";
+      titleWrap.appendChild(iconBox);
+
+      const textCol = document.createElement("div");
+      textCol.style.minWidth = "0";
+      const titleEl = document.createElement("h3");
+      titleEl.className = "ai-asst-title";
+      titleEl.textContent = "AI Search Assistant";
+      textCol.appendChild(titleEl);
+
+      const subEl = document.createElement("div");
+      subEl.className = "ai-asst-sub";
+      const dot = document.createElement("span");
+      dot.className = "ai-asst-dot";
+      dot.setAttribute("aria-hidden", "true");
+      subEl.appendChild(dot);
+      subEl.appendChild(document.createTextNode("Grounded with Google Search · EN / বাংলা / हिन्दी"));
+      textCol.appendChild(subEl);
+
+      titleWrap.appendChild(textCol);
+      head.appendChild(titleWrap);
+
+      const headActions = document.createElement("div");
+      headActions.className = "ai-asst-head-actions";
+
+      const stateQuickBtn = document.createElement("button");
+      stateQuickBtn.type = "button";
+      stateQuickBtn.className = "ai-asst-mini-btn";
+      const stateList = Array.isArray(requestPayload?.states) ? requestPayload.states.filter(Boolean) : [];
+      stateQuickBtn.textContent = stateList.length === 2 ? "Compare AI" : "Quick Facts";
+      headActions.appendChild(stateQuickBtn);
+
+      const clearBtn = document.createElement("button");
+      clearBtn.type = "button";
+      clearBtn.className = "ai-asst-mini-btn";
+      clearBtn.textContent = "New Chat";
+      clearBtn.style.display = getAiSearchThread().length ? "inline-flex" : "none";
+      headActions.appendChild(clearBtn);
+
+      head.appendChild(headActions);
+      card.appendChild(head);
+
+      // Search Input Form
+      const form = document.createElement("form");
+      form.className = "ai-asst-form";
+      form.setAttribute("autocomplete", "off");
+
+      const input = document.createElement("input");
+      input.type = "text";
+      input.className = "ai-asst-input";
+      input.placeholder = "Ask anything about India, states, districts...";
+      input.maxLength = 500;
+      input.setAttribute("aria-label", "Ask anything about India, states, districts");
+      form.appendChild(input);
+
+      const submitBtn = document.createElement("button");
+      submitBtn.type = "submit";
+      submitBtn.className = "ai-asst-submit";
+      const submitSvg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+      submitSvg.setAttribute("width", "13");
+      submitSvg.setAttribute("height", "13");
+      submitSvg.setAttribute("viewBox", "0 0 24 24");
+      submitSvg.setAttribute("fill", "none");
+      submitSvg.setAttribute("stroke", "currentColor");
+      submitSvg.setAttribute("stroke-width", "2.6");
+      submitSvg.setAttribute("stroke-linecap", "round");
+      submitSvg.setAttribute("stroke-linejoin", "round");
+      const circle = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+      circle.setAttribute("cx", "11");
+      circle.setAttribute("cy", "11");
+      circle.setAttribute("r", "7");
+      const line = document.createElementNS("http://www.w3.org/2000/svg", "line");
+      line.setAttribute("x1", "16.65");
+      line.setAttribute("y1", "16.65");
+      line.setAttribute("x2", "21");
+      line.setAttribute("y2", "21");
+      submitSvg.appendChild(circle);
+      submitSvg.appendChild(line);
+      submitBtn.appendChild(submitSvg);
+
+      const submitLbl = document.createElement("span");
+      submitLbl.className = "ai-asst-submit-lbl";
+      submitLbl.textContent = "Search";
+      submitBtn.appendChild(submitLbl);
+      form.appendChild(submitBtn);
+      card.appendChild(form);
+
+      // Example Question Chips
+      const exWrap = document.createElement("div");
+      exWrap.className = "ai-asst-examples";
+      const exLbl = document.createElement("div");
+      exLbl.className = "ai-asst-examples-lbl";
+      exLbl.textContent = "Try asking";
+      exWrap.appendChild(exLbl);
+
+      const threadHost = document.createElement("div");
+      threadHost.className = "ai-asst-thread";
+
+      let isSearching = false;
+      let activeAbort = null;
+
+      const renderThread = () => {
+        const items = getAiSearchThread();
+        threadHost.innerHTML = "";
+        clearBtn.style.display = items.length ? "inline-flex" : "none";
+        exWrap.style.display = items.length ? "none" : "flex";
+
+        for (const item of items) {
+          if (item.role === "user") {
+            const u = document.createElement("div");
+            u.className = "ai-asst-turn-user";
+            u.textContent = item.text;
+            threadHost.appendChild(u);
+          } else {
+            const b = document.createElement("div");
+            b.className = `ai-asst-turn-bot${item.isError ? " is-error" : ""}`;
+
+            if (item.isError) {
+              const p = document.createElement("p");
+              p.className = "ai-asst-md-p";
+              p.textContent = item.text;
+              b.appendChild(p);
+              if (item.retryQuery) {
+                const retryBtn = document.createElement("button");
+                retryBtn.type = "button";
+                retryBtn.className = "ai-asst-mini-btn";
+                retryBtn.style.alignSelf = "flex-start";
+                retryBtn.textContent = t("aiRetry") || "Retry";
+                retryBtn.addEventListener("click", () => {
+                  void executeSearch(item.retryQuery, true);
+                });
+                b.appendChild(retryBtn);
+              }
+            } else {
+              appendSafeMarkdownTo(b, item.text);
+
+              if (item.entity) {
+                const geoCard = buildAiGeoCardElement(item.entity);
+                if (geoCard) b.appendChild(geoCard);
+              }
+
+              if (Array.isArray(item.sources) && item.sources.length) {
+                const srcWrap = document.createElement("div");
+                srcWrap.className = "ai-asst-sources-wrap";
+                const srcLbl = document.createElement("div");
+                srcLbl.className = "ai-asst-section-lbl";
+                srcLbl.textContent = "Sources";
+                srcWrap.appendChild(srcLbl);
+
+                const srcList = document.createElement("div");
+                srcList.className = "ai-asst-source-list";
+                for (const s of item.sources) {
+                  const safeUrl = sanitizeExtraUrl(s?.url);
+                  if (!safeUrl) continue;
+                  const a = document.createElement("a");
+                  a.className = "ai-asst-source-item";
+                  a.href = safeUrl;
+                  a.target = "_blank";
+                  a.rel = "noopener noreferrer";
+
+                  const tSpan = document.createElement("span");
+                  tSpan.className = "ai-asst-source-title";
+                  tSpan.textContent = s.title || s.domain || safeUrl;
+                  a.appendChild(tSpan);
+
+                  const dSpan = document.createElement("span");
+                  dSpan.className = "ai-asst-source-dom";
+                  dSpan.textContent = `${s.domain || "Web"} ↗`;
+                  a.appendChild(dSpan);
+
+                  srcList.appendChild(a);
+                }
+                if (srcList.children.length > 0) {
+                  srcWrap.appendChild(srcList);
+                  b.appendChild(srcWrap);
+                }
+              }
+
+              if (Array.isArray(item.suggestions) && item.suggestions.length) {
+                const sugLbl = document.createElement("div");
+                sugLbl.className = "ai-asst-section-lbl";
+                sugLbl.textContent = "Google Search Suggestions";
+                b.appendChild(sugLbl);
+
+                const sugWrap = document.createElement("div");
+                sugWrap.className = "ai-asst-suggestions";
+                for (const sug of item.suggestions) {
+                  const chip = document.createElement("button");
+                  chip.type = "button";
+                  chip.className = "ai-asst-sug-chip";
+                  chip.textContent = `⌕ ${sug}`;
+                  chip.addEventListener("click", () => {
+                    void executeSearch(sug);
+                  });
+                  sugWrap.appendChild(chip);
+                }
+                b.appendChild(sugWrap);
+              }
+
+              const attrib = document.createElement("div");
+              attrib.className = "ai-asst-attrib";
+              const leftA = document.createElement("span");
+              leftA.textContent = item.grounded ? "Answer grounded with Google Search" : "LearnWith TG AI Assistant";
+              attrib.appendChild(leftA);
+
+              const langTag = document.createElement("span");
+              langTag.className = "ai-asst-lang-tag";
+              langTag.textContent = item.detectedLang === "bn" ? "বাংলা" : item.detectedLang === "hi" ? "हिन्दी" : "EN";
+              attrib.appendChild(langTag);
+              b.appendChild(attrib);
+            }
+
+            threadHost.appendChild(b);
+          }
+        }
+
+        if (isSearching) {
+          const load = document.createElement("div");
+          load.className = "ai-asst-loading";
+          load.setAttribute("role", "status");
+          load.setAttribute("aria-live", "polite");
+
+          const lHead = document.createElement("div");
+          lHead.className = "ai-asst-loading-head";
+          const spin = document.createElement("span");
+          spin.className = "spinner-inline";
+          spin.style.borderColor = "rgba(11,99,246,0.28)";
+          spin.style.borderTopColor = "#0d9488";
+          spin.setAttribute("aria-hidden", "true");
+          lHead.appendChild(spin);
+          lHead.appendChild(document.createTextNode("Searching live sources…"));
+          load.appendChild(lHead);
+
+          ["92%", "78%", "56%"].forEach((w) => {
+            const bar = document.createElement("div");
+            bar.className = "ai-asst-skel";
+            bar.style.width = w;
+            load.appendChild(bar);
+          });
+          threadHost.appendChild(load);
+        }
+
+        threadHost.scrollTop = threadHost.scrollHeight;
+      };
+
+      const executeSearch = async (rawQuestion, isRetry = false) => {
+        const query = String(rawQuestion || "").trim();
+        if (!query || isSearching) return;
+        const thread = getAiSearchThread();
+
+        // Build bounded conversation history BEFORE appending the latest user message.
+        const historyPayload = thread
+          .filter((tItem) => !tItem.isError && tItem.text)
+          .slice(-8)
+          .map((tItem) => ({
+            role: tItem.role === "user" ? "user" : "model",
+            text: tItem.text
+          }));
+
+        if (isRetry && thread.length && thread[thread.length - 1].isError) {
+          thread.pop();
+        } else {
+          thread.push({ role: "user", text: query });
+        }
+
+        isSearching = true;
+        submitBtn.disabled = true;
+        input.value = "";
+        renderThread();
+
+        if (activeAbort) {
+          try { activeAbort.abort(); } catch {}
+        }
+        activeAbort = new AbortController();
+        const timeoutId = setTimeout(() => activeAbort?.abort(), 22000);
+
+        try {
+          const res = await fetch("/api/india-map/search", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              query,
+              lang: state.lang,
+              selectedState: state.selectedState || "",
+              compareStates: state.compareMode ? state.compareStates : [],
+              history: historyPayload
+            }),
+            signal: activeAbort.signal
+          });
           const data = await res.json().catch(() => ({}));
-          if (!res.ok || !data.summary) throw new Error(data.error || `HTTP ${res.status}`);
-          state.aiSummaryCache[cacheKey] = data;
-          if (targetStateForNotes) {
+          if (!res.ok || !data.answer) {
+            throw new Error(data.error || `Request failed (HTTP ${res.status})`);
+          }
+
+          const matchedEntity = detectMapEntityFromText(query, data.answer);
+          thread.push({
+            role: "model",
+            text: data.answer,
+            sources: Array.isArray(data.sources) ? data.sources : [],
+            suggestions: Array.isArray(data.suggestions) ? data.suggestions : [],
+            detectedLang: data.detectedLang || state.lang,
+            grounded: Boolean(data.grounded),
+            entity: matchedEntity
+          });
+
+          // Automatically highlight the matched state/district/river/park on the map without closing the assistant!
+          if (matchedEntity) {
+            highlightEntityOnMapWithoutClosingDrawer(matchedEntity);
+          }
+
+          if (targetStateForNotes && STATE_DATA[targetStateForNotes]) {
             state.aiNotes[targetStateForNotes] = {
-              text: data.summary,
-              sources: data.sources || []
+              text: data.answer,
+              sources: Array.isArray(data.sources) ? data.sources : []
             };
           }
-          renderAiSummarySlot(cacheKey, requestPayload, targetStateForNotes);
-        })
-        .catch((err) => {
-          clearTimeout(timeoutId);
-          const stillHere = document.getElementById("aiSummaryHost");
-          if (!stillHere) return;
-          const detailMsg = err?.name === "AbortError" ? t("aiErrorFallback") : (err?.message || t("aiErrorFallback"));
-          stillHere.innerHTML = `
-            <div class="ai-summary-card">
-              <div class="ai-summary-head">
-                <span class="ai-badge">✨ ${escapeHtml(t("aiSummaryTitle"))}</span>
-                <button type="button" id="retryAiSummaryBtn" class="btn btn-sm">${escapeHtml(t("aiRetry"))}</button>
-              </div>
-              <p class="ai-summary-text" style="color:var(--text-muted);">${escapeHtml(detailMsg)}</p>
-            </div>
-          `;
-          document.getElementById("retryAiSummaryBtn")?.addEventListener("click", () => {
-            renderAiSummarySlot(cacheKey, requestPayload, targetStateForNotes);
+        } catch (err) {
+          const msg = err?.name === "AbortError"
+            ? "Search timed out. Please try again."
+            : (err?.message || "Unable to fetch search results right now.");
+          thread.push({
+            role: "model",
+            isError: true,
+            text: msg,
+            retryQuery: query
           });
+        } finally {
+          clearTimeout(timeoutId);
+          isSearching = false;
+          submitBtn.disabled = false;
+          renderThread();
+          input.focus();
+        }
+      };
+
+      for (const qText of AI_EXAMPLE_QUESTIONS) {
+        const chip = document.createElement("button");
+        chip.type = "button";
+        chip.className = "ai-asst-chip";
+        chip.textContent = qText;
+        chip.addEventListener("click", () => {
+          void executeSearch(qText);
         });
+        exWrap.appendChild(chip);
+      }
+
+      form.addEventListener("submit", (e) => {
+        e.preventDefault();
+        void executeSearch(input.value);
+      });
+
+      stateQuickBtn.addEventListener("click", () => {
+        if (stateList.length === 2) {
+          void executeSearch(`Compare ${stateList[0]} and ${stateList[1]} briefly on area, population, literacy, and economy.`);
+        } else if (stateList.length === 1) {
+          const s = stateList[0];
+          if (state.lang === "bn") {
+            void executeSearch(`${getStateName(s)} সম্পর্কে সংক্ষিপ্ত মূল তথ্য ও পরীক্ষার গুরুত্বপূর্ণ পয়েন্ট বলো।`);
+          } else if (state.lang === "hi") {
+            void executeSearch(`${getStateName(s)} के बारे में संक्षिप्त मुख्य तथ्य और परीक्षा के महत्वपूर्ण बिंदु बताएं।`);
+          } else {
+            void executeSearch(`Give key facts about ${s} including capital, districts, rivers, national parks, and exam highlights.`);
+          }
+        } else {
+          void executeSearch("Which is the largest state in India?");
+        }
+      });
+
+      clearBtn.addEventListener("click", () => {
+        if (activeAbort) {
+          try { activeAbort.abort(); } catch {}
+        }
+        state.aiSearchThread = [];
+        isSearching = false;
+        submitBtn.disabled = false;
+        renderThread();
+        input.focus();
+      });
+
+      card.appendChild(exWrap);
+      card.appendChild(threadHost);
+      host.appendChild(card);
+      renderThread();
     }
 
     function bindSectionAccordions() {
@@ -83940,15 +85253,17 @@
         const srcWrap = document.createElement("div");
         srcWrap.className = "ai-sources";
         sources.forEach((s) => {
+          const safeUrl = sanitizeExtraUrl(s?.url);
+          if (!safeUrl) return;
           const a = document.createElement("a");
           a.className = "ai-source-link";
-          a.href = s.url;
+          a.href = safeUrl;
           a.target = "_blank";
           a.rel = "noopener noreferrer";
-          a.textContent = s.title || s.url;
+          a.textContent = s.title || s.domain || safeUrl;
           srcWrap.appendChild(a);
         });
-        div.appendChild(srcWrap);
+        if (srcWrap.children.length > 0) div.appendChild(srcWrap);
       }
       dom.aiChatLog.appendChild(div);
       dom.aiChatLog.scrollTop = dom.aiChatLog.scrollHeight;
