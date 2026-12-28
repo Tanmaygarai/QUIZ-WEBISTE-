@@ -2,14 +2,17 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
 import { AnimatePresence, LayoutGroup, MotionConfig, motion } from 'motion/react';
 import {
+  ArrowRight,
   Bell,
   Bookmark,
   BookOpen,
   Briefcase,
   CalendarDays,
+  CheckSquare,
   ChevronDown,
   ChevronRight,
   ClipboardList,
+  FileCheck2,
   FileText,
   Globe,
   HelpCircle,
@@ -18,10 +21,13 @@ import {
   Keyboard,
   Layers,
   LayoutDashboard,
+  LayoutGrid,
   Map as MapIcon,
+  Megaphone,
   Menu,
   Moon,
   Newspaper,
+  PlayCircle,
   Search,
   Shield,
   Sparkles,
@@ -40,9 +46,12 @@ import {
   FooterSocialLinks,
   SESSION_POPUP_KEY,
   WelcomeNotificationPopup,
+  buildSocialChannels,
 } from './SocialCommunity';
 import { OfflineIndicator, PWAInstallButton } from './PWAInstall';
 import { GlobalSearchModal } from './GlobalSearchModal';
+import { ExamLogoBadge } from './ExamLogoBadge';
+import { SectionAtmosphere } from './SectionAtmosphere';
 import { SeoHead } from './SeoHead';
 import { YouTubePlayBadgeIcon } from './YouTubeMedia';
 import { NavigationProgressBar } from './BrandLoader';
@@ -67,11 +76,21 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
+  const [examsOpen, setExamsOpen] = useState(false);
   const [welcomePopupOpen, setWelcomePopupOpen] = useState(false);
 
   const moreDropdownRef = useRef<HTMLDivElement>(null);
+  const examsDropdownRef = useRef<HTMLDivElement>(null);
   const examSlideBarWheel = useWheelScrollRef<HTMLDivElement>();
   const location = useLocation();
+
+  const headerSocials = useMemo(
+    () =>
+      buildSocialChannels(state.communityConfig).filter((ch) =>
+        ['youtube', 'facebook', 'instagram', 'telegram'].includes(ch.key)
+      ),
+    [state.communityConfig]
+  );
 
   const isAdminRoute = location.pathname.startsWith('/admin');
   const isIndiaMapRoute =
@@ -90,18 +109,25 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
     setDrawerOpen(false);
     setSearchOpen(false);
     setMoreOpen(false);
+    setExamsOpen(false);
     window.scrollTo(0, 0);
   }, [location.pathname, location.search]);
 
   useEffect(() => {
-    if (!moreOpen) return;
+    if (!moreOpen && !examsOpen) return;
     const handleOutside = (e: MouseEvent) => {
-      if (moreDropdownRef.current && !moreDropdownRef.current.contains(e.target as Node)) {
+      if (moreOpen && moreDropdownRef.current && !moreDropdownRef.current.contains(e.target as Node)) {
         setMoreOpen(false);
+      }
+      if (examsOpen && examsDropdownRef.current && !examsDropdownRef.current.contains(e.target as Node)) {
+        setExamsOpen(false);
       }
     };
     const handleEsc = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setMoreOpen(false);
+      if (e.key === 'Escape') {
+        setMoreOpen(false);
+        setExamsOpen(false);
+      }
     };
     document.addEventListener('mousedown', handleOutside);
     window.addEventListener('keydown', handleEsc);
@@ -109,7 +135,7 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
       document.removeEventListener('mousedown', handleOutside);
       window.removeEventListener('keydown', handleEsc);
     };
-  }, [moreOpen]);
+  }, [moreOpen, examsOpen]);
 
   useEffect(() => {
     if (!drawerOpen) return;
@@ -171,12 +197,13 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
 
   const primaryLinks = useMemo(
     () => [
-      { to: '/', label: t.nav.home, icon: Home, end: true },
-      { to: '/exams', label: t.nav.exams, icon: BookOpen },
-      { to: '/tests?type=Mock+Test', label: t.nav.mockTests, icon: ClipboardList },
-      { to: '/tests?type=Daily+Quiz', label: t.nav.quizzes, icon: HelpCircle },
-      { to: '/videos', label: t.nav.videos, icon: YouTubePlayBadgeIcon },
-      { to: '/materials', label: t.nav.materials, icon: FileText },
+      { to: '/', label: t.nav.home, icon: Home, iconClass: 'text-[#0B63F6]', end: true },
+      { to: '/exams', label: t.nav.exams, icon: FileCheck2, iconClass: 'text-[#0B63F6]', isExamsMenu: true },
+      { to: '/tests?type=Mock+Test', label: t.nav.mockTests, icon: CheckSquare, iconClass: 'text-[#0B63F6]' },
+      { to: '/tests?type=Daily+Quiz', label: t.nav.quizzes, icon: Trophy, iconClass: 'text-[#F59E0B]' },
+      { to: '/videos', label: t.nav.videos, icon: PlayCircle, iconClass: 'text-[#0B63F6]' },
+      { to: '/materials', label: t.nav.materials, icon: BookOpen, iconClass: 'text-[#0284C7]' },
+      { to: '/india-map', label: 'India Map', icon: MapIcon, iconClass: 'text-[#059669]' },
     ],
     [t]
   );
@@ -188,7 +215,6 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
       { to: '/flashcards', label: 'Flashcards', desc: 'Audio GK & static revision cards', icon: Layers },
       { to: '/cheatsheets', label: 'Cheat-Sheets', desc: 'Maths formulas, tricks, dates & shortcuts', icon: Sparkles },
       { to: '/cutoffs', label: 'Cutoff Guide', desc: 'Safe score calculator & category cutoffs', icon: Target },
-      { to: '/india-map', label: 'India Map', desc: 'Interactive 28 states & 8 UTs atlas + quiz', icon: MapIcon },
       { to: '/typing', label: t.nav.typing, desc: 'SSC & Clerkship WPM speed test', icon: Keyboard },
       { to: '/affairs', label: t.nav.affairs, desc: 'Daily current affairs & capsules', icon: Newspaper },
       { to: '/jobs', label: t.nav.jobs, desc: 'Govt job alerts & official portals', icon: Briefcase },
@@ -207,6 +233,7 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
   const sheetTools = useMemo(
     () => [
       { to: '/exams', label: t.nav.exams, icon: BookOpen },
+      { to: '/india-map', label: 'India Map', icon: MapIcon },
       { to: '/tests?type=Daily+Quiz', label: t.nav.quizzes, icon: HelpCircle },
       ...moreLinks.map((m) => ({ to: m.to, label: m.label, icon: m.icon })),
     ],
@@ -260,16 +287,54 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
       <SeoHead />
       <NavigationProgressBar />
 
-      {/* Slim Maroon Announcement Strip (<=30px) */}
-      <div className="hidden border-b border-[var(--navy-soft)] bg-[var(--navy)] px-4 py-1.5 text-center text-[11px] font-medium text-[var(--dark-text)] sm:block dark:border-[var(--dark-line)] dark:bg-[var(--dark-soft)]">
-        <span>
-          {t.brand.freeBannerPrefix} · {t.brand.freeBannerText} · English, বাংলা &amp; हिन्दी
-        </span>
+      {/* Royal Navy Announcement Bar with Follow Us Social Icons */}
+      <div className="relative hidden overflow-hidden bg-[linear-gradient(90deg,#031F52_0%,#0B3E9C_50%,#031F52_100%)] text-white sm:block">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -left-4 top-0 h-full w-20 -skew-x-12 bg-[linear-gradient(90deg,#0B63F6_0%,#0B63F6_45%,transparent_45%,transparent_62%,#0B63F6_62%,#0B63F6_82%,transparent_82%)] opacity-45"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -right-4 top-0 h-full w-20 skew-x-12 bg-[linear-gradient(270deg,#0B63F6_0%,#0B63F6_45%,transparent_45%,transparent_62%,#0B63F6_62%,#0B63F6_82%,transparent_82%)] opacity-45"
+        />
+        <div className="relative z-10 mx-auto flex max-w-[1320px] items-center justify-center gap-4 px-4 py-2 text-[12px] font-medium">
+          <div className="flex min-w-0 items-center gap-2 truncate">
+            <Megaphone className="h-4 w-4 shrink-0 text-[#FFC928]" />
+            <span className="truncate">
+              <strong className="font-extrabold text-[#FFC928]">New:</strong>{' '}
+              Everything on Learn With TG is{' '}
+              <strong className="font-extrabold text-[#FFC928]">100% free.</strong>{' '}
+              No subscription, no locked content.{' '}
+              <span className="text-[#CFE2FF]">- English, বাংলা &amp; हिन्दी</span>
+            </span>
+          </div>
+
+          {headerSocials.length > 0 && (
+            <div className="flex shrink-0 items-center gap-2 border-l border-white/25 pl-4">
+              <span className="text-[11px] font-bold text-[#E6EEFC]">Follow Us:</span>
+              <div className="flex items-center gap-1.5">
+                {headerSocials.map((ch) => (
+                  <a
+                    key={ch.key}
+                    href={ch.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label={ch.label}
+                    title={ch.label}
+                    className={`flex h-6 w-6 items-center justify-center rounded-full shadow-xs transition-transform hover:scale-110 [&_svg]:h-3.5 [&_svg]:w-3.5 ${ch.iconBg}`}
+                  >
+                    {ch.icon}
+                  </a>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
       </div>
 
-      {/* Sticky Global Top Navigation Header (Warm Ivory + Maroon Accent) */}
-      <header className="sticky top-0 z-40 border-b border-[var(--light-line)] bg-[var(--light-surface)]/95 backdrop-blur-md dark:border-[var(--dark-line)] dark:bg-[var(--dark-bg)]/95">
-        <div className="mx-auto flex h-[54px] max-w-[1280px] items-center justify-between gap-2 px-3 sm:px-6 lg:h-16 lg:gap-3 lg:px-8">
+      {/* Sticky Global Navigation Header (White Bar + Icon-Over-Label Nav) */}
+      <header className="sticky top-0 z-40 border-b border-[#E3ECFA] bg-white/98 shadow-[0_6px_22px_rgba(6,40,92,0.08)] backdrop-blur-md dark:border-[var(--dark-line)] dark:bg-[#071429]/95">
+        <div className="mx-auto flex h-[58px] max-w-[1320px] items-center justify-between gap-2 px-3 sm:px-6 lg:h-[76px] lg:gap-3 lg:px-6">
           {/* Brand Logo */}
           <Link
             to="/"
@@ -279,55 +344,128 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
             <img
               src={LOGO_URL}
               alt={t.brand.logoAlt}
-              className="h-8 w-8 shrink-0 rounded-xl border border-[var(--light-line)] bg-white object-cover sm:h-9 sm:w-9 dark:border-[var(--dark-line)]"
+              className="h-9 w-9 shrink-0 rounded-full border-2 border-[#0B5ED7] bg-white object-cover shadow-[0_4px_10px_rgba(11,94,215,0.18)] sm:h-11 sm:w-11 dark:border-[#FFC928]"
               referrerPolicy="no-referrer"
             />
             <div className="hidden sm:block">
-              <div className="font-editorial text-base font-bold leading-none tracking-tight text-[var(--navy)] dark:text-[var(--dark-text)]">
-                {t.brand.name}
+              <div className="font-display text-[19px] font-extrabold leading-none tracking-tight text-[#06285C] dark:text-white">
+                LearnWith <span className="text-[#0B63F6] dark:text-[#FFC928]">TG</span>
               </div>
-              <div className="mt-0.5 text-[11px] font-medium text-[var(--light-muted)] dark:text-[var(--dark-muted)]">
+              <div className="mt-1 text-[11px] font-semibold italic leading-none text-[#0B5ED7] dark:text-[#93C5FD]">
                 {t.brand.tagline}
               </div>
             </div>
-            <span className="truncate font-editorial text-sm font-bold tracking-tight text-[var(--navy)] sm:hidden dark:text-[var(--dark-text)]">
-              {t.brand.name}
+            <span className="truncate font-display text-sm font-extrabold tracking-tight text-[#06285C] sm:hidden dark:text-white">
+              LearnWith <span className="text-[#0B63F6] dark:text-[#FFC928]">TG</span>
             </span>
           </Link>
 
-          {/* Desktop Primary Navigation Links */}
+          {/* Desktop Icon-Over-Label Navigation */}
           <LayoutGroup id="desktop-primary-nav">
             <nav
               aria-label="Primary navigation"
-              className="hidden items-center gap-1 lg:flex"
+              className="hidden items-center gap-1 lg:flex xl:gap-2"
             >
               {primaryLinks.map((item) => {
+                const Icon = item.icon;
                 const active = isNavItemActive(item.to, item.end);
+
+                if (item.isExamsMenu) {
+                  return (
+                    <div key={item.to} ref={examsDropdownRef} className="relative">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setExamsOpen((v) => !v);
+                          setMoreOpen(false);
+                        }}
+                        aria-expanded={examsOpen}
+                        aria-haspopup="menu"
+                        className={`relative flex min-w-[56px] flex-col items-center justify-center gap-1 whitespace-nowrap rounded-2xl px-2 py-2 text-[11px] leading-none transition-all xl:min-w-[64px] xl:px-2.5 xl:text-[12px] ${
+                          active || examsOpen
+                            ? 'bg-[linear-gradient(180deg,#2C92FF_0%,#0B63F6_100%)] font-bold text-white shadow-[0_8px_18px_rgba(11,99,246,0.34)]'
+                            : 'font-bold text-[#06285C] hover:bg-[#F0F6FF] dark:text-[#D8E4F8] dark:hover:bg-[#0D1F3C]'
+                        }`}
+                      >
+                        <Icon
+                          className={`h-[21px] w-[21px] ${active || examsOpen ? 'text-white' : item.iconClass}`}
+                          strokeWidth={2.2}
+                        />
+                        <span className="inline-flex items-center gap-0.5">
+                          <span>{item.label}</span>
+                          <ChevronDown
+                            className={`h-3 w-3 transition-transform ${examsOpen ? 'rotate-180' : ''}`}
+                          />
+                        </span>
+                        {active && (
+                          <span
+                            aria-hidden="true"
+                            className="absolute -bottom-1.5 h-1 w-10 rounded-full bg-[#0B63F6]/35"
+                          />
+                        )}
+                      </button>
+
+                      <AnimatePresence>
+                        {examsOpen && (
+                          <motion.div
+                            role="menu"
+                            initial={{ opacity: 0, y: -8, scale: 0.97 }}
+                            animate={{ opacity: 1, y: 0, scale: 1 }}
+                            exit={{ opacity: 0, y: -6, scale: 0.98 }}
+                            transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
+                            className="absolute left-0 top-full z-50 mt-2.5 max-h-[calc(100vh-110px)] w-72 origin-top-left overflow-y-auto rounded-2xl border border-[#DCE8FA] bg-white p-2 shadow-[0_14px_34px_rgba(6,40,92,0.16)] dark:border-[var(--dark-line)] dark:bg-[#0D1F3C]"
+                          >
+                            <Link
+                              to="/exams"
+                              role="menuitem"
+                              onClick={() => setExamsOpen(false)}
+                              className="mb-1 flex items-center justify-between rounded-xl bg-[#EAF3FF] px-3 py-2 text-xs font-bold text-[#0B63F6] hover:bg-[#DCEBFF] dark:bg-[#132C52] dark:text-[#FFC928]"
+                            >
+                              <span>Explore All Exam Categories</span>
+                              <ArrowRight className="h-3.5 w-3.5" />
+                            </Link>
+                            <div className="space-y-0.5">
+                              {examCategories.map((ex) => (
+                                <Link
+                                  key={ex.id}
+                                  to={`/exams/${ex.id}`}
+                                  role="menuitem"
+                                  onClick={() => setExamsOpen(false)}
+                                  className="flex items-center gap-2.5 rounded-xl px-2.5 py-1.5 text-sm font-semibold text-[#06285C] transition-colors hover:bg-[#F0F6FF] dark:text-white dark:hover:bg-[#132C52]"
+                                >
+                                  <ExamLogoBadge id={ex.id} name={ex.name} sizeClass="h-7 w-7" />
+                                  <span className="truncate">{ex.name}</span>
+                                </Link>
+                              ))}
+                            </div>
+                          </motion.div>
+                        )}
+                      </AnimatePresence>
+                    </div>
+                  );
+                }
+
                 return (
                   <Link
                     key={item.to}
                     to={item.to}
-                    className={`relative inline-flex h-10 items-center whitespace-nowrap rounded-xl px-3 text-sm transition-colors ${
+                    className={`relative flex min-w-[54px] flex-col items-center justify-center gap-1 whitespace-nowrap rounded-2xl px-2 py-2 text-[11px] leading-none transition-all xl:min-w-[62px] xl:px-2.5 xl:text-[12px] ${
                       active
-                        ? 'font-bold text-[var(--navy)] dark:text-[var(--yellow)]'
-                        : 'font-medium text-[var(--light-muted)] hover:bg-[var(--light-bg)] hover:text-[var(--navy)] dark:text-[var(--dark-muted)] dark:hover:bg-[var(--dark-surface)] dark:hover:text-white'
+                        ? 'bg-[linear-gradient(180deg,#2C92FF_0%,#0B63F6_100%)] font-bold text-white shadow-[0_8px_18px_rgba(11,99,246,0.34)]'
+                        : 'font-bold text-[#06285C] hover:bg-[#F0F6FF] dark:text-[#D8E4F8] dark:hover:bg-[#0D1F3C]'
                     }`}
                   >
-                    {active && (
-                      <motion.span
-                        layoutId="desktopNavPill"
-                        transition={{ type: 'spring', stiffness: 460, damping: 34 }}
-                        aria-hidden="true"
-                        className="absolute inset-0 rounded-xl bg-[var(--light-soft)] dark:bg-[var(--dark-soft)]"
-                      />
-                    )}
-                    <span className="relative z-10">{item.label}</span>
+                    <Icon
+                      className={`h-[21px] w-[21px] ${active ? 'text-white' : item.iconClass}`}
+                      strokeWidth={2.2}
+                    />
+                    <span>{item.label}</span>
                     {active && (
                       <motion.span
                         layoutId="desktopNavUnderline"
                         transition={{ type: 'spring', stiffness: 460, damping: 34 }}
                         aria-hidden="true"
-                        className="absolute inset-x-3 bottom-0.5 z-10 h-0.5 rounded-full bg-[var(--navy)] dark:bg-[var(--yellow)]"
+                        className="absolute -bottom-1.5 h-1 w-10 rounded-full bg-[#0B63F6]/35 dark:bg-[#FFC928]/60"
                       />
                     )}
                   </Link>
@@ -338,27 +476,28 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
               <div ref={moreDropdownRef} className="relative">
                 <button
                   type="button"
-                  onClick={() => setMoreOpen((v) => !v)}
+                  onClick={() => {
+                    setMoreOpen((v) => !v);
+                    setExamsOpen(false);
+                  }}
                   aria-expanded={moreOpen}
                   aria-haspopup="menu"
-                  className={`relative inline-flex h-10 items-center gap-1 whitespace-nowrap rounded-xl px-3 text-sm transition-colors ${
+                  className={`relative flex min-w-[52px] flex-col items-center justify-center gap-1 whitespace-nowrap rounded-2xl px-2 py-2 text-[11px] leading-none transition-all xl:min-w-[58px] xl:px-2.5 xl:text-[12px] ${
                     moreOpen || isMoreActive
-                      ? 'font-bold text-[var(--navy)] dark:text-[var(--yellow)]'
-                      : 'font-medium text-[var(--light-muted)] hover:bg-[var(--light-bg)] hover:text-[var(--navy)] dark:text-[var(--dark-muted)] dark:hover:bg-[var(--dark-surface)] dark:hover:text-white'
+                      ? 'bg-[linear-gradient(180deg,#2C92FF_0%,#0B63F6_100%)] font-bold text-white shadow-[0_8px_18px_rgba(11,99,246,0.34)]'
+                      : 'font-bold text-[#06285C] hover:bg-[#F0F6FF] dark:text-[#D8E4F8] dark:hover:bg-[#0D1F3C]'
                   }`}
                 >
-                  {(moreOpen || isMoreActive) && (
-                    <motion.span
-                      layoutId="desktopNavPill"
-                      transition={{ type: 'spring', stiffness: 460, damping: 34 }}
-                      aria-hidden="true"
-                      className="absolute inset-0 rounded-xl bg-[var(--light-soft)] dark:bg-[var(--dark-soft)]"
-                    />
-                  )}
-                  <span className="relative z-10">More</span>
-                  <ChevronDown
-                    className={`relative z-10 h-4 w-4 transition-transform duration-200 ${moreOpen ? 'rotate-180' : ''}`}
+                  <LayoutGrid
+                    className={`h-[21px] w-[21px] ${moreOpen || isMoreActive ? 'text-white' : 'text-[#06285C] dark:text-[#D8E4F8]'}`}
+                    strokeWidth={2.1}
                   />
+                  <span className="inline-flex items-center gap-0.5">
+                    <span>More</span>
+                    <ChevronDown
+                      className={`h-3 w-3 transition-transform duration-200 ${moreOpen ? 'rotate-180' : ''}`}
+                    />
+                  </span>
                 </button>
 
                 <AnimatePresence>
@@ -369,8 +508,28 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
                       animate={{ opacity: 1, y: 0, scale: 1 }}
                       exit={{ opacity: 0, y: -6, scale: 0.98 }}
                       transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
-                      className="absolute left-0 top-full z-50 mt-2 max-h-[calc(100vh-96px)] w-72 origin-top-left overflow-y-auto rounded-2xl border border-[var(--light-line)] bg-[var(--light-surface)] p-2 shadow-xl dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)]"
+                      className="absolute right-0 top-full z-50 mt-2.5 max-h-[calc(100vh-110px)] w-72 origin-top-right overflow-y-auto rounded-2xl border border-[#DCE8FA] bg-white p-2 shadow-[0_14px_34px_rgba(6,40,92,0.16)] dark:border-[var(--dark-line)] dark:bg-[#0D1F3C]"
                     >
+                      {/* Compact Language Switcher inside More menu */}
+                      <div className="mb-2 flex items-center justify-between gap-2 rounded-xl border border-[#DCE8FA] bg-[#F4F8FF] px-3 py-2 dark:border-[var(--dark-line)] dark:bg-[#071429]">
+                        <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#06285C] dark:text-white">
+                          <Globe className="h-3.5 w-3.5 text-[#0B63F6] dark:text-[#FFC928]" />
+                          <span>Language</span>
+                        </span>
+                        <select
+                          aria-label={t.nav.languageLabel}
+                          value={state.language}
+                          onChange={(e) => setLanguage(e.target.value as LanguageCode)}
+                          className="cursor-pointer rounded-lg border border-[#CFE0FA] bg-white px-2 py-1 text-xs font-bold text-[#06285C] focus:outline-none dark:border-[var(--dark-line)] dark:bg-[#0D1F3C] dark:text-white"
+                        >
+                          {LANGUAGE_OPTIONS.map((opt) => (
+                            <option key={opt.code} value={opt.code}>
+                              {opt.label}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+
                       <div className="space-y-0.5">
                         {moreLinks.map((item) => {
                           const Icon = item.icon;
@@ -383,18 +542,18 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
                               onClick={() => setMoreOpen(false)}
                               className={`flex items-start gap-3 rounded-xl px-3 py-2 text-sm transition-colors ${
                                 active
-                                  ? 'bg-[var(--light-soft)] text-[var(--navy)] dark:bg-[var(--dark-soft)] dark:text-[var(--yellow)]'
-                                  : 'text-[var(--light-text)] hover:bg-[var(--light-bg)] dark:text-[var(--dark-text)] dark:hover:bg-[var(--dark-soft)]'
+                                  ? 'bg-[#EAF3FF] text-[#0B63F6] dark:bg-[#132C52] dark:text-[#FFC928]'
+                                  : 'text-[#06285C] hover:bg-[#F4F8FF] dark:text-white dark:hover:bg-[#132C52]'
                               }`}
                             >
                               <Icon
                                 className={`mt-0.5 h-4 w-4 shrink-0 ${
-                                  active ? 'text-[var(--navy)] dark:text-[var(--yellow)]' : 'text-[var(--light-muted)] dark:text-[var(--dark-muted)]'
+                                  active ? 'text-[#0B63F6] dark:text-[#FFC928]' : 'text-[#4A628A] dark:text-[var(--dark-muted)]'
                                 }`}
                               />
                               <div className="min-w-0">
                                 <div className="font-semibold leading-snug">{item.label}</div>
-                                <div className="text-[11px] text-[var(--light-muted)] dark:text-[var(--dark-muted)]">
+                                <div className="text-[11px] text-[#4A628A] dark:text-[var(--dark-muted)]">
                                   {item.desc}
                                 </div>
                               </div>
@@ -409,73 +568,61 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
             </nav>
           </LayoutGroup>
 
-          {/* Utility Controls & Profile */}
-          <div className="flex shrink-0 items-center gap-1 sm:gap-2">
+          {/* Right Utility Controls: Search Pill, Theme Circle, Bell Circle, Gold-Bordered Login Pill */}
+          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
             <button
               type="button"
               onClick={() => setSearchOpen(true)}
               aria-label={t.common.search}
               title={`${t.globalSearch.triggerLabel} (${t.globalSearch.shortcutHint})`}
-              className="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-xl px-2.5 text-[var(--light-text)] transition-colors hover:bg-[var(--light-soft)] sm:border sm:border-[var(--light-line)] sm:bg-white lg:h-9 xl:w-48 xl:justify-between dark:text-[var(--dark-text)] dark:hover:bg-[var(--dark-soft)] dark:sm:border-[var(--dark-line)] dark:sm:bg-[var(--dark-surface)]"
+              className="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-full border border-[#CFE0FA] bg-[#F4F8FF] px-3 text-[#06285C] shadow-[inset_0_1px_2px_rgba(6,40,92,0.04)] transition-colors hover:border-[#0B63F6]/60 hover:bg-white sm:w-44 sm:justify-between xl:w-52 dark:border-[var(--dark-line)] dark:bg-[#0D1F3C] dark:text-white dark:hover:border-[#FFC928]/50"
             >
               <span className="flex min-w-0 items-center gap-2">
-                <Search className="h-[18px] w-[18px] shrink-0 text-[var(--navy)] lg:h-4 lg:w-4 dark:text-[var(--yellow)]" />
-                <span className="hidden truncate text-xs font-medium text-[var(--light-muted)] xl:inline dark:text-[var(--dark-muted)]">
-                  {t.globalSearch.triggerLabel}
+                <Search className="h-4 w-4 shrink-0 text-[#06285C] dark:text-[#FFC928]" />
+                <span className="hidden truncate text-[12px] font-medium text-[#4A628A] sm:inline dark:text-[var(--dark-muted)]">
+                  Search here...
                 </span>
               </span>
-              <kbd className="hidden rounded border border-[var(--light-line)] bg-[var(--light-bg)] px-1.5 py-0.5 font-mono text-[10px] font-semibold text-[var(--light-muted)] xl:inline dark:border-[var(--dark-line)] dark:bg-[var(--dark-bg)] dark:text-[var(--dark-muted)]">
+              <kbd className="hidden shrink-0 rounded-full bg-[#DCEBFF] px-2 py-0.5 font-mono text-[10px] font-bold text-[#0B63F6] sm:inline dark:bg-[#132C52] dark:text-[#FFC928]">
                 {t.globalSearch.shortcutHint}
               </kbd>
             </button>
-
-            <div className="relative hidden items-center lg:flex">
-              <Globe className="pointer-events-none absolute left-2.5 h-3.5 w-3.5 text-[var(--light-muted)] dark:text-[var(--dark-muted)]" />
-              <select
-                aria-label={t.nav.languageLabel}
-                value={state.language}
-                onChange={(e) => setLanguage(e.target.value as LanguageCode)}
-                className="h-9 cursor-pointer rounded-xl border border-[var(--light-line)] bg-white pl-8 pr-2.5 text-xs font-semibold text-[var(--light-text)] dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)] dark:text-[var(--dark-text)]"
-              >
-                {LANGUAGE_OPTIONS.map((opt) => (
-                  <option key={opt.code} value={opt.code}>
-                    {opt.label}
-                  </option>
-                ))}
-              </select>
-            </div>
 
             <button
               type="button"
               onClick={toggleTheme}
               aria-label={t.nav.toggleTheme}
-              className="hidden h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[var(--light-line)] bg-white text-[var(--light-text)] transition-colors hover:bg-[var(--light-soft)] lg:inline-flex dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)] dark:text-[var(--dark-text)] dark:hover:bg-[var(--dark-soft)]"
+              className="hidden h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[#CFE0FA] bg-white text-[#06285C] shadow-[0_2px_8px_rgba(6,40,92,0.06)] transition-colors hover:bg-[#EAF3FF] lg:inline-flex dark:border-[var(--dark-line)] dark:bg-[#0D1F3C] dark:text-white dark:hover:bg-[#132C52]"
             >
-              {state.theme === 'dark' ? <Sun className="h-4 w-4 text-[var(--yellow)]" /> : <Moon className="h-4 w-4" />}
+              {state.theme === 'dark' ? (
+                <Sun className="h-4 w-4 text-[#FFC928]" />
+              ) : (
+                <Moon className="h-4 w-4" />
+              )}
             </button>
 
             <Link
               to="/notifications"
               aria-label={t.nav.notifications}
-              className="relative inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-[var(--light-text)] transition-colors hover:bg-[var(--light-soft)] lg:h-9 lg:w-9 lg:border lg:border-[var(--light-line)] lg:bg-white dark:text-[var(--dark-text)] dark:hover:bg-[var(--dark-soft)] dark:lg:border-[var(--dark-line)] dark:lg:bg-[var(--dark-surface)]"
+              className="relative inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[#CFE0FA] bg-white text-[#06285C] shadow-[0_2px_8px_rgba(6,40,92,0.06)] transition-colors hover:bg-[#EAF3FF] dark:border-[var(--dark-line)] dark:bg-[#0D1F3C] dark:text-white dark:hover:bg-[#132C52]"
             >
-              <Bell className="h-[18px] w-[18px] lg:h-4 lg:w-4" />
+              <Bell className="h-4 w-4" />
               {unreadNotificationsCount > 0 && (
-                <span className="absolute right-1.5 top-1.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-[var(--navy)] px-1 font-mono-num text-[10px] font-extrabold text-[var(--yellow)] shadow-xs lg:-right-1 lg:-top-1">
+                <span className="absolute -right-0.5 -top-0.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-[#EF4444] px-1 font-mono-num text-[10px] font-extrabold text-white shadow-xs">
                   {unreadNotificationsCount}
                 </span>
               )}
             </Link>
 
-            <div className="hidden lg:block">
+            <div className="hidden 2xl:block">
               <PWAInstallButton variant="header" />
             </div>
 
-            {/* Account CTA Button */}
+            {/* Gold-Bordered Royal Navy Login Pill */}
             <Link
               to="/account"
               aria-label={firebaseUser ? state.profile.name : t.nav.account}
-              className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-xl bg-[var(--navy)] px-3 text-xs font-bold text-[var(--dark-text)] transition-transform active:scale-[0.97] hover:bg-[var(--navy-soft)] lg:h-9 lg:gap-2 lg:px-3.5 lg:text-sm dark:bg-[var(--yellow)] dark:text-[var(--accent-ink)] dark:hover:bg-[var(--yellow-hover)]"
+              className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full border-2 border-[#FFC928] bg-[linear-gradient(180deg,#0A3A8C_0%,#052052_100%)] px-4 text-xs font-bold text-white shadow-[0_6px_14px_rgba(6,40,92,0.24)] transition-transform active:scale-[0.97] hover:brightness-110 sm:px-5 sm:text-sm"
             >
               <User className="h-4 w-4 shrink-0" />
               <span className="max-w-[74px] truncate sm:max-w-[110px]">
@@ -484,85 +631,91 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
             </Link>
           </div>
         </div>
-
       </header>
 
       <GlobalSearchModal open={searchOpen} onClose={() => setSearchOpen(false)} />
 
-      {/* Target Exam Slide Bar */}
+      {/* Floating Target Exam Strip with Angled Blue Target Badge & Logo Icons */}
       {!isAdminRoute && !isIndiaMapRoute && (
-        <div className="border-b border-[var(--light-line)] bg-[var(--light-surface)] dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)]">
-          <LayoutGroup id="target-exam-strip">
-            <div
-              ref={examSlideBarWheel.setRef}
-              className="no-scrollbar mx-auto flex max-w-[1280px] items-center gap-2 overflow-x-auto px-4 py-2 sm:px-6 lg:px-8"
+        <div className="bg-[linear-gradient(180deg,#F4F8FF_0%,#EDF4FF_100%)] px-3 py-2.5 sm:px-6 lg:px-6 dark:bg-[linear-gradient(180deg,#071429_0%,#0A1A34_100%)]">
+          <div className="mx-auto flex max-w-[1320px] items-stretch overflow-hidden rounded-[20px] border border-[#DCE8FA] bg-white shadow-[0_10px_28px_rgba(6,40,92,0.08)] dark:border-[var(--dark-line)] dark:bg-[#0D1F3C]">
+            {/* Left Slanted Royal Blue Target Exam Block */}
+            <Link
+              to="/exams"
+              className="group relative flex shrink-0 flex-col items-center justify-center bg-[linear-gradient(135deg,#0B5ED7_0%,#06285C_100%)] px-4 py-2.5 text-center text-white sm:w-[162px] sm:pr-7 sm:[clip-path:polygon(0_0,86%_0,100%_100%,0_100%)]"
             >
-              <span className="shrink-0 text-xs font-bold text-[var(--navy)] dark:text-[var(--yellow)]">
-                Target Exam:
-              </span>
-              {(() => {
-                const isAllExamsRoute = location.pathname === '/exams';
-                const isHomeRoute = location.pathname === '/';
-                const anyExamActive = examCategories.some((ex) => location.pathname === `/exams/${ex.id}`);
-                const highlightAll = isAllExamsRoute || (isHomeRoute && !anyExamActive);
-                return (
-                  <Link
-                    to="/exams"
-                    className={`relative inline-flex min-h-[38px] shrink-0 items-center whitespace-nowrap rounded-xl px-3 py-1.5 text-xs font-semibold transition-colors ${
-                      isAllExamsRoute
-                        ? 'font-bold text-[var(--accent-ink)]'
-                        : isHomeRoute && !anyExamActive
-                          ? 'text-white dark:text-[var(--accent-ink)]'
-                          : 'text-[var(--light-muted)] hover:bg-[var(--light-soft)] hover:text-[var(--navy)] dark:text-[var(--dark-muted)] dark:hover:bg-[var(--dark-soft)] dark:hover:text-white'
-                    }`}
-                  >
-                    {highlightAll && (
-                      <motion.span
-                        layoutId="targetExamActivePill"
-                        transition={{ type: 'spring', stiffness: 450, damping: 34 }}
-                        aria-hidden="true"
-                        className={`absolute inset-0 rounded-xl ${
-                          isAllExamsRoute
-                            ? 'bg-[var(--yellow)]'
-                            : 'bg-[var(--navy)] dark:bg-[var(--yellow)]'
-                        }`}
+              {/* Crisp Bullseye Target SVG */}
+              <svg viewBox="0 0 48 48" className="h-9 w-9 shrink-0 drop-shadow-sm sm:h-10 sm:w-10" aria-hidden="true">
+                <circle cx="23" cy="25" r="18" fill="#EF4444" />
+                <circle cx="23" cy="25" r="12.5" fill="#FFFFFF" />
+                <circle cx="23" cy="25" r="7.5" fill="#EF4444" />
+                <circle cx="23" cy="25" r="3" fill="#FFFFFF" />
+                <path d="M23 25 L39 9" stroke="#0B63F6" strokeWidth="3.2" strokeLinecap="round" />
+                <path d="M35 8 L40 8 L40 13 L35 13 Z" fill="#38BDF8" />
+                <circle cx="23" cy="25" r="1.8" fill="#06285C" />
+              </svg>
+              <div className="mt-1 font-display text-[13px] font-extrabold leading-tight sm:text-[14px]">
+                Target Exam
+              </div>
+              <div className="mt-0.5 hidden items-center gap-1.5 text-[10.5px] font-semibold italic text-[#DCEBFF] sm:inline-flex">
+                <span className="leading-tight">Choose Your Exam</span>
+                <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#FFC928] text-[#06285C] transition-transform group-hover:translate-x-0.5">
+                  <ArrowRight className="h-3 w-3 stroke-[2.75]" />
+                </span>
+              </div>
+            </Link>
+
+            {/* Right Scrollable Divider-Separated Exam Logo Cards */}
+            <LayoutGroup id="target-exam-strip">
+              <div
+                ref={examSlideBarWheel.setRef}
+                className="no-scrollbar flex flex-1 items-stretch overflow-x-auto py-1.5"
+              >
+                {examCategories.map((ex) => {
+                  const isSelectedExam = location.pathname === `/exams/${ex.id}`;
+                  return (
+                    <Link
+                      key={ex.id}
+                      to={`/exams/${ex.id}`}
+                      className={`group relative flex min-w-[82px] flex-1 shrink-0 flex-col items-center justify-center gap-1.5 border-r border-[#E6EEF9] px-2.5 py-2 text-center transition-colors last:border-r-0 sm:min-w-[94px] dark:border-white/10 ${
+                        isSelectedExam
+                          ? 'bg-[#EAF3FF] text-[#0B63F6] dark:bg-[#132C52] dark:text-[#FFC928]'
+                          : 'text-[#06285C] hover:bg-[#F5F9FF] dark:text-[#E6EEFC] dark:hover:bg-[#132C52]/60'
+                      }`}
+                    >
+                      <ExamLogoBadge
+                        id={ex.id}
+                        name={ex.name}
+                        sizeClass="h-9 w-9 sm:h-10 sm:w-10"
                       />
-                    )}
-                    <span className="relative z-10">All Exams</span>
-                  </Link>
-                );
-              })()}
-              {examCategories.map((ex) => {
-                const isSelectedExam = location.pathname === `/exams/${ex.id}`;
-                return (
-                  <Link
-                    key={ex.id}
-                    to={`/exams/${ex.id}`}
-                    className={`relative inline-flex min-h-[38px] shrink-0 items-center whitespace-nowrap rounded-xl px-3 py-1.5 text-xs font-medium transition-colors ${
-                      isSelectedExam
-                        ? 'font-bold text-[var(--accent-ink)]'
-                        : 'text-[var(--light-muted)] hover:bg-[var(--light-soft)] hover:text-[var(--navy)] dark:text-[var(--dark-muted)] dark:hover:bg-[var(--dark-soft)] dark:hover:text-white'
-                    }`}
-                  >
-                    {isSelectedExam && (
-                      <motion.span
-                        layoutId="targetExamActivePill"
-                        transition={{ type: 'spring', stiffness: 450, damping: 34 }}
-                        aria-hidden="true"
-                        className="absolute inset-0 rounded-xl bg-[var(--yellow)]"
-                      />
-                    )}
-                    <span className="relative z-10">{ex.name}</span>
-                  </Link>
-                );
-              })}
-            </div>
-          </LayoutGroup>
+                      <span className="line-clamp-2 max-w-[92px] text-[11px] font-bold leading-tight sm:text-[11.5px]">
+                        {ex.name}
+                      </span>
+                      {isSelectedExam && (
+                        <motion.span
+                          layoutId="targetExamActiveBar"
+                          transition={{ type: 'spring', stiffness: 450, damping: 34 }}
+                          aria-hidden="true"
+                          className="absolute inset-x-3 bottom-0 h-0.5 rounded-t-full bg-[#0B63F6] dark:bg-[#FFC928]"
+                        />
+                      )}
+                    </Link>
+                  );
+                })}
+              </div>
+            </LayoutGroup>
+          </div>
         </div>
       )}
 
       {/* Main Content */}
-      <main className={`flex-1 ${isIndiaMapRoute ? 'pb-[58px] lg:pb-0' : 'pb-20 lg:pb-0'}`}>{children}</main>
+      <main className={`flex-1 ${isIndiaMapRoute ? 'pb-[58px] lg:pb-0' : 'pb-20 lg:pb-0'}`}>
+        {!isAdminRoute && !isIndiaMapRoute && location.pathname !== '/' ? (
+          <SectionAtmosphere>{children}</SectionAtmosphere>
+        ) : (
+          children
+        )}
+      </main>
 
       {/* Deep Maroon 4-Column Footer */}
       <footer
@@ -663,7 +816,7 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
           <div className="grid h-14 grid-cols-6">
             {[
               { to: '/', label: t.nav.home, icon: Home, end: true },
-              { to: '/courses', label: t.nav.courses, icon: Video },
+              { to: '/india-map', label: 'Map', icon: MapIcon },
               { to: '/tests?type=Mock+Test', label: 'Tests', icon: ClipboardList },
               { to: '/videos', label: t.nav.videos, icon: YouTubePlayBadgeIcon },
               { to: '/materials', label: 'Notes', icon: FileText },

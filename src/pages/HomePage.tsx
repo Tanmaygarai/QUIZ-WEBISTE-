@@ -27,6 +27,7 @@ import {
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { DemoLabel } from '../components/CommonUI';
+import { ExamLogoBadge } from '../components/ExamLogoBadge';
 import { MegaMockBanner } from '../components/MegaMockBanner';
 import { MaterialThumbnail } from '../components/MaterialThumbnail';
 import { TestCardPracticeRow } from '../components/QuizPracticeStats';
@@ -415,6 +416,40 @@ export const HomePage: React.FC = () => {
             ))}
           </section>
 
+          {/* Featured Spotlight: Interactive India Map & Atlas */}
+          <section className="mb-8">
+            <Link
+              to="/india-map"
+              className="group flex flex-col justify-between gap-4 rounded-[18px] border border-[#BBF7D0] bg-[linear-gradient(108deg,#ECFDF5_0%,#E0F2FE_65%,#EAF3FF_100%)] p-5 shadow-[0_8px_22px_rgba(6,40,92,0.08)] transition-all duration-200 hover:-translate-y-0.5 hover:border-[#059669]/60 hover:shadow-[0_14px_28px_rgba(6,40,92,0.12)] sm:flex-row sm:items-center sm:px-6 dark:border-[#1E4D3B] dark:bg-[linear-gradient(108deg,#0D2926_0%,#0D1F3C_100%)]"
+            >
+              <div className="flex items-center gap-4">
+                <span
+                  aria-hidden="true"
+                  className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[linear-gradient(135deg,#059669_0%,#0284C7_100%)] text-white shadow-[0_6px_16px_rgba(5,150,105,0.28)] sm:h-14 sm:w-14"
+                >
+                  <MapIcon className="h-6 w-6 sm:h-7 sm:w-7" />
+                </span>
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h2 className="font-editorial text-xl font-bold text-[#06285C] sm:text-2xl dark:text-white">
+                      Interactive India Map &amp; Atlas
+                    </h2>
+                    <span className="rounded-full bg-[#059669] px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-white">
+                      Explore
+                    </span>
+                  </div>
+                  <p className="mt-0.5 text-sm text-[#35527A] dark:text-[#CBE0FA]">
+                    Tap any of 28 states &amp; 8 UTs to explore capitals, rivers, GK facts &amp; live map quiz.
+                  </p>
+                </div>
+              </div>
+              <span className="inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-full bg-[#06285C] px-5 text-xs font-bold text-white shadow-[0_4px_12px_rgba(6,40,92,0.18)] transition-colors group-hover:bg-[#059669] sm:text-sm dark:bg-[#FFC928] dark:text-[#06285C] dark:group-hover:bg-[#eab308]">
+                <span>Open India Map</span>
+                <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
+              </span>
+            </Link>
+          </section>
+
           {/* Extra Admin Promotional Banners */}
           {extraVisibleBanners.length > 0 && (
             <section className="mb-10 space-y-3">
@@ -465,12 +500,12 @@ export const HomePage: React.FC = () => {
                     to={exam.to}
                     className={`${CARD_SURFACE} group flex flex-col items-center px-2 py-[18px] text-center font-bold text-[#06285C] transition-all duration-200 hover:-translate-y-0.5 hover:border-[#0B5ED7]/45 dark:text-white dark:hover:border-[#FFC928]/50`}
                   >
-                    <span
-                      aria-hidden="true"
-                      className="mb-2.5 flex h-14 w-14 items-center justify-center rounded-full bg-[#EAF1FD] text-[14px] font-extrabold text-[#0B5ED7] transition-colors group-hover:bg-[#0B5ED7] group-hover:text-white dark:bg-[#132C52] dark:text-[#FFC928] dark:group-hover:bg-[#FFC928] dark:group-hover:text-[#06285C]"
-                    >
-                      {exam.abbr}
-                    </span>
+                    <ExamLogoBadge
+                      id={exam.abbr}
+                      name={exam.label}
+                      sizeClass="h-14 w-14"
+                      className="mb-2.5"
+                    />
                     <span className="text-[14px] leading-snug">{exam.label}</span>
                   </Link>
                 ))}

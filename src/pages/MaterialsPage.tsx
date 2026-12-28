@@ -1,6 +1,6 @@
 import React, { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Bookmark, Download, Eye, Loader2 } from 'lucide-react';
+import { Bookmark, Download, Eye, FileText, Loader2, Search } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { EmptyState } from '../components/CommonUI';
 import { MaterialThumbnail } from '../components/MaterialThumbnail';
@@ -140,34 +140,41 @@ export const MaterialsPage: React.FC = () => {
   }, [searchParams]);
 
   return (
-    <div className="mx-auto max-w-[1280px] px-4 py-8 sm:px-6 lg:px-8">
-      <div className="rounded-2xl border border-[var(--navy-soft)] bg-[var(--navy)] p-6 text-white shadow-sm sm:p-8">
-        <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-          <div>
-            <div className="text-xs font-bold text-[var(--yellow)]">
-              PDF Study Notes &amp; Revision Capsules
+    <div className="mx-auto max-w-[1220px] px-4 pb-10 pt-8 sm:px-6 sm:pt-10 lg:px-8">
+      {/* Atmospheric Hero Header */}
+      <header className="pb-4 sm:pb-6">
+        <div className="flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
+          <div className="max-w-2xl">
+            <div className="inline-flex items-center gap-2 rounded-full bg-[#0B63F6] px-4 py-1.5 text-xs font-bold text-white shadow-[0_6px_16px_rgba(11,99,246,0.28)] sm:text-[13px]">
+              <FileText className="h-3.5 w-3.5 text-[#FFC928]" />
+              <span>PDF Study Notes &amp; Revision Capsules</span>
             </div>
-            <h1 className="mt-1.5 font-display text-2xl font-extrabold tracking-tight sm:text-3xl">
+            <h1 className="mt-4 font-editorial text-[2.3rem] font-bold leading-[1.06] tracking-tight text-[#06285C] sm:text-[3.1rem] dark:text-white">
               {t.hub.materialsTitle}
             </h1>
-            <p className="mt-1.5 text-sm text-[var(--hero-muted)]">{t.hub.materialsSub}</p>
+            <p className="mt-2 text-[15px] font-semibold text-[#06285C]/90 sm:text-[17px] dark:text-[#D8E4F8]">
+              {t.hub.materialsSub}
+            </p>
           </div>
-          <input
-            type="search"
-            value={query}
-            onChange={(e) => {
-              setQuery(e.target.value);
-              setVisibleCount(PAGE_SIZE);
-            }}
-            placeholder={t.hub.searchMaterials}
-            aria-label={t.hub.searchMaterials}
-            className="h-11 w-full rounded-xl border border-[var(--dark-line)] bg-white px-3.5 text-sm text-[var(--light-text)] placeholder:text-[var(--light-muted)] focus:border-[var(--yellow)] focus:outline-none sm:h-10 sm:w-72"
-          />
+          <div className="relative w-full sm:w-80">
+            <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-[#4A628A]" />
+            <input
+              type="search"
+              value={query}
+              onChange={(e) => {
+                setQuery(e.target.value);
+                setVisibleCount(PAGE_SIZE);
+              }}
+              placeholder={t.hub.searchMaterials}
+              aria-label={t.hub.searchMaterials}
+              className="h-11 w-full rounded-full border border-[#D4E4FC] bg-white/95 pl-10 pr-4 text-sm text-[#06285C] placeholder:text-[#4A628A] shadow-[0_6px_16px_rgba(6,40,92,0.08)] backdrop-blur-xs focus:border-[#0B63F6] focus:outline-none dark:border-[var(--dark-line)] dark:bg-[#0D1F3C]/95 dark:text-white dark:placeholder:text-[var(--dark-muted)]"
+            />
+          </div>
         </div>
-      </div>
+      </header>
 
-      <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
-        <div className="no-scrollbar flex max-w-full flex-nowrap gap-1.5 overflow-x-auto rounded-xl border border-[var(--light-line)] bg-white p-1.5 sm:inline-flex sm:flex-wrap dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)]">
+      <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
+        <div className="no-scrollbar flex max-w-full flex-nowrap gap-2 overflow-x-auto pb-1 sm:inline-flex sm:flex-wrap">
           {subjects.map((sub) => (
             <button
               key={sub}
@@ -176,10 +183,10 @@ export const MaterialsPage: React.FC = () => {
                 setSubjectFilter(sub);
                 setVisibleCount(PAGE_SIZE);
               }}
-              className={`min-h-[40px] shrink-0 whitespace-nowrap rounded-lg px-3.5 py-1.5 text-xs font-bold transition-colors sm:min-h-[36px] sm:text-sm ${
+              className={`min-h-[38px] shrink-0 whitespace-nowrap rounded-full px-4 py-1.5 text-xs font-bold transition-all sm:text-sm ${
                 subjectFilter === sub
-                  ? 'bg-[var(--navy)] text-white dark:bg-[var(--yellow)] dark:text-[var(--accent-ink)]'
-                  : 'text-[var(--light-muted)] hover:bg-[var(--light-soft)] hover:text-[var(--navy)] dark:text-[var(--dark-muted)] dark:hover:bg-[var(--dark-soft)] dark:hover:text-white'
+                  ? 'bg-[#06285C] text-white shadow-[0_4px_12px_rgba(6,40,92,0.18)] dark:bg-[#FFC928] dark:text-[#06285C]'
+                  : 'border border-[#E1E8F5] bg-white text-[#4A628A] hover:border-[#0B5ED7]/40 hover:text-[#06285C] dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)] dark:text-[var(--dark-muted)] dark:hover:bg-[var(--dark-soft)] dark:hover:text-white'
               }`}
             >
               {sub === 'All' ? t.common.all : sub}
@@ -194,10 +201,10 @@ export const MaterialsPage: React.FC = () => {
             setVisibleCount(PAGE_SIZE);
           }}
           aria-pressed={savedOnly}
-          className={`inline-flex min-h-[40px] items-center gap-1.5 whitespace-nowrap rounded-xl border px-3.5 py-2 text-xs font-bold transition-colors sm:min-h-[36px] sm:text-sm ${
+          className={`inline-flex min-h-[38px] items-center gap-1.5 whitespace-nowrap rounded-full border px-4 py-1.5 text-xs font-bold transition-colors sm:text-sm ${
             savedOnly
-              ? 'border-[var(--navy)] bg-[var(--navy)] text-[var(--yellow)] dark:border-[var(--yellow)] dark:bg-[var(--yellow)] dark:text-[var(--accent-ink)]'
-              : 'border-[var(--light-line)] bg-white text-[var(--navy)] hover:bg-[var(--light-soft)] dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)] dark:text-white dark:hover:bg-[var(--dark-soft)]'
+              ? 'border-[#06285C] bg-[#06285C] text-[#FFC928] dark:border-[#FFC928] dark:bg-[#FFC928] dark:text-[#06285C]'
+              : 'border-[#E1E8F5] bg-white text-[#06285C] hover:bg-[#EAF1FD] dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)] dark:text-white dark:hover:bg-[var(--dark-soft)]'
           }`}
         >
           <Bookmark className={`h-3.5 w-3.5 ${savedOnly ? 'fill-current' : ''}`} />
@@ -219,7 +226,7 @@ export const MaterialsPage: React.FC = () => {
                 return (
                   <article
                     key={mat.id}
-                    className="flex flex-col justify-between overflow-hidden rounded-2xl border border-[var(--light-line)] bg-white shadow-xs transition-all hover:border-[var(--navy)]/40 hover:shadow-md dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)] dark:hover:border-[var(--yellow)]/50"
+                    className="flex flex-col justify-between overflow-hidden rounded-[16px] border border-[#E1E8F5] bg-white shadow-[0_6px_18px_rgba(6,40,92,0.08)] transition-all duration-200 hover:-translate-y-0.5 hover:border-[#0B5ED7]/45 hover:shadow-[0_12px_28px_rgba(6,40,92,0.12)] dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)] dark:hover:border-[#FFC928]/50"
                   >
                     <div>
                       <MaterialThumbnail
@@ -282,7 +289,7 @@ export const MaterialsPage: React.FC = () => {
                         type="button"
                         disabled={isBusy}
                         onClick={() => void handleDownload(mat)}
-                        className="inline-flex h-10 flex-1 items-center justify-center gap-1.5 rounded-xl bg-[var(--yellow)] px-3 text-xs font-bold text-[var(--accent-ink)] transition-transform active:scale-[0.98] hover:bg-[var(--yellow-hover)] disabled:opacity-70 sm:h-9"
+                        className="inline-flex h-10 flex-1 items-center justify-center gap-1.5 rounded-full bg-[#FFC928] px-4 text-xs font-bold text-[#06285C] transition-all hover:bg-[#eab308] active:scale-[0.98] disabled:opacity-70 sm:h-9"
                       >
                         {isBusy ? (
                           <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -297,7 +304,7 @@ export const MaterialsPage: React.FC = () => {
                           disabled={isBusy}
                           onClick={() => void handlePreview(mat)}
                           aria-label={`Preview ${mat.title}`}
-                          className="inline-flex h-10 min-w-[44px] items-center justify-center gap-1.5 rounded-xl border border-[var(--light-line)] bg-[var(--light-soft)] px-3 text-xs font-bold text-[var(--navy)] hover:bg-[var(--light-line)] disabled:opacity-70 sm:h-9 sm:min-w-0 dark:border-[var(--dark-line)] dark:bg-[var(--dark-soft)] dark:text-white dark:hover:bg-[var(--dark-soft-hover)]"
+                          className="inline-flex h-10 min-w-[44px] items-center justify-center gap-1.5 rounded-full border border-[#E1E8F5] bg-[#EAF1FD] px-3.5 text-xs font-bold text-[#06285C] transition-colors hover:bg-[#06285C] hover:text-white disabled:opacity-70 sm:h-9 sm:min-w-0 dark:border-[var(--dark-line)] dark:bg-[var(--dark-soft)] dark:text-white dark:hover:bg-[var(--dark-soft-hover)]"
                         >
                           <Eye className="h-3.5 w-3.5" />
                           <span>Read</span>
@@ -308,10 +315,10 @@ export const MaterialsPage: React.FC = () => {
                         onClick={() => toggleSaveMaterial(mat.id)}
                         aria-pressed={isSaved}
                         aria-label={isSaved ? t.hub.savedBtn : t.hub.saveBtn}
-                        className={`inline-flex h-10 items-center justify-center gap-1.5 rounded-xl border px-3 text-xs font-bold transition-colors sm:h-9 ${
+                        className={`inline-flex h-10 items-center justify-center gap-1.5 rounded-full border px-3.5 text-xs font-bold transition-colors sm:h-9 ${
                           isSaved
-                            ? 'border-[var(--navy)] bg-[var(--navy)] text-[var(--yellow)] dark:border-[var(--yellow)] dark:bg-[var(--dark-soft)]'
-                            : 'border-[var(--light-line)] bg-white text-[var(--light-text)] hover:bg-[var(--light-bg)] dark:border-[var(--dark-line)] dark:bg-[var(--dark-bg)] dark:text-[var(--dark-text)] dark:hover:bg-[var(--dark-soft)]'
+                            ? 'border-[#06285C] bg-[#06285C] text-[#FFC928] dark:border-[#FFC928] dark:bg-[var(--dark-soft)]'
+                            : 'border-[#E1E8F5] bg-white text-[#06285C] hover:bg-[#EAF1FD] dark:border-[var(--dark-line)] dark:bg-[var(--dark-bg)] dark:text-[var(--dark-text)] dark:hover:bg-[var(--dark-soft)]'
                         }`}
                       >
                         <Bookmark className={`h-3.5 w-3.5 ${isSaved ? 'fill-current' : ''}`} />
@@ -328,7 +335,7 @@ export const MaterialsPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setVisibleCount((prev) => prev + PAGE_SIZE)}
-                  className="h-10 rounded-xl border border-[var(--light-line)] bg-white px-6 text-sm font-bold text-[var(--navy)] transition-colors hover:bg-[var(--light-soft)] dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)] dark:text-[var(--yellow)] dark:hover:bg-[var(--dark-soft)]"
+                  className="h-10 rounded-full border border-[#E1E8F5] bg-white px-6 text-sm font-bold text-[#06285C] shadow-xs transition-colors hover:bg-[#EAF1FD] dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)] dark:text-[#FFC928] dark:hover:bg-[var(--dark-soft)]"
                 >
                   Load More Materials ({filtered.length - shownMaterials.length} remaining)
                 </button>

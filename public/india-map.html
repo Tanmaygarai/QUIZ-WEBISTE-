@@ -13,49 +13,49 @@
        LEARN WITH TG — DESIGN TOKENS & THEME VARIABLES
        ========================================================================= */
     :root {
-      --bg: #f3f6f6;
+      --bg: #eef4ff;
       --surface: #ffffff;
-      --surface-alt: #f0f5f4;
-      --border: #dce5e3;
-      --text: #0f172a;
-      --text-muted: #526273;
-      --primary: #0f766e;       /* Teal primary */
-      --primary-dark: #115e59;
-      --primary-soft: #e6f7f5;
-      --accent: #7c3aed;        /* Purple highlight for selected state */
-      --accent-soft: #f2edff;
-      --success: #16a34a;
+      --surface-alt: #eaf2ff;
+      --border: #d4e4fc;
+      --text: #06285c;
+      --text-muted: #4a628a;
+      --primary: #0b63f6;       /* Royal Blue primary */
+      --primary-dark: #06285c;
+      --primary-soft: #eaf3ff;
+      --accent: #ffc928;        /* Gold highlight for selected state */
+      --accent-soft: #fef6d8;
+      --success: #15803d;
       --success-bg: #dcfce7;
       --danger: #dc2626;
       --warn: #d97706;
       --warn-bg: #fef3c7;
       --map-stroke: #ffffff;
-      --map-base: #99f6e4;
-      --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.05), 0 1px 2px rgba(15, 23, 42, 0.03);
-      --shadow-lg: 0 12px 34px rgba(15, 23, 42, 0.12);
-      --radius: 14px;
+      --map-base: #38bdf8;
+      --shadow-sm: 0 4px 14px rgba(6, 40, 92, 0.06);
+      --shadow-lg: 0 14px 36px rgba(6, 40, 92, 0.14);
+      --radius: 16px;
       --transition: 220ms cubic-bezier(0.16, 1, 0.3, 1);
     }
 
     [data-theme="dark"] {
-      --bg: #0a1214;
-      --surface: #101b1e;
-      --surface-alt: #152428;
-      --border: #20373c;
-      --text: #f1f5f9;
-      --text-muted: #94a7b2;
-      --primary: #14b8a6;
-      --primary-dark: #0d9488;
-      --primary-soft: rgba(20, 184, 166, 0.16);
-      --accent: #a78bfa;
-      --accent-soft: rgba(167, 139, 250, 0.16);
+      --bg: #071429;
+      --surface: #0d1f3c;
+      --surface-alt: #132c52;
+      --border: #1e3b6e;
+      --text: #eef4ff;
+      --text-muted: #9eb4d6;
+      --primary: #3b82f6;
+      --primary-dark: #0b63f6;
+      --primary-soft: rgba(59, 130, 246, 0.18);
+      --accent: #ffc928;
+      --accent-soft: rgba(255, 201, 40, 0.18);
       --success: #4ade80;
       --success-bg: rgba(22, 163, 74, 0.18);
       --warn-bg: rgba(217, 119, 6, 0.18);
-      --map-stroke: #0a1214;
-      --map-base: #115e59;
-      --shadow-sm: 0 1px 4px rgba(0, 0, 0, 0.28);
-      --shadow-lg: 0 16px 40px rgba(0, 0, 0, 0.48);
+      --map-stroke: #071429;
+      --map-base: #1d4ed8;
+      --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.3);
+      --shadow-lg: 0 18px 42px rgba(0, 0, 0, 0.52);
     }
 
     * { box-sizing: border-box; }
@@ -4258,6 +4258,219 @@
       }
       .compare-swipe-row:last-child { border-bottom: none; }
       .radio-grid { grid-template-columns: 1fr; }
+    }
+
+    /* =========================================================================
+       ROYAL BLUE, SKY-ICE & GOLD DASHBOARD THEME OVERRIDES
+       ========================================================================= */
+    .topbar {
+      background: rgba(255, 255, 255, 0.96);
+      border-bottom: 1px solid #d4e4fc;
+      box-shadow: 0 6px 20px rgba(6, 40, 92, 0.06);
+    }
+    [data-theme="dark"] .topbar {
+      background: rgba(7, 20, 41, 0.96);
+      border-bottom-color: #1e3b6e;
+    }
+
+    .brand-mark {
+      background: linear-gradient(135deg, #0b63f6, #06285c);
+      box-shadow: 0 4px 12px rgba(11, 99, 246, 0.26);
+    }
+
+    .lang-group,
+    .search-input,
+    .select-metric,
+    .btn {
+      border-radius: 999px;
+      border-color: #d4e4fc;
+    }
+    [data-theme="dark"] .lang-group,
+    [data-theme="dark"] .search-input,
+    [data-theme="dark"] .select-metric,
+    [data-theme="dark"] .btn {
+      border-color: #1e3b6e;
+    }
+
+    .lang-pill {
+      border-radius: 999px;
+    }
+    .lang-pill.active,
+    .btn.active,
+    .india-layer-btn.active,
+    .pin-filter-btn.active,
+    .left-tab-btn.active,
+    .quiz-cat-btn.active {
+      background: linear-gradient(180deg, #2588ff 0%, #0b63f6 100%);
+      border-color: #0b63f6;
+      color: #ffffff;
+      box-shadow: 0 6px 16px rgba(11, 99, 246, 0.28);
+    }
+
+    .btn-pdf {
+      background: linear-gradient(180deg, #0a3a8c 0%, #06285c 100%);
+      border-color: #06285c;
+      color: #ffffff;
+    }
+    .btn-pdf:hover:not(:disabled) {
+      background: #0b5ed7;
+      border-color: #0b5ed7;
+    }
+
+    .btn-purple.active {
+      background: linear-gradient(135deg, #0b63f6 0%, #6d28d9 100%);
+      border-color: transparent;
+      color: #ffffff;
+    }
+
+    .btn-ai {
+      background: linear-gradient(135deg, #06285c 0%, #0b63f6 100%);
+      border: 1.5px solid #ffc928;
+      color: #ffffff;
+      box-shadow: 0 6px 14px rgba(6, 40, 92, 0.2);
+    }
+    .btn-ai:hover {
+      background: linear-gradient(135deg, #0b5ed7 0%, #06285c 100%);
+      border-color: #ffc928;
+    }
+
+    .search-input:focus {
+      border-color: #0b63f6;
+      box-shadow: 0 0 0 3px rgba(11, 99, 246, 0.14);
+    }
+
+    .all-india-layers-bar,
+    .pin-explorer-bar {
+      background: linear-gradient(180deg, #f7faff 0%, #eef4ff 100%);
+      border-bottom: 1px solid #d4e4fc;
+    }
+    [data-theme="dark"] .all-india-layers-bar,
+    [data-theme="dark"] .pin-explorer-bar {
+      background: linear-gradient(180deg, #0b1d38 0%, #091830 100%);
+      border-bottom-color: #1e3b6e;
+    }
+
+    .india-layer-btn,
+    .pin-filter-btn {
+      border-radius: 999px;
+      border: 1px solid #d4e4fc;
+      background: #ffffff;
+      color: #06285c;
+      font-weight: 700;
+      box-shadow: 0 2px 8px rgba(6, 40, 92, 0.05);
+    }
+    [data-theme="dark"] .india-layer-btn,
+    [data-theme="dark"] .pin-filter-btn {
+      border-color: #1e3b6e;
+      background: #0d1f3c;
+      color: #dbeafe;
+    }
+
+    /* Atmospheric Sky-Blue Canvas behind the India Map */
+    .map-canvas-wrap {
+      background:
+        radial-gradient(circle at 66% 36%, rgba(11, 99, 246, 0.09) 0%, rgba(11, 99, 246, 0.03) 22%, transparent 44%),
+        radial-gradient(circle at 18% 20%, rgba(255, 255, 255, 0.9) 0%, transparent 42%),
+        linear-gradient(180deg, #f4f8ff 0%, #e5f0ff 56%, #d5e7ff 100%);
+    }
+    [data-theme="dark"] .map-canvas-wrap {
+      background:
+        radial-gradient(circle at 66% 36%, rgba(59, 130, 246, 0.16) 0%, transparent 42%),
+        linear-gradient(180deg, #071429 0%, #0b1e3c 60%, #0e2549 100%);
+    }
+
+    /* Selected & hovered state polygons: vivid Gold selection & deep Navy border */
+    .state-path.selected {
+      fill: #ffc928 !important;
+      stroke: #06285c !important;
+      stroke-width: 2.1;
+      filter: drop-shadow(0 4px 10px rgba(255, 201, 40, 0.45));
+    }
+    .state-path:hover {
+      stroke: #06285c;
+      stroke-width: 1.7;
+      filter: brightness(1.07);
+    }
+    [data-theme="dark"] .state-path:hover {
+      stroke: #ffc928;
+    }
+
+    /* Left Explorer Sidebar */
+    .left-explorer-panel {
+      background: rgba(255, 255, 255, 0.96);
+      border-right: 1px solid #d4e4fc;
+      box-shadow: 4px 0 20px rgba(6, 40, 92, 0.05);
+    }
+    [data-theme="dark"] .left-explorer-panel {
+      background: rgba(13, 31, 60, 0.96);
+      border-right-color: #1e3b6e;
+    }
+
+    .legend-card,
+    .zoom-controls,
+    .zoom-btn {
+      border-color: #d4e4fc;
+      box-shadow: 0 8px 22px rgba(6, 40, 92, 0.09);
+    }
+    [data-theme="dark"] .legend-card,
+    [data-theme="dark"] .zoom-controls,
+    [data-theme="dark"] .zoom-btn {
+      border-color: #1e3b6e;
+    }
+
+    /* Right State Detail Drawer Header — Royal Blue Gradient & Gold Accent */
+    .drawer-header {
+      background: linear-gradient(125deg, #06285c 0%, #0b5ed7 100%);
+      border-bottom: none;
+      color: #ffffff;
+    }
+    .drawer-kicker {
+      color: #ffc928;
+    }
+    .drawer-title {
+      color: #ffffff;
+    }
+    .drawer-close {
+      background: rgba(255, 255, 255, 0.16);
+      border-color: rgba(255, 255, 255, 0.25);
+      color: #ffffff;
+      border-radius: 999px;
+    }
+    .drawer-close:hover {
+      background: rgba(255, 255, 255, 0.28);
+    }
+    .emblem-badge {
+      background: rgba(255, 255, 255, 0.96);
+      border-color: rgba(255, 201, 40, 0.6);
+      box-shadow: 0 4px 12px rgba(6, 40, 92, 0.18);
+    }
+
+    /* Soft Card Accents inside Right Drawer */
+    .section-card {
+      border-color: #d4e4fc;
+      border-radius: 16px;
+      box-shadow: 0 4px 14px rgba(6, 40, 92, 0.05);
+    }
+    .kv-item {
+      background: #f4f8ff;
+      border-radius: 12px;
+      border: 1px solid #e2ecfb;
+    }
+    [data-theme="dark"] .kv-item {
+      background: #0a1932;
+      border-color: #1e3b6e;
+    }
+    .kv-label {
+      color: #0b63f6;
+      font-weight: 700;
+    }
+    [data-theme="dark"] .kv-label {
+      color: #ffc928;
+    }
+
+    .toast-banner.success {
+      background: #06285c;
+      border-color: #ffc928;
     }
   </style>
 </head>
@@ -78097,28 +78310,28 @@
           short: t("lblPop2011", lng),
           getValue: (d) => d.population2011,
           format: (v) => formatIndianNumber(v, lng),
-          interpolator: (x) => d3.interpolateYlGnBu(x)
+          interpolator: d3.interpolateRgbBasis(["#bae6fd", "#38bdf8", "#0ea5e9", "#0b63f6", "#06285c"])
         },
         literacy: {
           label: t("legendLit", lng),
           short: t("lblLiteracy", lng),
           getValue: (d) => d.literacy,
           format: (v) => toNativeDigits(`${v.toFixed(1)}%`, lng),
-          interpolator: (x) => d3.interpolateBuGn(x)
+          interpolator: d3.interpolateRgbBasis(["#cffafe", "#38bdf8", "#0284c7", "#1d4ed8", "#06285c"])
         },
         area: {
           label: t("legendArea", lng),
           short: t("lblArea", lng),
           getValue: (d) => d.area,
           format: (v) => `${formatIndianLocaleNumber(v, lng)} ${t("sqKmUnit", lng)}`,
-          interpolator: (x) => d3.interpolateGnBu(x)
+          interpolator: d3.interpolateRgbBasis(["#e0f2fe", "#60a5fa", "#2563eb", "#0b5ed7", "#06285c"])
         },
         universities: {
           label: t("legendUniv", lng),
           short: t("lblUnivs", lng),
           getValue: (d) => d.universities,
           format: (v) => `${formatIndianLocaleNumber(v, lng)} ${t("univUnit", lng)}`,
-          interpolator: (x) => d3.interpolateGreens(x)
+          interpolator: d3.interpolateRgbBasis(["#dcfce7", "#34d399", "#0ea5e9", "#0b63f6", "#06285c"])
         }
       };
       return configs[metricKey] || configs.population2011;

@@ -23,16 +23,26 @@ export interface SiteThemePreset {
 
 export const DEFAULT_SITE_THEME: SiteThemeConfig = {
   id: 'main',
-  presetId: 'royal-maroon',
-  primaryColor: '#6B1224',
-  accentColor: '#F3B73F',
-  lightBgColor: '#FBF6EE',
-  lightSurfaceColor: '#FFFDF9',
-  darkBgColor: '#18080C',
+  presetId: 'royal-navy-gold',
+  primaryColor: '#06285C',
+  accentColor: '#FFC928',
+  lightBgColor: '#F7F9FE',
+  lightSurfaceColor: '#FFFFFF',
+  darkBgColor: '#071429',
   published: true,
 };
 
 export const SITE_THEME_PRESETS: SiteThemePreset[] = [
+  {
+    id: 'royal-navy-gold',
+    name: 'Royal Navy & Gold',
+    subtitle: 'Crisp scholarly royal navy with bright blue & warm gold',
+    primaryColor: '#06285C',
+    accentColor: '#FFC928',
+    lightBgColor: '#F7F9FE',
+    lightSurfaceColor: '#FFFFFF',
+    darkBgColor: '#071429',
+  },
   {
     id: 'royal-maroon',
     name: 'Royal Maroon & Warm Cream',
@@ -207,6 +217,43 @@ export function computeThemeTokens(config: Partial<SiteThemeConfig>): ComputedTh
   const lightSurface = normalizeHex(config.lightSurfaceColor, DEFAULT_SITE_THEME.lightSurfaceColor);
   const defaultDerivedDark = mixHex('#08080A', primary, 0.16);
   const darkBg = normalizeHex(config.darkBgColor, defaultDerivedDark);
+
+  const isDefaultRoyalNavy =
+    primary === '#06285C' &&
+    accent === '#FFC928' &&
+    lightBg === '#F7F9FE' &&
+    lightSurface === '#FFFFFF' &&
+    darkBg === '#071429';
+
+  if (isDefaultRoyalNavy) {
+    return {
+      primary: '#06285C',
+      primarySoft: '#0B3C82',
+      brandDeep: '#041B40',
+      brandBright: '#0B5ED7',
+      brandFooter: '#06285C',
+      heroMuted: '#D8E4F8',
+      softTint: '#EAF1FD',
+      accent: '#FFC928',
+      accentHoverLight: '#EAB308',
+      accentHoverDark: '#FFD659',
+      accentInk: '#06285C',
+      primaryInk: '#FFFFFF',
+      lightBg: '#F7F9FE',
+      lightSurface: '#FFFFFF',
+      lightSoft: '#EAF1FD',
+      lightLine: '#E1E8F5',
+      lightText: '#06285C',
+      lightMuted: '#4A628A',
+      darkBg: '#071429',
+      darkSurface: '#0D1F3C',
+      darkSoft: '#132C52',
+      darkSoftHover: '#1A3A6A',
+      darkLine: '#214070',
+      darkText: '#F2F6FC',
+      darkMuted: '#A9BDD9',
+    };
+  }
 
   const isDefaultMaroon =
     primary === '#6B1224' &&

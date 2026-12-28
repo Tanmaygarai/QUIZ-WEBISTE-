@@ -564,23 +564,23 @@ export const TestsPage: React.FC = () => {
 
     return (
       <div className="mx-auto max-w-3xl px-4 py-8 sm:px-6">
-        <div className="overflow-hidden rounded-2xl border border-[var(--light-line)] bg-white shadow-sm dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)]">
-          <div className="border-b border-[var(--navy-soft)] bg-[var(--navy)] px-6 py-5 text-white">
-            <div className="text-xs font-bold text-[var(--yellow)]">
+        <div className="overflow-hidden rounded-[20px] border border-[#E1E8F5] bg-white shadow-[0_6px_18px_rgba(6,40,92,0.08)] dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)]">
+          <div className="bg-[linear-gradient(108deg,#031F52_0%,#06327A_52%,#0B5ED7_100%)] px-6 py-6 text-white">
+            <div className="inline-flex rounded-full border border-white/15 bg-white/10 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-[#FFC928]">
               {activeTest.type} · {t.common.demo}
             </div>
-            <h1 className="mt-1.5 font-display text-2xl font-extrabold tracking-tight sm:text-3xl">
+            <h1 className="mt-2.5 font-editorial text-2xl font-bold tracking-tight sm:text-3xl">
               {activeTest.name}
             </h1>
             {activeTest.note && (
-              <p className="mt-1.5 text-sm text-[var(--hero-muted)]">{activeTest.note}</p>
+              <p className="mt-1.5 text-sm text-[#D8E4F8]">{activeTest.note}</p>
             )}
           </div>
 
           <div className="p-6 sm:p-8">
             {incomingChallenge && (
-              <div className="mb-5 rounded-xl border border-[var(--yellow)]/60 bg-[#FEF9C3]/70 p-4 dark:border-[var(--yellow)]/40 dark:bg-[var(--dark-soft)]">
-                <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-bold text-[var(--navy)] dark:text-[var(--yellow)]">
+              <div className="mb-5 rounded-[14px] border border-[#FFC928]/60 bg-[#FEF9C3]/75 p-4 dark:border-[#FFC928]/40 dark:bg-[var(--dark-soft)]">
+                <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-bold text-[#06285C] dark:text-[#FFC928]">
                   <span className="inline-flex items-center gap-1.5">
                     <Trophy className="h-4 w-4" />
                     <span>Friend Group Challenge · {incomingChallenge.n} invited you!</span>
@@ -596,8 +596,8 @@ export const TestsPage: React.FC = () => {
             )}
 
             {activeLocked && activeParts && (
-              <div className="mb-5 rounded-xl border border-[var(--yellow)]/50 bg-[#FEF9C3]/60 p-4 dark:border-[var(--yellow)]/30 dark:bg-[var(--dark-soft)]">
-                <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-bold text-[var(--navy)] dark:text-[var(--yellow)]">
+              <div className="mb-5 rounded-[14px] border border-[#FFC928]/50 bg-[#FEF9C3]/65 p-4 dark:border-[#FFC928]/30 dark:bg-[var(--dark-soft)]">
+                <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-bold text-[#06285C] dark:text-[#FFC928]">
                   <span className="inline-flex items-center gap-1.5">
                     <Lock className="h-4 w-4" />
                     <span>Scheduled Mega Mock — Opens at {activeScheduleLabel}</span>
@@ -611,37 +611,37 @@ export const TestsPage: React.FC = () => {
               </div>
             )}
 
-            <div className="grid grid-cols-3 gap-3 rounded-xl border border-[var(--light-line)] bg-[var(--light-bg)] p-4 text-center dark:border-[var(--dark-line)] dark:bg-[var(--dark-bg)]">
+            <div className="grid grid-cols-3 gap-3 rounded-[14px] border border-[#E1E8F5] bg-[#F7F9FE] p-4 text-center dark:border-[var(--dark-line)] dark:bg-[var(--dark-bg)]">
               <div>
-                <div className="font-mono-num text-xl font-extrabold text-[var(--navy)] dark:text-white">
+                <div className="font-mono-num text-xl font-extrabold text-[#06285C] dark:text-white">
                   {qCount}
                 </div>
-                <div className="text-xs text-[var(--light-muted)] dark:text-[var(--dark-muted)]">
+                <div className="text-xs text-[#4A628A] dark:text-[var(--dark-muted)]">
                   {t.common.questionsCount}
                 </div>
               </div>
               <div>
-                <div className="font-mono-num text-xl font-extrabold text-[var(--navy)] dark:text-[var(--yellow)]">
+                <div className="font-mono-num text-xl font-extrabold text-[#0B5ED7] dark:text-[#FFC928]">
                   {activeTest.minutes}
                 </div>
-                <div className="text-xs text-[var(--light-muted)] dark:text-[var(--dark-muted)]">
+                <div className="text-xs text-[#4A628A] dark:text-[var(--dark-muted)]">
                   {t.common.minutes}
                 </div>
               </div>
               <div>
-                <div className="font-mono-num text-xl font-extrabold text-[var(--navy)] dark:text-white">
+                <div className="font-mono-num text-xl font-extrabold text-[#06285C] dark:text-white">
                   {activeTest.negativeMarking > 0 ? `−${activeTest.negativeMarking}` : '0'}
                 </div>
-                <div className="text-xs text-[var(--light-muted)] dark:text-[var(--dark-muted)]">
+                <div className="text-xs text-[#4A628A] dark:text-[var(--dark-muted)]">
                   Neg. Marking
                 </div>
               </div>
             </div>
 
-            <h2 className="mt-6 font-display text-lg font-bold text-[var(--navy)] dark:text-white">
+            <h2 className="mt-6 font-editorial text-lg font-bold text-[#06285C] dark:text-white">
               {t.tests.instructionsTitle}
             </h2>
-            <ul className="mt-3 list-disc space-y-2 pl-5 text-sm text-[var(--light-text)] dark:text-[var(--hero-muted)]">
+            <ul className="mt-3 list-disc space-y-2 pl-5 text-sm text-[#06285C] dark:text-[#D8E4F8]">
               {t.tests.rules.map((r) => (
                 <li key={r}>{r}</li>
               ))}
@@ -652,26 +652,26 @@ export const TestsPage: React.FC = () => {
               </li>
             </ul>
 
-            <div className="mt-6 rounded-xl border border-[var(--light-line)] bg-[var(--light-bg)] p-4 dark:border-[var(--dark-line)] dark:bg-[var(--dark-bg)]">
+            <div className="mt-6 rounded-[14px] border border-[#E1E8F5] bg-[#F7F9FE] p-4 dark:border-[var(--dark-line)] dark:bg-[var(--dark-bg)]">
               <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
                 <div>
-                  <div className="text-xs font-bold text-[var(--navy)] dark:text-[var(--yellow)]">
+                  <div className="text-xs font-bold text-[#0B5ED7] dark:text-[#FFC928]">
                     Practice Interface Mode
                   </div>
-                  <p className="mt-0.5 text-xs text-[var(--light-muted)] dark:text-[var(--dark-muted)]">
+                  <p className="mt-0.5 text-xs text-[#4A628A] dark:text-[var(--dark-muted)]">
                     {examMode === 'CBT'
                       ? 'Standard computer-based test with question palette.'
                       : 'Question paper + interactive A/B/C/D OMR bubble sheet.'}
                   </p>
                 </div>
-                <div className="inline-flex rounded-xl border border-[var(--light-line)] bg-white p-1 dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)]">
+                <div className="inline-flex rounded-full border border-[#E1E8F5] bg-white p-1 dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)]">
                   <button
                     type="button"
                     onClick={() => setExamMode('CBT')}
-                    className={`rounded-lg px-3.5 py-1.5 text-xs font-bold transition-colors ${
+                    className={`rounded-full px-4 py-1.5 text-xs font-bold transition-colors ${
                       examMode === 'CBT'
-                        ? 'bg-[var(--navy)] text-white dark:bg-[var(--yellow)] dark:text-[var(--accent-ink)]'
-                        : 'text-[var(--light-muted)] hover:text-[var(--navy)] dark:text-[var(--dark-muted)] dark:hover:text-white'
+                        ? 'bg-[#06285C] text-white dark:bg-[#FFC928] dark:text-[#06285C]'
+                        : 'text-[#4A628A] hover:text-[#06285C] dark:text-[var(--dark-muted)] dark:hover:text-white'
                     }`}
                   >
                     CBT Online Mode
@@ -679,10 +679,10 @@ export const TestsPage: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => setExamMode('OMR')}
-                    className={`rounded-lg px-3.5 py-1.5 text-xs font-bold transition-colors ${
+                    className={`rounded-full px-4 py-1.5 text-xs font-bold transition-colors ${
                       examMode === 'OMR'
-                        ? 'bg-[var(--navy)] text-white dark:bg-[var(--yellow)] dark:text-[var(--accent-ink)]'
-                        : 'text-[var(--light-muted)] hover:text-[var(--navy)] dark:text-[var(--dark-muted)] dark:hover:text-white'
+                        ? 'bg-[#06285C] text-white dark:bg-[#FFC928] dark:text-[#06285C]'
+                        : 'text-[#4A628A] hover:text-[#06285C] dark:text-[var(--dark-muted)] dark:hover:text-white'
                     }`}
                   >
                     OMR Sheet Mode
@@ -695,7 +695,7 @@ export const TestsPage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setView('list')}
-                className="inline-flex h-10 items-center justify-center rounded-xl border border-[var(--light-line)] bg-[var(--light-soft)] px-5 text-sm font-bold text-[var(--navy)] hover:bg-[var(--light-line)] dark:border-[var(--dark-line)] dark:bg-[var(--dark-soft)] dark:text-white dark:hover:bg-[var(--dark-soft-hover)]"
+                className="inline-flex h-10 items-center justify-center rounded-full border border-[#E1E8F5] bg-[#EAF1FD] px-5 text-sm font-bold text-[#06285C] transition-colors hover:bg-[#06285C] hover:text-white dark:border-[var(--dark-line)] dark:bg-[var(--dark-soft)] dark:text-white dark:hover:bg-[var(--dark-soft-hover)]"
               >
                 {t.common.back}
               </button>
@@ -703,7 +703,7 @@ export const TestsPage: React.FC = () => {
                 type="button"
                 disabled={pdfBusyId === activeTest.id || availCount === 0 || activeLocked}
                 onClick={() => void handleDownloadTestPdf(activeTest)}
-                className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl border border-[var(--light-line)] bg-white px-4 text-sm font-semibold text-[var(--light-text)] hover:bg-[var(--light-bg)] disabled:opacity-50 dark:border-[var(--dark-line)] dark:bg-[var(--dark-bg)] dark:text-[var(--dark-text)] dark:hover:bg-[var(--dark-soft)]"
+                className="inline-flex h-10 items-center justify-center gap-1.5 rounded-full border border-[#E1E8F5] bg-white px-5 text-sm font-semibold text-[#06285C] transition-colors hover:bg-[#EAF1FD] disabled:opacity-50 dark:border-[var(--dark-line)] dark:bg-[var(--dark-bg)] dark:text-[var(--dark-text)] dark:hover:bg-[var(--dark-soft)]"
               >
                 <Download className="h-4 w-4" />
                 <span>{pdfBusyId === activeTest.id ? 'Generating PDF…' : 'Download Q&A PDF'}</span>
@@ -712,7 +712,7 @@ export const TestsPage: React.FC = () => {
                 type="button"
                 disabled={availCount === 0 || activeLocked}
                 onClick={() => beginExam(activeTest)}
-                className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl bg-[var(--yellow)] px-6 text-sm font-bold text-[var(--accent-ink)] transition-colors hover:bg-[var(--yellow-hover)] disabled:cursor-not-allowed disabled:opacity-50"
+                className="inline-flex h-10 items-center justify-center gap-1.5 rounded-full bg-[#FFC928] px-6 text-sm font-bold text-[#06285C] shadow-[0_4px_14px_rgba(255,201,40,0.3)] transition-colors hover:bg-[#eab308] disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {activeLocked && <Lock className="h-4 w-4" />}
                 <span>
@@ -2444,17 +2444,20 @@ export const TestsPage: React.FC = () => {
   }
 
   return (
-    <div className="mx-auto max-w-[1280px] px-4 py-8 sm:px-6 lg:px-8">
-      {/* Header Card */}
-      <div className="flex flex-col justify-between gap-4 rounded-2xl border border-[var(--navy-soft)] bg-[var(--navy)] p-6 text-white shadow-sm sm:flex-row sm:items-center sm:p-8">
-        <div>
-          <div className="text-xs font-bold text-[var(--yellow)]">
-            CBT Mock Tests &amp; Daily Quizzes
+    <div className="mx-auto max-w-[1220px] px-4 pb-10 pt-8 sm:px-6 sm:pt-10 lg:px-8">
+      {/* Atmospheric Hero Header */}
+      <header className="flex flex-col justify-between gap-5 pb-4 sm:flex-row sm:items-end sm:pb-6">
+        <div className="max-w-2xl">
+          <div className="inline-flex items-center gap-2 rounded-full bg-[#0B63F6] px-4 py-1.5 text-xs font-bold text-white shadow-[0_6px_16px_rgba(11,99,246,0.28)] sm:text-[13px]">
+            <CheckCircle2 className="h-3.5 w-3.5 text-[#FFC928]" />
+            <span>CBT Mock Tests &amp; Daily Quizzes</span>
           </div>
-          <h1 className="mt-1.5 font-display text-2xl font-extrabold tracking-tight sm:text-3xl">
+          <h1 className="mt-4 font-editorial text-[2.3rem] font-bold leading-[1.06] tracking-tight text-[#06285C] sm:text-[3.1rem] dark:text-white">
             {t.tests.title}
           </h1>
-          <p className="mt-1.5 max-w-2xl text-sm text-[var(--hero-muted)]">{t.tests.subtitle}</p>
+          <p className="mt-2 max-w-2xl text-[15px] font-semibold text-[#06285C]/90 sm:text-[17px] dark:text-[#D8E4F8]">
+            {t.tests.subtitle}
+          </p>
         </div>
         <div className="flex flex-wrap items-center gap-2.5">
           <button
@@ -2463,36 +2466,36 @@ export const TestsPage: React.FC = () => {
               setNotebookTab('mistakes');
               setView('notebook');
             }}
-            className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-xl border border-white/25 bg-white/10 px-4 text-sm font-bold text-white transition-colors hover:bg-white/20"
+            className="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-full border border-[#D4E4FC] bg-white/95 px-4 text-xs font-bold text-[#06285C] shadow-[0_4px_12px_rgba(6,40,92,0.08)] backdrop-blur-xs transition-colors hover:border-[#0B63F6]/50 hover:bg-white sm:text-sm dark:border-[var(--dark-line)] dark:bg-[#0D1F3C]/95 dark:text-white"
           >
-            <Bookmark className="h-4 w-4 text-[var(--yellow)]" />
+            <Bookmark className="h-4 w-4 text-[#0B63F6] dark:text-[#FFC928]" />
             <span>
-              Mistake Bank ({mistakeQuestions.length}) · ⭐ ({bookmarkedQuestions.length})
+              Mistake Bank ({mistakeQuestions.length}) · ({bookmarkedQuestions.length})
             </span>
           </button>
           <button
             type="button"
             onClick={() => setView('omr_blank')}
-            className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-xl border border-white/25 bg-white/10 px-4 text-sm font-bold text-white transition-colors hover:bg-white/20"
+            className="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-full border border-[#D4E4FC] bg-white/95 px-4 text-xs font-bold text-[#06285C] shadow-[0_4px_12px_rgba(6,40,92,0.08)] backdrop-blur-xs transition-colors hover:border-[#0B63F6]/50 hover:bg-white sm:text-sm dark:border-[var(--dark-line)] dark:bg-[#0D1F3C]/95 dark:text-white"
           >
-            <CheckCircle2 className="h-4 w-4 text-[var(--yellow)]" />
+            <CheckCircle2 className="h-4 w-4 text-[#15803D] dark:text-emerald-400" />
             <span>Blank OMR Sheet</span>
           </button>
           <Link
             to="/battle"
-            className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-[var(--yellow)] px-5 text-sm font-extrabold text-[var(--accent-ink)] shadow-xs transition-colors hover:bg-[var(--yellow-hover)]"
+            className="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-full bg-[#FFC928] px-5 text-xs font-bold text-[#06285C] shadow-[0_6px_16px_rgba(255,201,40,0.34)] transition-colors hover:bg-[#eab308] sm:text-sm"
           >
             <Swords className="h-4 w-4" />
             <span>Live Quiz Battle (1v1)</span>
           </Link>
         </div>
-      </div>
+      </header>
 
       {/* Public Live Practice Activity Strip (Today · 7 Days · Month · Total) */}
       <OverallQuizActivityStrip />
 
       {/* Filters Bar */}
-      <div className="mt-6 space-y-3 rounded-2xl border border-[var(--light-line)] bg-white p-4 shadow-xs dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)]">
+      <div className="mt-6 space-y-3 rounded-[16px] border border-[#E1E8F5] bg-white p-4 shadow-[0_6px_18px_rgba(6,40,92,0.08)] dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)]">
         <div className="no-scrollbar flex flex-nowrap gap-2 overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible sm:pb-0">
           {filterTypes.map((ft) => (
             <button
@@ -2502,10 +2505,10 @@ export const TestsPage: React.FC = () => {
                 setTypeFilter(ft.key);
                 if (ft.key !== 'Previous-Year Paper') setYearFilter('All');
               }}
-              className={`min-h-[42px] shrink-0 whitespace-nowrap rounded-xl px-4 py-2 text-xs font-bold transition-colors sm:min-h-[38px] sm:text-sm ${
+              className={`min-h-[40px] shrink-0 whitespace-nowrap rounded-full px-4 py-2 text-xs font-bold transition-all sm:min-h-[38px] sm:text-sm ${
                 typeFilter === ft.key
-                  ? 'bg-[var(--navy)] text-white dark:bg-[var(--yellow)] dark:text-[var(--accent-ink)]'
-                  : 'border border-[var(--light-line)] bg-[var(--light-bg)] text-[var(--light-muted)] hover:bg-[var(--light-soft)] hover:text-[var(--navy)] dark:border-[var(--dark-line)] dark:bg-[var(--dark-bg)] dark:text-[var(--dark-muted)] dark:hover:bg-[var(--dark-soft)] dark:hover:text-white'
+                  ? 'bg-[#06285C] text-white shadow-[0_4px_12px_rgba(6,40,92,0.18)] dark:bg-[#FFC928] dark:text-[#06285C]'
+                  : 'border border-[#E1E8F5] bg-[#F7F9FE] text-[#4A628A] hover:border-[#0B5ED7]/40 hover:text-[#06285C] dark:border-[var(--dark-line)] dark:bg-[var(--dark-bg)] dark:text-[var(--dark-muted)] dark:hover:bg-[var(--dark-soft)] dark:hover:text-white'
               }`}
             >
               {ft.label}
@@ -2514,8 +2517,8 @@ export const TestsPage: React.FC = () => {
         </div>
 
         {(typeFilter === 'Previous-Year Paper' || yearFilter !== 'All') && pyqYears.length > 0 && (
-          <div className="flex flex-wrap items-center gap-2 rounded-xl border border-[var(--light-line)] bg-[var(--light-soft)] px-3.5 py-2.5 dark:border-[var(--dark-line)] dark:bg-[var(--dark-bg)]">
-            <span className="text-xs font-bold text-[var(--navy)] dark:text-[var(--yellow)]">
+          <div className="flex flex-wrap items-center gap-2 rounded-[14px] border border-[#E1E8F5] bg-[#EAF1FD] px-3.5 py-2.5 dark:border-[var(--dark-line)] dark:bg-[var(--dark-bg)]">
+            <span className="text-xs font-bold text-[#06285C] dark:text-[#FFC928]">
               PYQ Archive Year:
             </span>
             {['All', ...pyqYears.map(String)].map((yr) => (
@@ -2523,10 +2526,10 @@ export const TestsPage: React.FC = () => {
                 key={yr}
                 type="button"
                 onClick={() => setYearFilter(yr)}
-                className={`rounded-lg px-3 py-1 font-mono-num text-xs font-bold transition-colors ${
+                className={`rounded-full px-3 py-1 font-mono-num text-xs font-bold transition-colors ${
                   yearFilter === yr
-                    ? 'bg-[var(--navy)] text-white dark:bg-[var(--yellow)] dark:text-[var(--accent-ink)]'
-                    : 'bg-white text-[var(--light-muted)] hover:text-[var(--navy)] dark:bg-[var(--dark-surface)] dark:text-[var(--dark-muted)]'
+                    ? 'bg-[#06285C] text-white dark:bg-[#FFC928] dark:text-[#06285C]'
+                    : 'bg-white text-[#4A628A] hover:text-[#06285C] dark:bg-[var(--dark-surface)] dark:text-[var(--dark-muted)]'
                 }`}
               >
                 {yr === 'All' ? 'All Years' : yr}
@@ -2537,14 +2540,14 @@ export const TestsPage: React.FC = () => {
 
         <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
           <div className="relative flex items-center">
-            <Search className="pointer-events-none absolute left-3 h-4 w-4 text-[var(--light-muted)] dark:text-[var(--dark-muted)]" />
+            <Search className="pointer-events-none absolute left-3.5 h-4 w-4 text-[#4A628A] dark:text-[var(--dark-muted)]" />
             <input
               type="search"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search mock tests or quizzes..."
               aria-label="Search mock tests or quizzes"
-              className="h-11 w-full rounded-xl border border-[var(--light-line)] bg-[var(--light-bg)] pl-9 pr-3 text-sm text-[var(--light-text)] outline-hidden focus:border-[var(--navy)] sm:h-10 dark:border-[var(--dark-line)] dark:bg-[var(--dark-bg)] dark:text-white dark:focus:border-[var(--yellow)]"
+              className="h-11 w-full rounded-full border border-[#E1E8F5] bg-[#F7F9FE] pl-10 pr-4 text-sm text-[#06285C] outline-hidden focus:border-[#0B5ED7] sm:h-10 dark:border-[var(--dark-line)] dark:bg-[var(--dark-bg)] dark:text-white dark:focus:border-[#FFC928]"
             />
           </div>
 
@@ -2617,24 +2620,22 @@ export const TestsPage: React.FC = () => {
             return (
               <div
                 key={test.id}
-                className="flex flex-col justify-between rounded-2xl border border-[var(--light-line)] bg-white p-5 shadow-xs transition-all hover:border-[var(--navy)]/40 hover:shadow-md dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)] dark:hover:border-[var(--yellow)]/50"
+                className="group flex flex-col justify-between rounded-[16px] border border-[#E1E8F5] bg-white p-5 shadow-[0_6px_18px_rgba(6,40,92,0.08)] transition-all duration-200 hover:-translate-y-0.5 hover:border-[#0B5ED7]/45 hover:shadow-[0_12px_28px_rgba(6,40,92,0.12)] dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)] dark:hover:border-[#FFC928]/50"
               >
                 <div>
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <DemoLabel
-                      text={
-                        extractTestYear(test)
-                          ? `${test.type} · ${extractTestYear(test)}${test.examShift ? ` · ${test.examShift}` : ''}`
-                          : `${test.type}`
-                      }
-                    />
+                    <span className="rounded-full bg-[#EAF1FD] px-3 py-1 text-[11px] font-bold text-[#0B5ED7] dark:bg-[#132C52] dark:text-[#FFC928]">
+                      {extractTestYear(test)
+                        ? `${test.type} · ${extractTestYear(test)}${test.examShift ? ` · ${test.examShift}` : ''}`
+                        : `${test.type}`}
+                    </span>
                     {test.isMegaMock && !isLocked && (
-                      <span className="rounded-lg bg-[#16A36A] px-2.5 py-0.5 text-[11px] font-bold text-white">
+                      <span className="rounded-full bg-[#15803D] px-2.5 py-0.5 text-[11px] font-bold text-white">
                         MEGA MOCK · LIVE
                       </span>
                     )}
                     {isLocked && countdownParts && (
-                      <span className="inline-flex items-center gap-1 rounded-lg bg-[#FEF9C3] px-2.5 py-0.5 font-mono-num text-[11px] font-bold text-[var(--navy)]">
+                      <span className="inline-flex items-center gap-1 rounded-full bg-[#FEF3C7] px-2.5 py-0.5 font-mono-num text-[11px] font-bold text-[#06285C]">
                         <Lock className="h-3 w-3" />
                         <span>
                           {countdownParts.days}d {String(countdownParts.hours).padStart(2, '0')}h{' '}
@@ -2643,18 +2644,24 @@ export const TestsPage: React.FC = () => {
                       </span>
                     )}
                   </div>
-                  <h2 className="mt-2 font-display text-xl font-bold text-[var(--navy)] dark:text-white">
+                  <h2 className="mt-3 font-display text-lg font-bold text-[#06285C] group-hover:text-[#0B5ED7] dark:text-white dark:group-hover:text-[#FFC928]">
                     {test.name}
                   </h2>
                   {examNames.length > 0 && (
-                    <p className="mt-1.5 text-xs font-semibold text-[var(--light-muted)] dark:text-[var(--dark-muted)]">
+                    <p className="mt-1 text-xs font-semibold text-[#4A628A] dark:text-[var(--dark-muted)]">
                       {examNames.join(' · ')}
                     </p>
                   )}
-                  <div className="mt-3 flex flex-wrap gap-x-3 gap-y-1 font-mono-num text-xs text-[var(--light-muted)] dark:text-[var(--dark-muted)]">
-                    <span><strong className="text-[var(--light-text)] dark:text-white">{count}</strong> {t.common.questionsCount}</span>
+                  <div className="mt-3 flex flex-wrap gap-x-3 gap-y-1 font-mono-num text-xs text-[#4A628A] dark:text-[var(--dark-muted)]">
+                    <span>
+                      <strong className="text-[#06285C] dark:text-white">{count}</strong>{' '}
+                      {t.common.questionsCount}
+                    </span>
                     <span>·</span>
-                    <span><strong className="text-[var(--light-text)] dark:text-white">{test.minutes}</strong> {t.common.minutes}</span>
+                    <span>
+                      <strong className="text-[#06285C] dark:text-white">{test.minutes}</strong>{' '}
+                      {t.common.minutes}
+                    </span>
                     <span>·</span>
                     <span>
                       {test.negativeMarking > 0
@@ -2663,7 +2670,7 @@ export const TestsPage: React.FC = () => {
                     </span>
                   </div>
                   {isLocked && (
-                    <p className="mt-2 text-xs font-semibold text-[var(--navy)] dark:text-[var(--yellow)]">
+                    <p className="mt-2 text-xs font-semibold text-[#0B5ED7] dark:text-[#FFC928]">
                       Unlocks: {formatScheduledDateLabel(test.scheduledAt)}
                     </p>
                   )}
@@ -2676,7 +2683,7 @@ export const TestsPage: React.FC = () => {
                       setActiveTest(test);
                       setView('instructions');
                     }}
-                    className="inline-flex h-10 flex-1 items-center justify-center rounded-xl bg-[var(--yellow)] px-4 text-sm font-bold text-[var(--accent-ink)] transition-colors hover:bg-[var(--yellow-hover)]"
+                    className="inline-flex h-10 flex-1 items-center justify-center rounded-full bg-[#FFC928] px-4 text-sm font-bold text-[#06285C] transition-colors hover:bg-[#eab308]"
                   >
                     {isLocked ? 'View Countdown' : t.home.startTest}
                   </button>
@@ -2684,10 +2691,10 @@ export const TestsPage: React.FC = () => {
                     type="button"
                     disabled={pdfBusyId === test.id || availCount === 0 || isLocked}
                     onClick={() => void handleDownloadTestPdf(test)}
-                    className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl border border-[var(--light-line)] bg-[var(--light-soft)] px-3 text-xs font-bold text-[var(--navy)] hover:bg-[var(--light-line)] disabled:opacity-50 dark:border-[var(--dark-line)] dark:bg-[var(--dark-soft)] dark:text-white dark:hover:bg-[var(--dark-soft-hover)]"
+                    className="inline-flex h-10 items-center justify-center gap-1.5 rounded-full border border-[#E1E8F5] bg-[#EAF1FD] px-3.5 text-xs font-bold text-[#06285C] transition-colors hover:bg-[#06285C] hover:text-white disabled:opacity-50 dark:border-[var(--dark-line)] dark:bg-[var(--dark-soft)] dark:text-white dark:hover:bg-[var(--dark-soft-hover)]"
                   >
                     <Download className="h-3.5 w-3.5" />
-                    <span>{pdfBusyId === test.id ? 'PDF…' : 'Q&A PDF'}</span>
+                    <span>{pdfBusyId === test.id ? 'PDF…' : 'PDF'}</span>
                   </button>
                   <button
                     type="button"
@@ -2695,10 +2702,10 @@ export const TestsPage: React.FC = () => {
                     onClick={() => void handleShareChallenge(test)}
                     aria-label={`Challenge friends on ${test.name}`}
                     title="Share challenge link with friends"
-                    className="inline-flex h-10 items-center justify-center gap-1 rounded-xl border border-[var(--light-line)] bg-white px-3 text-xs font-bold text-[var(--navy)] hover:bg-[var(--light-soft)] disabled:opacity-50 dark:border-[var(--dark-line)] dark:bg-[var(--dark-bg)] dark:text-[var(--yellow)] dark:hover:bg-[var(--dark-soft)]"
+                    className="inline-flex h-10 items-center justify-center gap-1 rounded-full border border-[#E1E8F5] bg-white px-3.5 text-xs font-bold text-[#06285C] transition-colors hover:bg-[#EAF1FD] disabled:opacity-50 dark:border-[var(--dark-line)] dark:bg-[var(--dark-bg)] dark:text-[#FFC928] dark:hover:bg-[var(--dark-soft)]"
                   >
                     <Share2 className="h-3.5 w-3.5" />
-                    <span>Challenge</span>
+                    <span>Share</span>
                   </button>
                 </div>
               </div>
@@ -2708,20 +2715,20 @@ export const TestsPage: React.FC = () => {
       )}
 
       {/* Custom Practice Test Builder */}
-      <div className="mt-8 rounded-2xl border border-[var(--light-line)] bg-white p-6 shadow-xs dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)]">
+      <div className="mt-8 rounded-[18px] border border-[#E1E8F5] bg-white p-6 shadow-[0_6px_18px_rgba(6,40,92,0.08)] dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)]">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <div className="text-xs font-bold text-[var(--navy)] dark:text-[var(--yellow)]">
+            <div className="text-xs font-bold uppercase tracking-wider text-[#0B5ED7] dark:text-[#FFC928]">
               Custom Test Generator · Build Your Own Practice Paper
             </div>
-            <h2 className="mt-1 font-display text-2xl font-extrabold text-[var(--navy)] dark:text-white">
+            <h2 className="mt-1 font-editorial text-2xl font-bold text-[#06285C] dark:text-white">
               {t.tests.customTitle}
             </h2>
-            <p className="mt-1 text-sm text-[var(--light-muted)] dark:text-[var(--dark-muted)]">
+            <p className="mt-1 text-sm text-[#4A628A] dark:text-[var(--dark-muted)]">
               Pick subjects, language, question count, timer, negative marking &amp; CBT or OMR mode.
             </p>
           </div>
-          <span className="font-mono-num text-xs font-bold text-[#16A36A] dark:text-emerald-400">
+          <span className="rounded-full bg-[#DCFCE7] px-3 py-1 font-mono-num text-xs font-bold text-[#15803D] dark:bg-emerald-950/50 dark:text-emerald-300">
             {customAvailableCount} Matching Questions Ready
           </span>
         </div>
@@ -2850,21 +2857,21 @@ export const TestsPage: React.FC = () => {
           <button
             type="button"
             onClick={handleCreateCustom}
-            className="h-10 rounded-xl bg-[var(--navy)] px-6 text-sm font-bold text-white transition-colors hover:bg-[var(--navy-soft)] dark:bg-[var(--yellow)] dark:text-[var(--accent-ink)] dark:hover:bg-[var(--yellow-hover)]"
+            className="h-10 rounded-full bg-[#06285C] px-6 text-sm font-bold text-white transition-colors hover:bg-[#0B5ED7] dark:bg-[#FFC928] dark:text-[#06285C] dark:hover:bg-[#eab308]"
           >
             {t.tests.createCustom}
           </button>
         </div>
 
-        {customErr && <p className="mt-2 text-sm font-medium text-[#E5484D]">{customErr}</p>}
+        {customErr && <p className="mt-2 text-sm font-medium text-[#C81E1E]">{customErr}</p>}
       </div>
 
       {/* Standalone Digital OMR Sheet Practice Builder */}
-      <div className="mt-6 rounded-2xl border border-[var(--light-line)] bg-white p-6 shadow-xs dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)]">
-        <div className="text-xs font-bold text-[#16A36A]">
+      <div className="mt-6 rounded-[18px] border border-[#E1E8F5] bg-white p-6 shadow-[0_6px_18px_rgba(6,40,92,0.08)] dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)]">
+        <div className="text-xs font-bold uppercase tracking-wider text-[#15803D] dark:text-emerald-400">
           Offline Paper Practice · WBP / PSC / WBCS / SSC
         </div>
-        <h2 className="mt-1 font-display text-2xl font-extrabold text-[var(--navy)] dark:text-white">
+        <h2 className="mt-1 font-editorial text-2xl font-bold text-[#06285C] dark:text-white">
           Digital OMR Bubble Sheet Mode
         </h2>
         <p className="mt-1 text-sm text-[var(--light-muted)] dark:text-[var(--dark-muted)]">
@@ -2927,7 +2934,7 @@ export const TestsPage: React.FC = () => {
           <button
             type="button"
             onClick={() => setView('omr_blank')}
-            className="h-10 rounded-xl bg-[var(--yellow)] px-5 text-sm font-bold text-[var(--accent-ink)] transition-colors hover:bg-[var(--yellow-hover)]"
+            className="h-10 rounded-full bg-[#FFC928] px-6 text-sm font-bold text-[#06285C] transition-colors hover:bg-[#eab308]"
           >
             Open Blank OMR Sheet
           </button>

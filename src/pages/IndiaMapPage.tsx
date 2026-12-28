@@ -18,7 +18,7 @@ export const IndiaMapPage: React.FC = () => {
       (window.frameElement instanceof Element &&
         window.frameElement.getAttribute('data-tg-atlas-frame') === '1'));
 
-  const initialSrcRef = useRef(`/india-map.html?v=20261227b&theme=${state.theme}&lang=${state.language}`);
+  const initialSrcRef = useRef(`/india-map.html?v=20261228r&theme=${state.theme}&lang=${state.language}`);
 
   useEffect(() => {
     const win = iframeRef.current?.contentWindow;
@@ -91,22 +91,22 @@ export const IndiaMapPage: React.FC = () => {
     setIframeLoaded(false);
     retriedSwBypassRef.current = false;
     if (iframeRef.current) {
-      iframeRef.current.src = `/india-map.html?v=20261227b-${Date.now()}&theme=${state.theme}&lang=${state.language}`;
+      iframeRef.current.src = `/india-map.html?v=20261228r-${Date.now()}&theme=${state.theme}&lang=${state.language}`;
     }
   };
 
   return (
     <div className="mx-auto w-full px-0 py-0">
-      <div className="flex items-center justify-between gap-2 border-b border-[var(--light-line)] bg-[var(--light-surface)] px-3 py-1.5 sm:px-5 sm:py-2 dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)]">
+      <div className="flex items-center justify-between gap-2 border-b border-[#D4E4FC] bg-[linear-gradient(90deg,#F4F8FF_0%,#EAF3FF_55%,#F4F8FF_100%)] px-3 py-2 sm:px-5 dark:border-[var(--dark-line)] dark:bg-[linear-gradient(90deg,#071429_0%,#0D1F3C_100%)]">
         <div className="flex min-w-0 items-center gap-2 sm:gap-2.5">
-          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[var(--navy)] text-white dark:bg-[var(--yellow)] dark:text-[var(--dark-bg)]">
+          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[linear-gradient(135deg,#0B63F6_0%,#06285C_100%)] text-white shadow-[0_4px_12px_rgba(11,99,246,0.28)]">
             <MapIcon className="h-4 w-4" />
           </div>
           <div className="flex min-w-0 items-baseline gap-2.5">
-            <h1 className="truncate font-editorial text-sm font-bold tracking-tight text-[var(--navy)] sm:text-base dark:text-white">
-              India Interactive Atlas
+            <h1 className="truncate font-editorial text-sm font-bold tracking-tight text-[#06285C] sm:text-base dark:text-white">
+              India Interactive <em className="italic text-[#0B63F6] dark:text-[#FFC928]">Atlas</em>
             </h1>
-            <p className="hidden truncate text-xs text-[var(--light-muted)] md:block dark:text-[var(--dark-muted)]">
+            <p className="hidden truncate text-xs font-medium text-[#4A628A] md:block dark:text-[var(--dark-muted)]">
               28 States &amp; 8 UTs · Layers, District Explorer, Borders &amp; Quiz
             </p>
           </div>
@@ -117,7 +117,7 @@ export const IndiaMapPage: React.FC = () => {
             type="button"
             onClick={handleToggleFullscreen}
             aria-label={isFullscreen ? 'Exit Fullscreen' : 'Fullscreen'}
-            className="inline-flex h-8 items-center gap-1.5 rounded-xl border border-[var(--light-line)] bg-white px-2.5 text-xs font-semibold text-[var(--light-text)] transition-colors hover:bg-[var(--light-soft)] sm:px-3 dark:border-[var(--dark-line)] dark:bg-[var(--dark-bg)] dark:text-[var(--dark-text)] dark:hover:bg-[var(--dark-soft)]"
+            className="inline-flex h-8 items-center gap-1.5 rounded-full border border-[#D4E4FC] bg-white px-3 text-xs font-bold text-[#06285C] shadow-xs transition-colors hover:border-[#0B63F6]/50 hover:bg-[#EAF3FF] sm:px-3.5 dark:border-[var(--dark-line)] dark:bg-[#0D1F3C] dark:text-white dark:hover:bg-[#132C52]"
           >
             {isFullscreen ? (
               <>
@@ -133,11 +133,11 @@ export const IndiaMapPage: React.FC = () => {
           </button>
 
           <a
-            href={`/india-map.html?v=20261227b&theme=${state.theme}&lang=${state.language}`}
+            href={`/india-map.html?v=20261228r&theme=${state.theme}&lang=${state.language}`}
             target="_blank"
             rel="noopener noreferrer"
             aria-label="Open atlas in full tab"
-            className="inline-flex h-8 items-center gap-1.5 rounded-xl bg-[var(--navy)] px-2.5 text-xs font-semibold text-white transition-opacity hover:opacity-90 sm:px-3 dark:bg-[var(--yellow)] dark:text-[var(--dark-bg)]"
+            className="inline-flex h-8 items-center gap-1.5 rounded-full border border-[#FFC928]/80 bg-[linear-gradient(180deg,#0A3A8C_0%,#06285C_100%)] px-3 text-xs font-bold text-white shadow-[0_4px_12px_rgba(6,40,92,0.2)] transition-opacity hover:opacity-90 sm:px-3.5"
           >
             <ExternalLink className="h-3.5 w-3.5" />
             <span className="hidden sm:inline">Full Tab</span>
@@ -179,7 +179,7 @@ export const IndiaMapPage: React.FC = () => {
                 Reload Map
               </button>
               <a
-                href={`/india-map.html?v=20261227b&theme=${state.theme}&lang=${state.language}`}
+                href={`/india-map.html?v=20261228r&theme=${state.theme}&lang=${state.language}`}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-[var(--light-line)] bg-white px-4 text-xs font-semibold text-[var(--light-text)] dark:border-[var(--dark-line)] dark:bg-[var(--dark-bg)] dark:text-[var(--dark-text)]"
@@ -220,7 +220,7 @@ export const IndiaMapPage: React.FC = () => {
                     // Ignore SW cleanup restrictions
                   }
                   if (iframeRef.current) {
-                    iframeRef.current.src = `/india-map.html?v=20261227b-${Date.now()}&theme=${state.theme}&lang=${state.language}`;
+                    iframeRef.current.src = `/india-map.html?v=20261228r-${Date.now()}&theme=${state.theme}&lang=${state.language}`;
                   }
                 })();
                 return;

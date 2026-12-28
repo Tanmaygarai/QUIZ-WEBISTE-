@@ -212,29 +212,29 @@ export const VideosPage: React.FC = () => {
   };
 
   return (
-    <div className="mx-auto max-w-[1280px] px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
-      {/* Header Banner */}
-      <div className="rounded-2xl border border-[var(--navy-soft)] bg-[var(--navy)] p-5 text-white shadow-sm sm:p-8">
+    <div className="mx-auto max-w-[1220px] px-4 pb-10 pt-8 sm:px-6 sm:pt-10 lg:px-8">
+      {/* Atmospheric Hero Header */}
+      <header className="pb-4 sm:pb-6">
         <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
-          <div>
-            <div className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[var(--yellow)]">
+          <div className="max-w-2xl">
+            <div className="inline-flex items-center gap-2 rounded-full bg-[#0B63F6] px-4 py-1.5 text-xs font-bold text-white shadow-[0_6px_16px_rgba(11,99,246,0.28)] sm:text-[13px]">
               <YouTubePlayBadgeIcon className="h-4 w-4" />
               <span>Free Educational Video Library</span>
             </div>
-            <h1 className="mt-1.5 font-display text-2xl font-extrabold tracking-tight sm:text-3xl">
-              Learn With TG Videos
+            <h1 className="mt-4 font-editorial text-[2.3rem] font-bold leading-[1.06] tracking-tight text-[#06285C] sm:text-[3.1rem] dark:text-white">
+              Learn With TG <em className="italic text-[#0B63F6] dark:text-[#FFC928]">Videos</em>
             </h1>
-            <p className="mt-1 text-sm text-[var(--hero-muted)] sm:text-base">
+            <p className="mt-2 text-[15px] font-semibold text-[#06285C]/90 sm:text-[17px] dark:text-[#D8E4F8]">
               Watch. Learn. Practice. Grow.
             </p>
 
-            <div className="mt-4 flex flex-wrap items-center gap-4 text-xs font-semibold text-[var(--hero-muted)]">
-              <span className="inline-flex items-center gap-1.5 font-mono-num">
-                <Film className="h-4 w-4 text-[var(--yellow)]" />
+            <div className="mt-4 flex flex-wrap items-center gap-2.5 text-xs font-bold text-[#06285C] dark:text-[#D8E4F8]">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-[#D4E4FC] bg-white/90 px-3.5 py-1.5 font-mono-num shadow-xs dark:border-[var(--dark-line)] dark:bg-[#0D1F3C]/90">
+                <Film className="h-3.5 w-3.5 text-[#0B63F6] dark:text-[#FFC928]" />
                 <span>{publishedVideos.length} Published Videos</span>
               </span>
-              <span className="inline-flex items-center gap-1.5 font-mono-num">
-                <Sparkles className="h-4 w-4 text-[var(--yellow)]" />
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-[#D4E4FC] bg-white/90 px-3.5 py-1.5 font-mono-num shadow-xs dark:border-[var(--dark-line)] dark:bg-[#0D1F3C]/90">
+                <Sparkles className="h-3.5 w-3.5 text-[#F59E0B]" />
                 <span>
                   {recentWeekCount > 0
                     ? `${recentWeekCount} Added This Week`
@@ -244,7 +244,7 @@ export const VideosPage: React.FC = () => {
               {isAdmin && (
                 <Link
                   to="/admin/videos"
-                  className="inline-flex items-center gap-1 rounded-lg bg-[var(--yellow)] px-2.5 py-1 text-xs font-bold text-[var(--accent-ink)] hover:bg-[var(--yellow-hover)]"
+                  className="inline-flex items-center gap-1 rounded-full bg-[#FFC928] px-3.5 py-1.5 text-xs font-bold text-[#06285C] shadow-xs hover:bg-[#eab308]"
                 >
                   <Plus className="h-3.5 w-3.5" />
                   <span>Manage Videos</span>
@@ -253,13 +253,13 @@ export const VideosPage: React.FC = () => {
             </div>
           </div>
 
-          {/* Inline Search Field */}
+          {/* Inline Glass Search Field */}
           <div className="w-full lg:max-w-sm">
             <label htmlFor="video-library-search" className="sr-only">
               Search videos
             </label>
             <div className="relative">
-              <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--dark-muted)]" />
+              <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-[#4A628A]" />
               <input
                 id="video-library-search"
                 type="search"
@@ -269,14 +269,14 @@ export const VideosPage: React.FC = () => {
                   setVisibleLimit(PAGE_SIZE);
                 }}
                 placeholder="Search classes, topics, GK, Java…"
-                className="h-11 w-full rounded-xl border border-[var(--dark-line)] bg-[var(--dark-bg)] pl-10 pr-10 text-sm text-white placeholder-[var(--dark-muted)] focus:border-[var(--yellow)] focus:outline-none"
+                className="h-11 w-full rounded-full border border-[#D4E4FC] bg-white/95 pl-10 pr-10 text-sm text-[#06285C] placeholder:text-[#4A628A] shadow-[0_6px_16px_rgba(6,40,92,0.08)] backdrop-blur-xs focus:border-[#0B63F6] focus:outline-none dark:border-[var(--dark-line)] dark:bg-[#0D1F3C]/95 dark:text-white dark:placeholder:text-[var(--dark-muted)]"
               />
               {queryText && (
                 <button
                   type="button"
                   onClick={() => setQueryText('')}
                   aria-label="Clear search"
-                  className="absolute right-2 top-1/2 inline-flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-lg text-[var(--dark-muted)] hover:text-white"
+                  className="absolute right-2.5 top-1/2 inline-flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full text-[#4A628A] hover:bg-[#EAF1FD] hover:text-[#06285C]"
                 >
                   <X className="h-4 w-4" />
                 </button>
@@ -284,7 +284,7 @@ export const VideosPage: React.FC = () => {
             </div>
           </div>
         </div>
-      </div>
+      </header>
 
       {videosRulePending && isAdmin && (
         <div className="mt-4 rounded-xl border border-amber-300 bg-amber-50 p-3.5 text-xs font-medium text-amber-900 dark:border-amber-700/60 dark:bg-amber-950/40 dark:text-amber-200">
@@ -313,10 +313,10 @@ export const VideosPage: React.FC = () => {
                   setSelectedCategory(category);
                   setVisibleLimit(PAGE_SIZE);
                 }}
-                className={`min-h-[40px] shrink-0 whitespace-nowrap rounded-xl border px-3.5 text-xs font-bold transition-colors ${
+                className={`min-h-[38px] shrink-0 whitespace-nowrap rounded-full border px-4 text-xs font-bold transition-all ${
                   active
-                    ? 'border-[var(--navy)] bg-[var(--navy)] text-white dark:border-[var(--yellow)] dark:bg-[var(--yellow)] dark:text-[var(--accent-ink)]'
-                    : 'border-[var(--light-line)] bg-white text-[#475569] hover:border-[var(--navy)]/40 hover:text-[var(--navy)] dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)] dark:text-[var(--hero-muted)] dark:hover:border-[var(--yellow)]/50'
+                    ? 'border-[#06285C] bg-[#06285C] text-white shadow-[0_4px_12px_rgba(6,40,92,0.18)] dark:border-[#FFC928] dark:bg-[#FFC928] dark:text-[#06285C]'
+                    : 'border-[#E1E8F5] bg-white text-[#4A628A] hover:border-[#0B5ED7]/40 hover:text-[#06285C] dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)] dark:text-[#D8E4F8] dark:hover:border-[#FFC928]/50'
                 }`}
               >
                 {category}
@@ -327,7 +327,7 @@ export const VideosPage: React.FC = () => {
       </div>
 
       {/* Discovery Tabs & Sort Controls */}
-      <div className="mt-4 flex flex-col gap-3 rounded-2xl border border-[var(--light-line)] bg-white p-3.5 shadow-xs sm:flex-row sm:items-center sm:justify-between dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)]">
+      <div className="mt-4 flex flex-col gap-3 rounded-[16px] border border-[#E1E8F5] bg-white p-3.5 shadow-[0_6px_18px_rgba(6,40,92,0.06)] sm:flex-row sm:items-center sm:justify-between dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)]">
         <div className="flex gap-1.5 overflow-x-auto pb-1 sm:flex-wrap sm:pb-0">
           {(
             [
@@ -440,7 +440,7 @@ export const VideosPage: React.FC = () => {
                 return (
                   <article
                     key={video.id}
-                    className="group flex flex-col overflow-hidden rounded-2xl border border-[var(--light-line)] bg-white shadow-xs transition-all hover:border-[var(--navy)]/40 hover:shadow-md dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)] dark:hover:border-[var(--yellow)]/50"
+                    className="group flex flex-col overflow-hidden rounded-[16px] border border-[#E1E8F5] bg-white shadow-[0_6px_18px_rgba(6,40,92,0.08)] transition-all duration-200 hover:-translate-y-0.5 hover:border-[#0B5ED7]/45 hover:shadow-[0_12px_28px_rgba(6,40,92,0.12)] dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)] dark:hover:border-[#FFC928]/50"
                   >
                     {/* Lazy-loaded Thumbnail Container (zero iframe until clicked) */}
                     <div className="relative aspect-video w-full overflow-hidden bg-[var(--navy)]">
@@ -534,7 +534,7 @@ export const VideosPage: React.FC = () => {
                         <button
                           type="button"
                           onClick={() => openVideoPlayer(video)}
-                          className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-xl bg-[var(--yellow)] px-4 text-xs font-extrabold text-[var(--accent-ink)] transition-colors hover:bg-[var(--yellow-hover)]"
+                          className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-full bg-[#FFC928] px-4 text-xs font-bold text-[#06285C] transition-colors hover:bg-[#eab308]"
                         >
                           <Play className="h-3.5 w-3.5 fill-current" />
                           <span>Play Video</span>
@@ -551,7 +551,7 @@ export const VideosPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setVisibleLimit((prev) => prev + PAGE_SIZE)}
-                  className="inline-flex h-11 items-center gap-2 rounded-xl border border-[var(--navy)] bg-white px-6 text-sm font-bold text-[var(--navy)] transition-colors hover:bg-[var(--light-soft)] dark:border-[var(--yellow)] dark:bg-[var(--dark-surface)] dark:text-[var(--yellow)] dark:hover:bg-[var(--dark-soft)]"
+                  className="inline-flex h-10 items-center gap-2 rounded-full border border-[#E1E8F5] bg-white px-6 text-sm font-bold text-[#06285C] shadow-xs transition-colors hover:bg-[#EAF1FD] dark:border-[#FFC928] dark:bg-[var(--dark-surface)] dark:text-[#FFC928] dark:hover:bg-[var(--dark-soft)]"
                 >
                   Load More ({filteredVideos.length - visibleVideos.length} remaining)
                 </button>
