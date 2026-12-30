@@ -182,6 +182,36 @@ export const FooterSocialLinks: React.FC<{ onOpenPopup: () => void }> = ({ onOpe
   );
 };
 
+function getNoticeAccent(type: string): { bar: string; badge: string; dot: string } {
+  const t = (type || '').toLowerCase();
+  if (t.includes('exam') || t.includes('job') || t.includes('alert') || t.includes('urgent')) {
+    return {
+      bar: 'bg-[#0B63F6]',
+      badge: 'bg-[#EAF3FF] text-[#0B63F6] dark:bg-[#0B63F6]/20 dark:text-[#7BB4FF]',
+      dot: 'bg-[#0B63F6]',
+    };
+  }
+  if (t.includes('quiz') || t.includes('test') || t.includes('mock')) {
+    return {
+      bar: 'bg-[#0D9488]',
+      badge: 'bg-[#ECFDF8] text-[#0F766E] dark:bg-[#0D9488]/20 dark:text-[#5EEAD4]',
+      dot: 'bg-[#0D9488]',
+    };
+  }
+  if (t.includes('pdf') || t.includes('note') || t.includes('material')) {
+    return {
+      bar: 'bg-[#D97706]',
+      badge: 'bg-[#FFF7E6] text-[#B45309] dark:bg-[#FFC928]/15 dark:text-[#FFC928]',
+      dot: 'bg-[#FFC928]',
+    };
+  }
+  return {
+    bar: 'bg-[#06285C] dark:bg-[#FFC928]',
+    badge: 'bg-[#EEF3FB] text-[#06285C] dark:bg-white/10 dark:text-[#E2ECFF]',
+    dot: 'bg-[#06285C] dark:bg-[#FFC928]',
+  };
+}
+
 export const WelcomeNotificationPopup: React.FC<{
   open: boolean;
   onClose: () => void;
@@ -205,12 +235,17 @@ export const WelcomeNotificationPopup: React.FC<{
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [open, onClose]);
 
+  const rawTitle = (cfg.popupTitle || 'Welcome to LearnWith TG!').trim();
+  const titleWords = rawTitle.split(/\s+/);
+  const titleLead = titleWords.length > 2 ? titleWords.slice(0, -1).join(' ') : rawTitle;
+  const titleAccent = titleWords.length > 2 ? titleWords[titleWords.length - 1] : '';
+
   return (
     <MotionConfig reducedMotion="user">
       <AnimatePresence>
         {open && (
           <div
-            className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5"
+            className="fixed inset-0 z-50 flex items-end justify-center p-0 sm:items-center sm:p-5"
             role="dialog"
             aria-modal="true"
             aria-labelledby="welcome-popup-title"
@@ -220,245 +255,293 @@ export const WelcomeNotificationPopup: React.FC<{
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              transition={{ duration: 0.2 }}
-              className="fixed inset-0 bg-[var(--dark-bg)]/75 backdrop-blur-xs"
+              transition={{ duration: 0.22 }}
+              className="fixed inset-0 bg-[#04142E]/70 backdrop-blur-sm"
               onClick={onClose}
               aria-hidden="true"
             />
 
-            {/* Architectural Popup Card */}
+            {/* Split Editorial Notification Bulletin Card */}
             <motion.div
-              initial={{ opacity: 0, y: 26, scale: 0.94 }}
+              initial={{ opacity: 0, y: 40, scale: 0.96 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, y: 16, scale: 0.96 }}
-              transition={{ type: 'spring', stiffness: 360, damping: 28 }}
-              className="relative z-10 max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-3xl border border-[var(--light-line)] bg-[var(--light-surface)] shadow-2xl ring-1 ring-[var(--yellow)]/25 dark:border-[var(--dark-line)] dark:bg-[var(--dark-surface)]"
+              exit={{ opacity: 0, y: 24, scale: 0.97 }}
+              transition={{ type: 'spring', stiffness: 360, damping: 30 }}
+              className="relative z-10 flex max-h-[92dvh] w-full max-w-3xl flex-col overflow-hidden rounded-t-[28px] border border-[#CFE1FC] bg-white shadow-[0_28px_70px_rgba(4,20,46,0.42)] sm:rounded-[28px] md:grid md:max-h-[88vh] md:grid-cols-12 dark:border-[#1E3B6E] dark:bg-[#0D1F3C]"
             >
-              {/* Crown Hairline Accent */}
-              <div className="h-1 w-full bg-gradient-to-r from-[var(--yellow)] via-[#fde047] to-[var(--yellow)]" />
+              {/* Mobile Drag Handle Indicator */}
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute left-1/2 top-2.5 z-30 h-1 w-10 -translate-x-1/2 rounded-full bg-white/40 md:hidden"
+              />
 
-              {/* Layered Maroon & Gold Header */}
-              <div className="relative overflow-hidden border-b border-[var(--dark-line)] bg-gradient-to-br from-[var(--brand-deep)] via-[var(--navy)] to-[#8B1D34] px-5 py-5 text-white sm:px-6">
-                {/* Ambient radial light & geometric emblem rings */}
+              {/* Floating Close Button */}
+              <button
+                type="button"
+                onClick={onClose}
+                aria-label="Close popup"
+                className="absolute right-3.5 top-3.5 z-30 flex h-9 w-9 items-center justify-center rounded-full border border-white/25 bg-[#06285C]/50 text-white backdrop-blur-xs transition-all hover:rotate-90 hover:bg-[#06285C]/80 active:scale-95 md:border-[#D4E4FC] md:bg-[#F4F8FF] md:text-[#06285C] md:hover:bg-[#E6F0FF] dark:md:border-[#24477F] dark:md:bg-[#0A1932] dark:md:text-white dark:md:hover:bg-[#132C52]"
+              >
+                <X className="h-4 w-4" />
+              </button>
+
+              {/* Left Showcase Rail — Royal Navy, Sky Glow & Gold */}
+              <div className="relative flex flex-col justify-between overflow-hidden bg-[linear-gradient(155deg,#041A3E_0%,#06285C_52%,#0B63F6_100%)] px-5 pb-5 pt-7 text-white md:col-span-5 md:p-6">
+                {/* Ambient radial glow & Ashoka-inspired concentric lines */}
                 <div
                   aria-hidden="true"
-                  className="pointer-events-none absolute -right-12 -top-12 h-44 w-44 rounded-full bg-[radial-gradient(circle,rgba(243,183,63,0.22),transparent_70%)]"
+                  className="pointer-events-none absolute -right-14 -top-14 h-48 w-48 rounded-full bg-[radial-gradient(circle,rgba(255,201,40,0.28),transparent_68%)]"
+                />
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute -bottom-16 -left-12 h-44 w-44 rounded-full bg-[radial-gradient(circle,rgba(56,189,248,0.28),transparent_70%)]"
                 />
                 <svg
                   aria-hidden="true"
-                  viewBox="0 0 180 180"
-                  className="pointer-events-none absolute -bottom-10 right-2 h-36 w-36 text-[var(--yellow)] opacity-15"
+                  viewBox="0 0 200 200"
+                  className="pointer-events-none absolute -bottom-12 -right-12 h-48 w-48 text-white opacity-[0.09]"
                   fill="none"
                 >
-                  <circle cx="90" cy="90" r="72" stroke="currentColor" strokeWidth="1" strokeDasharray="4 6" />
-                  <circle cx="90" cy="90" r="52" stroke="currentColor" strokeWidth="1" />
-                  <circle cx="90" cy="90" r="30" stroke="currentColor" strokeWidth="0.75" />
+                  <circle cx="100" cy="100" r="82" stroke="currentColor" strokeWidth="1.5" strokeDasharray="5 7" />
+                  <circle cx="100" cy="100" r="60" stroke="currentColor" strokeWidth="1.2" />
+                  <circle cx="100" cy="100" r="38" stroke="currentColor" strokeWidth="1" />
                 </svg>
 
-                <button
-                  type="button"
-                  onClick={onClose}
-                  aria-label="Close popup"
-                  className="absolute right-4 top-4 z-10 flex h-9 w-9 items-center justify-center rounded-xl border border-white/15 bg-white/10 text-white transition-all hover:rotate-90 hover:bg-white/20 active:scale-95"
-                >
-                  <X className="h-4 w-4" />
-                </button>
-
-                <div className="relative flex items-start gap-3.5 pr-11">
-                  {/* Framed Brand Emblem with Animated Bell Chime Badge */}
-                  <div className="relative shrink-0">
-                    <motion.div
-                      initial={{ scale: 0.85, opacity: 0 }}
-                      animate={{ scale: 1, opacity: 1 }}
-                      transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
-                      className="rounded-2xl border border-[var(--yellow)]/50 bg-white/10 p-1 shadow-inner"
-                    >
-                      <img
-                        src={state.pdfBranding.logoDataUrl || state.pdfBranding.logoUrl || LOGO_URL}
-                        alt="LEARN WITH TG"
-                        className="h-12 w-12 rounded-xl bg-white object-cover"
-                        referrerPolicy="no-referrer"
-                      />
-                    </motion.div>
-                    <motion.span
-                      initial={{ rotate: 0 }}
-                      animate={{ rotate: [0, -14, 14, -9, 9, 0] }}
-                      transition={{ duration: 0.7, delay: 0.2, ease: 'easeInOut' }}
-                      aria-hidden="true"
-                      className="absolute -bottom-1.5 -right-1.5 flex h-6 w-6 items-center justify-center rounded-lg border border-[var(--brand-deep)] bg-[var(--yellow)] text-[var(--accent-ink)] shadow-sm"
-                    >
-                      <Bell className="h-3.5 w-3.5" />
-                    </motion.span>
-                  </div>
-
-                  <div className="min-w-0">
-                    <div className="flex flex-wrap items-center gap-1.5 text-xs font-semibold text-[var(--yellow)]">
-                      <span>Updates &amp; Community</span>
-                      {unreadNotificationsCount > 0 && (
-                        <>
-                          <span aria-hidden="true">·</span>
-                          <span className="font-mono-num tabular-nums">
-                            {unreadNotificationsCount} Unread
-                          </span>
-                        </>
-                      )}
+                {/* Top Brand + Heading */}
+                <div className="relative z-10 pr-8 md:pr-0">
+                  <div className="flex items-center gap-3">
+                    <div className="relative shrink-0">
+                      <motion.div
+                        initial={{ scale: 0.85, opacity: 0 }}
+                        animate={{ scale: 1, opacity: 1 }}
+                        transition={{ duration: 0.32, ease: [0.16, 1, 0.3, 1] }}
+                        className="rounded-full border-2 border-[#FFC928]/80 bg-white p-1 shadow-[0_6px_20px_rgba(0,0,0,0.28)]"
+                      >
+                        <img
+                          src={state.pdfBranding.logoDataUrl || state.pdfBranding.logoUrl || LOGO_URL}
+                          alt="LEARN WITH TG"
+                          className="h-12 w-12 rounded-full object-cover"
+                          referrerPolicy="no-referrer"
+                        />
+                      </motion.div>
+                      <motion.span
+                        initial={{ rotate: 0 }}
+                        animate={{ rotate: [0, -16, 16, -10, 10, 0] }}
+                        transition={{ duration: 0.75, delay: 0.25, ease: 'easeInOut' }}
+                        aria-hidden="true"
+                        className="absolute -bottom-1 -right-1 flex h-6 w-6 items-center justify-center rounded-full border-2 border-[#06285C] bg-[#FFC928] text-[#06285C] shadow-sm"
+                      >
+                        <Bell className="h-3 w-3" />
+                      </motion.span>
                     </div>
-                    <h2
-                      id="welcome-popup-title"
-                      className="mt-1 font-display text-lg font-extrabold leading-tight text-balance sm:text-xl"
-                    >
-                      {cfg.popupTitle || 'Welcome to LEARN WITH TG!'}
-                    </h2>
-                    {cfg.popupSubtitle && (
-                      <p className="mt-1.5 text-xs leading-relaxed text-[var(--hero-muted)] sm:text-sm">
-                        {cfg.popupSubtitle}
-                      </p>
-                    )}
+
+                    <div className="min-w-0">
+                      <div className="text-[11px] font-bold tracking-wide text-[#FFC928]">
+                        LEARN WITH TG
+                      </div>
+                      <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[11px] font-semibold text-white/85">
+                        <span className="inline-block h-1.5 w-1.5 rounded-full bg-[#34D399]" aria-hidden="true" />
+                        <span>
+                          {unreadNotificationsCount > 0
+                            ? `${unreadNotificationsCount} Unread Alerts`
+                            : 'Live Updates Bulletin'}
+                        </span>
+                      </div>
+                    </div>
                   </div>
+
+                  <h2
+                    id="welcome-popup-title"
+                    className="mt-4 font-editorial text-2xl font-bold leading-[1.15] tracking-tight text-white text-balance md:mt-5 md:text-[26px]"
+                  >
+                    {titleLead}
+                    {titleAccent && (
+                      <>
+                        {' '}
+                        <em className="italic text-[#FFC928]">{titleAccent}</em>
+                      </>
+                    )}
+                  </h2>
+
+                  {cfg.popupSubtitle && (
+                    <p className="mt-2 text-xs leading-relaxed text-[#DCEAFF] sm:text-[13px]">
+                      {cfg.popupSubtitle}
+                    </p>
+                  )}
+
+                  {/* Highlight Announcement Glass Card */}
+                  {cfg.popupHighlight && (
+                    <motion.div
+                      initial={{ opacity: 0, y: 10 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ duration: 0.3, delay: 0.1, ease: [0.16, 1, 0.3, 1] }}
+                      className="mt-4 flex items-start gap-2.5 rounded-2xl border border-[#FFC928]/45 bg-white/10 p-3 text-xs text-white backdrop-blur-xs"
+                    >
+                      <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#FFC928] text-[#06285C]">
+                        <Megaphone className="h-3.5 w-3.5" />
+                      </span>
+                      <p className="font-medium leading-relaxed text-[#FFF9E6]">
+                        {cfg.popupHighlight}
+                      </p>
+                    </motion.div>
+                  )}
+                </div>
+
+                {/* Desktop Footer Guarantee Strip inside Navy Rail */}
+                <div className="relative z-10 mt-5 hidden items-center justify-between border-t border-white/15 pt-3.5 text-[11px] font-medium text-[#CFE1FC] md:flex">
+                  <span>100% Free Preparation</span>
+                  <span className="font-semibold text-[#FFC928]">EN · বাংলা · हिन्दी</span>
                 </div>
               </div>
 
-              <div className="space-y-4 p-4 sm:p-6">
-                {/* Highlight Announcement */}
-                {cfg.popupHighlight && (
-                  <motion.div
-                    initial={{ opacity: 0, y: 10 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.28, delay: 0.08, ease: [0.16, 1, 0.3, 1] }}
-                    className="flex items-start gap-3 rounded-2xl border border-[var(--yellow)]/45 bg-[var(--light-soft)]/75 p-3.5 text-xs text-[var(--light-text)] dark:border-[var(--yellow)]/30 dark:bg-[var(--dark-soft)] dark:text-[#FEF08A]"
-                  >
-                    <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[var(--yellow)] text-[var(--accent-ink)]">
-                      <Megaphone className="h-3.5 w-3.5" />
-                    </span>
-                    <p className="leading-relaxed font-medium">{cfg.popupHighlight}</p>
-                  </motion.div>
-                )}
-
-                {/* Latest Notifications */}
-                <div>
-                  <div className="mb-2.5 flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-1.5 text-xs font-bold text-[var(--light-text)] dark:text-[var(--dark-text)]">
-                      <Bell className="h-3.5 w-3.5 text-[var(--navy)] dark:text-[var(--yellow)]" />
-                      <span>Latest Notifications</span>
-                      {unreadNotificationsCount > 0 && (
-                        <span className="font-mono-num text-[11px] font-semibold text-[var(--navy)] tabular-nums dark:text-[var(--yellow)]">
-                          · {unreadNotificationsCount} new
+              {/* Right Content Panel — Crisp White Updates & Channels */}
+              <div className="flex min-h-0 flex-1 flex-col bg-[#F8FBFF] md:col-span-7 dark:bg-[#0B1B34]">
+                <div className="flex-1 space-y-4 overflow-y-auto px-4 py-4 sm:px-6 sm:py-5 md:pr-6">
+                  {/* Latest Notifications Section */}
+                  <div>
+                    <div className="mb-3 flex items-center justify-between gap-2 md:pr-10">
+                      <div className="flex items-center gap-2">
+                        <span className="flex h-7 w-7 items-center justify-center rounded-xl bg-[#EAF3FF] text-[#0B63F6] dark:bg-[#0B63F6]/20 dark:text-[#7BB4FF]">
+                          <Bell className="h-3.5 w-3.5" />
                         </span>
-                      )}
+                        <div>
+                          <div className="text-xs font-extrabold tracking-tight text-[#06285C] sm:text-sm dark:text-white">
+                            Latest Alerts
+                          </div>
+                        </div>
+                      </div>
+                      <Link
+                        to="/notifications"
+                        onClick={onClose}
+                        className="group inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border border-[#D4E4FC] bg-white px-3 py-1 text-[11px] font-bold text-[#0B63F6] transition-colors hover:border-[#0B63F6] hover:bg-[#EAF3FF] dark:border-[#24477F] dark:bg-[#0D1F3C] dark:text-[#FFC928] dark:hover:bg-[#132C52]"
+                      >
+                        <span>View all</span>
+                        <ArrowRight className="h-3 w-3 transition-transform duration-150 group-hover:translate-x-0.5" />
+                      </Link>
                     </div>
-                    <Link
-                      to="/notifications"
-                      onClick={onClose}
-                      className="group inline-flex items-center gap-1 whitespace-nowrap shrink-0 text-xs font-semibold text-[var(--navy)] hover:underline dark:text-[var(--yellow)]"
-                    >
-                      <span>View all</span>
-                      <ArrowRight className="h-3 w-3 transition-transform duration-150 group-hover:translate-x-0.5" />
-                    </Link>
+
+                    {latestNotices.length > 0 ? (
+                      <div className="space-y-2">
+                        {latestNotices.map((n, idx) => {
+                          const accent = getNoticeAccent(n.type);
+                          return (
+                            <motion.div
+                              key={n.id}
+                              initial={{ opacity: 0, x: 10 }}
+                              animate={{ opacity: 1, x: 0 }}
+                              transition={{
+                                duration: 0.28,
+                                delay: 0.08 + idx * 0.05,
+                                ease: [0.16, 1, 0.3, 1],
+                              }}
+                            >
+                              <Link
+                                to="/notifications"
+                                onClick={onClose}
+                                className="group relative flex items-center justify-between gap-3 overflow-hidden rounded-2xl border border-[#DCE8FA] bg-white py-2.5 pl-4 pr-3 shadow-[0_2px_10px_rgba(6,40,92,0.04)] transition-all duration-150 hover:-translate-y-0.5 hover:border-[#0B63F6]/45 hover:shadow-[0_8px_20px_rgba(11,99,246,0.1)] dark:border-[#1E3B6E] dark:bg-[#0F2445] dark:hover:border-[#38BDF8]/50"
+                              >
+                                <span
+                                  aria-hidden="true"
+                                  className={`absolute inset-y-2.5 left-1.5 w-1 rounded-full ${accent.bar}`}
+                                />
+                                <div className="min-w-0 flex-1">
+                                  <div className="flex flex-wrap items-center gap-1.5 text-[10.5px]">
+                                    <span className={`inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 font-bold ${accent.badge}`}>
+                                      <span className={`h-1.5 w-1.5 rounded-full ${accent.dot}`} aria-hidden="true" />
+                                      {n.type}
+                                    </span>
+                                    <span className="font-mono-num font-medium text-[#64748B] tabular-nums dark:text-[#94A3B8]">
+                                      {n.date}
+                                    </span>
+                                  </div>
+                                  <div className="mt-1 truncate text-xs font-bold text-[#06285C] sm:text-[13px] dark:text-white">
+                                    {n.title}
+                                  </div>
+                                  <p className="mt-0.5 line-clamp-1 text-[11px] text-[#526581] dark:text-[#A3B8D8]">
+                                    {n.message}
+                                  </p>
+                                </div>
+                                <ChevronRight className="h-4 w-4 shrink-0 text-[#94A3B8] transition-transform duration-150 group-hover:translate-x-0.5 group-hover:text-[#0B63F6] dark:group-hover:text-[#FFC928]" />
+                              </Link>
+                            </motion.div>
+                          );
+                        })}
+                      </div>
+                    ) : (
+                      <div className="rounded-2xl border border-dashed border-[#CBDDF7] bg-white px-4 py-4 text-center text-xs text-[#526581] dark:border-[#24477F] dark:bg-[#0F2445] dark:text-[#A3B8D8]">
+                        Stay tuned for daily quiz alerts, PDFs, and exam updates!
+                      </div>
+                    )}
                   </div>
 
-                  {latestNotices.length > 0 ? (
-                    <div className="divide-y divide-[var(--light-line)] overflow-hidden rounded-2xl border border-[var(--light-line)] bg-[var(--light-bg)] dark:divide-[var(--dark-line)] dark:border-[var(--dark-line)] dark:bg-[var(--dark-bg)]">
-                      {latestNotices.map((n, idx) => (
-                        <motion.div
-                          key={n.id}
-                          initial={{ opacity: 0, y: 10 }}
-                          animate={{ opacity: 1, y: 0 }}
-                          transition={{
-                            duration: 0.28,
-                            delay: 0.12 + idx * 0.05,
-                            ease: [0.16, 1, 0.3, 1],
-                          }}
-                        >
-                          <Link
-                            to="/notifications"
-                            onClick={onClose}
-                            className="group flex items-center justify-between gap-3 px-4 py-3 transition-colors duration-150 hover:bg-white dark:hover:bg-[var(--dark-soft)]"
+                  {/* Official Social Media Channels */}
+                  {channels.length > 0 && (
+                    <div>
+                      <div className="mb-2.5 flex items-center justify-between gap-2">
+                        <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#526581] dark:text-[#94A3B8]">
+                          Join Official Channels
+                        </span>
+                        <span className="text-[11px] font-semibold text-[#0D9488] dark:text-[#5EEAD4]">
+                          Free PDFs &amp; Daily Quiz
+                        </span>
+                      </div>
+                      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                        {channels.map((ch, idx) => (
+                          <motion.a
+                            key={ch.key}
+                            href={ch.href}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            initial={{ opacity: 0, y: 8 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            whileHover={{ y: -2 }}
+                            whileTap={{ scale: 0.985 }}
+                            transition={{
+                              duration: 0.24,
+                              delay: 0.16 + idx * 0.04,
+                              ease: [0.16, 1, 0.3, 1],
+                            }}
+                            className={`group flex items-center justify-between gap-2 rounded-2xl border bg-white p-2.5 shadow-[0_2px_8px_rgba(6,40,92,0.03)] transition-all duration-150 hover:shadow-[0_6px_16px_rgba(6,40,92,0.08)] dark:bg-[#0F2445] dark:hover:bg-[#152F58] ${ch.cardBorder}`}
                           >
-                            <div className="min-w-0 flex-1">
-                              <div className="flex items-center gap-1.5 text-[11px] text-[var(--light-muted)] dark:text-[var(--dark-muted)]">
-                                <span className="font-semibold text-[var(--navy)] dark:text-[var(--yellow)]">
-                                  {n.type}
-                                </span>
-                                <span aria-hidden="true">·</span>
-                                <span className="font-mono-num tabular-nums">{n.date}</span>
+                            <div className="flex min-w-0 items-center gap-2.5">
+                              <span
+                                className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full shadow-xs transition-transform duration-150 group-hover:scale-105 ${ch.iconBg}`}
+                              >
+                                {ch.icon}
+                              </span>
+                              <div className="min-w-0">
+                                <div className="truncate text-xs font-bold text-[#06285C] dark:text-white">
+                                  {ch.label}
+                                </div>
+                                <div className="truncate text-[10.5px] text-[#526581] dark:text-[#94A3B8]">
+                                  {ch.cta}
+                                </div>
                               </div>
-                              <div className="mt-0.5 truncate text-xs font-bold text-[var(--light-text)] sm:text-sm dark:text-[var(--dark-text)]">
-                                {n.title}
-                              </div>
-                              <p className="mt-0.5 line-clamp-1 text-[11px] text-[var(--light-muted)] dark:text-[var(--dark-muted)]">
-                                {n.message}
-                              </p>
                             </div>
-                            <ChevronRight className="h-4 w-4 shrink-0 text-[var(--light-muted)] transition-transform duration-150 group-hover:translate-x-0.5 group-hover:text-[var(--navy)] dark:text-[var(--dark-muted)] dark:group-hover:text-[var(--yellow)]" />
-                          </Link>
-                        </motion.div>
-                      ))}
-                    </div>
-                  ) : (
-                    <div className="rounded-2xl border border-[var(--light-line)] bg-[var(--light-bg)] px-4 py-3 text-xs text-[var(--light-muted)] dark:border-[var(--dark-line)] dark:bg-[var(--dark-bg)] dark:text-[var(--dark-muted)]">
-                      Stay tuned for daily quiz alerts, PDFs, and exam updates!
+                            <ExternalLink className="h-3.5 w-3.5 shrink-0 text-[#94A3B8] transition-transform duration-150 group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-[#0B63F6] dark:group-hover:text-[#FFC928]" />
+                          </motion.a>
+                        ))}
+                      </div>
                     </div>
                   )}
                 </div>
 
-                {/* Official Social Media Channels */}
-                {channels.length > 0 && (
-                  <div>
-                    <div className="mb-2.5 text-xs font-bold text-[var(--light-text)] dark:text-[var(--dark-text)]">
-                      Official Channels · Free Notes, Videos &amp; Daily Alerts
-                    </div>
-                    <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                      {channels.map((ch, idx) => (
-                        <motion.a
-                          key={ch.key}
-                          href={ch.href}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          initial={{ opacity: 0, y: 10 }}
-                          animate={{ opacity: 1, y: 0 }}
-                          whileHover={{ y: -2 }}
-                          whileTap={{ scale: 0.985 }}
-                          transition={{
-                            duration: 0.26,
-                            delay: 0.18 + idx * 0.04,
-                            ease: [0.16, 1, 0.3, 1],
-                          }}
-                          className={`group flex items-center justify-between gap-2.5 rounded-2xl border bg-white p-2.5 transition-colors duration-150 hover:bg-[var(--light-bg)] dark:bg-[var(--dark-bg)] dark:hover:bg-[var(--dark-soft)] ${ch.cardBorder}`}
-                        >
-                          <div className="flex min-w-0 items-center gap-2.5">
-                            <span
-                              className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl transition-transform duration-150 group-hover:scale-105 ${ch.iconBg}`}
-                            >
-                              {ch.icon}
-                            </span>
-                            <div className="min-w-0">
-                              <div className="truncate text-xs font-bold text-[var(--light-text)] sm:text-sm dark:text-[var(--dark-text)]">
-                                {ch.label}
-                              </div>
-                              <div className="truncate text-[11px] text-[var(--light-muted)] dark:text-[var(--dark-muted)]">
-                                {ch.cta}
-                              </div>
-                            </div>
-                          </div>
-                          <ExternalLink className="h-3.5 w-3.5 shrink-0 text-[var(--light-muted)] transition-transform duration-150 group-hover:-translate-y-0.5 group-hover:translate-x-0.5 dark:text-[var(--dark-muted)]" />
-                        </motion.a>
-                      ))}
-                    </div>
-                  </div>
-                )}
-
-                {/* Footer CTA */}
-                <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--light-line)] pt-3.5 dark:border-[var(--dark-line)]">
-                  <span className="text-[11px] text-[var(--light-muted)] dark:text-[var(--dark-muted)]">
-                    100% Free preparation platform
-                  </span>
+                {/* Sticky Action Footer */}
+                <div className="flex items-center justify-between gap-3 border-t border-[#DCE8FA] bg-white px-4 py-3.5 sm:px-6 dark:border-[#1E3B6E] dark:bg-[#0D1F3C]">
                   <button
                     type="button"
                     onClick={onClose}
-                    className="group inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 rounded-xl bg-[var(--yellow)] px-5 py-2.5 text-xs font-bold text-[var(--accent-ink)] shadow-sm transition-all duration-150 hover:-translate-y-0.5 hover:bg-[var(--yellow-hover)] active:scale-[0.98] sm:text-sm"
+                    className="text-xs font-semibold text-[#526581] transition-colors hover:text-[#06285C] dark:text-[#94A3B8] dark:hover:text-white"
+                  >
+                    Maybe later
+                  </button>
+                  <button
+                    type="button"
+                    onClick={onClose}
+                    className="group inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-[#FFC928]/80 bg-[linear-gradient(135deg,#0B63F6_0%,#06285C_100%)] px-5 py-2.5 text-xs font-bold text-white shadow-[0_8px_20px_rgba(11,99,246,0.28)] transition-all duration-150 hover:-translate-y-0.5 hover:brightness-110 active:scale-[0.98] sm:text-[13px]"
                   >
                     <span>Continue to Website</span>
-                    <ArrowRight className="h-3.5 w-3.5 transition-transform duration-150 group-hover:translate-x-0.5" />
+                    <ArrowRight className="h-3.5 w-3.5 text-[#FFC928] transition-transform duration-150 group-hover:translate-x-0.5" />
                   </button>
                 </div>
               </div>
