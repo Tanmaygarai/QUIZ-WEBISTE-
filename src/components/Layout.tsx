@@ -49,7 +49,11 @@ import {
   WelcomeNotificationPopup,
   buildSocialChannels,
 } from './SocialCommunity';
-import { NEW_YEAR_2027_SESSION_KEY, NewYear2027Modal } from './NewYear2027Modal';
+import {
+  NEW_YEAR_2027_SESSION_KEY,
+  NewYear2027Modal,
+  isNewYear2027Active,
+} from './NewYear2027Modal';
 import { OfflineIndicator, PWAInstallButton } from './PWAInstall';
 import { GlobalSearchModal } from './GlobalSearchModal';
 import { ExamLogoBadge } from './ExamLogoBadge';
@@ -82,6 +86,7 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
   const [welcomePopupOpen, setWelcomePopupOpen] = useState(false);
   const [newYearOpen, setNewYearOpen] = useState(false);
   const [newYearDone, setNewYearDone] = useState(false);
+  const newYearActive = useMemo(() => isNewYear2027Active(), []);
 
   const moreDropdownRef = useRef<HTMLDivElement>(null);
   const examsDropdownRef = useRef<HTMLDivElement>(null);
@@ -178,7 +183,7 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
   }, [isAdminRoute]);
 
   useEffect(() => {
-    if (isAdminRoute) {
+    if (isAdminRoute || !newYearActive) {
       setNewYearDone(true);
       return;
     }
@@ -194,7 +199,7 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
       setNewYearOpen(true);
     }, 550);
     return () => window.clearTimeout(timer);
-  }, [isAdminRoute]);
+  }, [isAdminRoute, newYearActive]);
 
   const dismissNewYearPopup = () => {
     setNewYearOpen(false);
@@ -321,6 +326,21 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
       <SeoHead />
       <NavigationProgressBar />
 
+      {/* Mobile Festive 2027 Strip (auto-hides after 7 Jan 2027) */}
+      {newYearActive && (
+        <button
+          type="button"
+          onClick={() => setNewYearOpen(true)}
+          className="flex w-full items-center justify-center gap-2 bg-[linear-gradient(90deg,#031F52_0%,#0B3E9C_50%,#031F52_100%)] px-3 py-1.5 text-[11.5px] font-bold text-white sm:hidden"
+        >
+          <Sparkles className="h-3.5 w-3.5 shrink-0 text-[#FFC928]" />
+          <span className="truncate">
+            <strong className="font-extrabold text-[#FFC928]">শুভ নববর্ষ ২০২৭!</strong>{' '}
+            Tap for New Year Wishes
+          </span>
+        </button>
+      )}
+
       {/* Royal Navy Announcement Bar with Follow Us Social Icons */}
       <div className="relative hidden overflow-hidden bg-[linear-gradient(90deg,#031F52_0%,#0B3E9C_50%,#031F52_100%)] text-white sm:block">
         <div
@@ -335,19 +355,24 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
           <div className="flex min-w-0 items-center gap-2 truncate">
             <Megaphone className="h-4 w-4 shrink-0 text-[#FFC928]" />
             <span className="truncate">
-              <strong className="font-extrabold text-[#FFC928]">Happy New Year 2027!</strong>{' '}
+              <strong className="font-extrabold text-[#FFC928]">
+                {newYearActive ? 'Happy New Year 2027!' : 'New:'}
+              </strong>{' '}
               Everything on Learn With TG is{' '}
               <strong className="font-extrabold text-[#FFC928]">100% free.</strong>{' '}
+              {!newYearActive && 'No subscription, no locked content. '}
               <span className="text-[#CFE2FF]">- English, বাংলা &amp; हिन्दी</span>
             </span>
-            <button
-              type="button"
-              onClick={() => setNewYearOpen(true)}
-              className="ml-1 inline-flex shrink-0 items-center gap-1 rounded-full border border-[#FFC928]/50 bg-[#FFC928]/15 px-2.5 py-0.5 text-[11px] font-extrabold text-[#FFE28A] transition hover:bg-[#FFC928] hover:text-[#06285C]"
-            >
-              <Sparkles className="h-3 w-3" />
-              2027
-            </button>
+            {newYearActive && (
+              <button
+                type="button"
+                onClick={() => setNewYearOpen(true)}
+                className="ml-1 inline-flex shrink-0 items-center gap-1 rounded-full border border-[#FFC928]/50 bg-[#FFC928]/15 px-2.5 py-0.5 text-[11px] font-extrabold text-[#FFE28A] transition hover:bg-[#FFC928] hover:text-[#06285C]"
+              >
+                <Sparkles className="h-3 w-3" />
+                2027
+              </button>
+            )}
           </div>
 
           {headerSocials.length > 0 && (

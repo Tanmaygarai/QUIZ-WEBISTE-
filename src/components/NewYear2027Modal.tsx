@@ -5,7 +5,14 @@ import { ArrowRight, PartyPopper, RotateCcw, Sparkles, Star, Target, X } from 'l
 import { useApp } from '../context/AppContext';
 import { LOGO_URL } from '../data/demoData';
 
-export const NEW_YEAR_2027_SESSION_KEY = 'ltg_ny_2027_seen_v1';
+export const NEW_YEAR_2027_SESSION_KEY = 'ltg_ny_2027_seen_v2';
+// Auto-hides after 7 full days (through 7 January 2027, 23:59:59 IST)
+export const NEW_YEAR_2027_EXPIRES_AT_MS = new Date('2027-01-08T00:00:00+05:30').getTime();
+
+export function isNewYear2027Active(nowMs = Date.now()): boolean {
+  return nowMs < NEW_YEAR_2027_EXPIRES_AT_MS;
+}
+
 const GOAL_STORAGE_KEY = 'ltg_2027_exam_goal';
 
 const GOALS_2027 = ['SSC', 'Railway', 'Banking', 'WBPSC / WBCS', 'Police', 'UPSC'] as const;
