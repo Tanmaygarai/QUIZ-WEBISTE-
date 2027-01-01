@@ -700,6 +700,72 @@ service cloud.firestore {
         && data.updatedAt is timestamp;
     }
 
+    function isValidDoubt(data) {
+      return data.keys().hasAll([
+          'id', 'authorUid', 'authorName', 'authorRole',
+          'subject', 'language', 'title', 'body',
+          'status', 'pinned', 'published', 'replyCount', 'upvoteCount',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'authorUid', 'authorName', 'authorRole',
+          'subject', 'examTag', 'language', 'title', 'body', 'imageUrl',
+          'status', 'acceptedReplyId', 'lastReplyId',
+          'pinned', 'published', 'replyCount', 'upvoteCount',
+          'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && isValidId(data.authorUid)
+        && data.authorName is string && data.authorName.size() >= 2 && data.authorName.size() <= 80
+        && (data.authorRole == 'student' || data.authorRole == 'admin')
+        && (data.subject == 'Maths' || data.subject == 'Reasoning' || data.subject == 'GK / GS'
+          || data.subject == 'English' || data.subject == 'Bengali' || data.subject == 'Science'
+          || data.subject == 'Computer' || data.subject == 'Current Affairs' || data.subject == 'Other')
+        && isOptString(data, 'examTag', 60)
+        && (data.language == 'English' || data.language == 'Bengali' || data.language == 'Hindi')
+        && data.title is string && data.title.size() >= 5 && data.title.size() <= 180
+        && data.body is string && data.body.size() >= 8 && data.body.size() <= 2000
+        && isOptHttpUrl(data, 'imageUrl', 1024)
+        && (data.status == 'open' || data.status == 'solved')
+        && (!('acceptedReplyId' in data) || data.acceptedReplyId == '' || isValidId(data.acceptedReplyId))
+        && (!('lastReplyId' in data) || data.lastReplyId == '' || isValidId(data.lastReplyId))
+        && data.pinned is bool
+        && data.published is bool
+        && data.replyCount is int && data.replyCount >= 0 && data.replyCount <= 100000
+        && data.upvoteCount is int && data.upvoteCount >= 0 && data.upvoteCount <= 1000000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidDoubtReply(data) {
+      return data.keys().hasAll([
+          'id', 'doubtId', 'authorUid', 'authorName', 'authorRole',
+          'body', 'isAccepted', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'doubtId', 'authorUid', 'authorName', 'authorRole',
+          'body', 'imageUrl', 'isAccepted', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && isValidId(data.doubtId)
+        && isValidId(data.authorUid)
+        && data.authorName is string && data.authorName.size() >= 2 && data.authorName.size() <= 80
+        && (data.authorRole == 'student' || data.authorRole == 'admin')
+        && data.body is string && data.body.size() >= 2 && data.body.size() <= 1500
+        && isOptHttpUrl(data, 'imageUrl', 1024)
+        && data.isAccepted is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidDoubtUpvote(data) {
+      return data.keys().hasAll(['uid', 'doubtId', 'createdAt'])
+        && data.keys().hasOnly(['uid', 'doubtId', 'createdAt'])
+        && isValidId(data.uid)
+        && isValidId(data.doubtId)
+        && data.createdAt is timestamp;
+    }
+
     // Connection check document (get only)
     match /test/connection {
       allow get: if resource == null || resource.data.published == true || isAdmin() || isSignedIn();
@@ -1391,6 +1457,184 @@ service cloud.firestore {
           'linkUrl', 'sortOrder', 'published', 'updatedAt'
         ]);
       allow delete: if isValidId(extraId) && isAdmin();
+    }
+
+    // Community Doubt Forum (Q&A Wall — public read of published posts, authenticated writes, atomic counters)
+    match /doubts/{doubtId} {
+      allow get: if isValidId(doubtId) && (
+        existing().published == true ||
+        isAdmin() ||
+        (isSignedIn() && existing().authorUid == request.auth.uid)
+      );
+      allow list: if existing().published == true ||
+        isAdmin() ||
+        (isSignedIn() && existing().authorUid == request.auth.uid);
+      allow create: if isValidId(doubtId)
+        && isSignedIn()
+        && isValidDoubt(incoming())
+        && incoming().id == doubtId
+        && incoming().authorUid == request.auth.uid
+        && (incoming().authorRole == 'student' || (incoming().authorRole == 'admin' && isAdmin()))
+        && incoming().status == 'open'
+        && (!('acceptedReplyId' in incoming()) || incoming().acceptedReplyId == '')
+        && (!('lastReplyId' in incoming()) || incoming().lastReplyId == '')
+        && (incoming().pinned == false || isAdmin())
+        && incoming().published == true
+        && incoming().replyCount == 0
+        && incoming().upvoteCount == 0
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(doubtId)
+        && isSignedIn()
+        && isValidDoubt(incoming())
+        && incoming().id == existing().id
+        && incoming().authorUid == existing().authorUid
+        && incoming().authorRole == existing().authorRole
+        && incoming().createdAt == existing().createdAt
+        && (
+          // Admin edit / pin / hide / moderate
+          (isAdmin() && incoming().updatedAt == request.time
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'authorName', 'subject', 'examTag', 'language', 'title', 'body', 'imageUrl',
+              'status', 'acceptedReplyId', 'pinned', 'published', 'updatedAt'
+            ])) ||
+          // Author edit question content
+          (existing().authorUid == request.auth.uid && incoming().updatedAt == request.time
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'subject', 'examTag', 'language', 'title', 'body', 'imageUrl', 'updatedAt'
+            ])) ||
+          // Author accept / unaccept best answer
+          (existing().authorUid == request.auth.uid && incoming().updatedAt == request.time
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'acceptedReplyId', 'updatedAt'])
+            && (
+              (incoming().status == 'solved' && 'acceptedReplyId' in incoming() && incoming().acceptedReplyId != ''
+                && exists(/databases/$(database)/documents/doubts/$(doubtId)/replies/$(incoming().acceptedReplyId))) ||
+              (incoming().status == 'open' && (!('acceptedReplyId' in incoming()) || incoming().acceptedReplyId == ''))
+            )) ||
+          // Atomic upvote +1 synced with /upvotes/{uid} create
+          (existing().published == true
+            && incoming().diff(existing()).affectedKeys().hasOnly(['upvoteCount'])
+            && incoming().upvoteCount == existing().upvoteCount + 1
+            && !exists(/databases/$(database)/documents/doubts/$(doubtId)/upvotes/$(request.auth.uid))
+            && existsAfter(/databases/$(database)/documents/doubts/$(doubtId)/upvotes/$(request.auth.uid))) ||
+          // Atomic upvote -1 synced with /upvotes/{uid} delete
+          (existing().published == true
+            && incoming().diff(existing()).affectedKeys().hasOnly(['upvoteCount'])
+            && existing().upvoteCount >= 1
+            && incoming().upvoteCount == existing().upvoteCount - 1
+            && exists(/databases/$(database)/documents/doubts/$(doubtId)/upvotes/$(request.auth.uid))
+            && !existsAfter(/databases/$(database)/documents/doubts/$(doubtId)/upvotes/$(request.auth.uid))) ||
+          // Atomic replyCount +1 synced with /replies/{lastReplyId} create
+          (existing().published == true
+            && incoming().updatedAt == request.time
+            && incoming().diff(existing()).affectedKeys().hasOnly(['replyCount', 'lastReplyId', 'updatedAt'])
+            && incoming().replyCount == existing().replyCount + 1
+            && 'lastReplyId' in incoming() && isValidId(incoming().lastReplyId)
+            && !exists(/databases/$(database)/documents/doubts/$(doubtId)/replies/$(incoming().lastReplyId))
+            && existsAfter(/databases/$(database)/documents/doubts/$(doubtId)/replies/$(incoming().lastReplyId))) ||
+          // Atomic replyCount -1 synced with /replies/{lastReplyId} delete (and optional reset of acceptedReplyId)
+          (existing().updatedAt != null
+            && incoming().updatedAt == request.time
+            && incoming().diff(existing()).affectedKeys().hasOnly(['replyCount', 'lastReplyId', 'status', 'acceptedReplyId', 'updatedAt'])
+            && existing().replyCount >= 1
+            && incoming().replyCount == existing().replyCount - 1
+            && 'lastReplyId' in incoming() && isValidId(incoming().lastReplyId)
+            && exists(/databases/$(database)/documents/doubts/$(doubtId)/replies/$(incoming().lastReplyId))
+            && !existsAfter(/databases/$(database)/documents/doubts/$(doubtId)/replies/$(incoming().lastReplyId))
+            && (
+              (incoming().status == existing().status
+                && (('acceptedReplyId' in incoming() ? incoming().acceptedReplyId : '') == ('acceptedReplyId' in existing() ? existing().acceptedReplyId : ''))) ||
+              ('acceptedReplyId' in existing() && existing().acceptedReplyId == incoming().lastReplyId
+                && incoming().status == 'open'
+                && (!('acceptedReplyId' in incoming()) || incoming().acceptedReplyId == ''))
+            ))
+        );
+      allow delete: if isValidId(doubtId) && isSignedIn()
+        && (existing().authorUid == request.auth.uid || isAdmin());
+
+      match /replies/{replyId} {
+        allow get: if isValidId(doubtId) && isValidId(replyId) && (
+          isAdmin() || (
+            exists(/databases/$(database)/documents/doubts/$(doubtId)) && (
+              get(/databases/$(database)/documents/doubts/$(doubtId)).data.published == true ||
+              (isSignedIn() && get(/databases/$(database)/documents/doubts/$(doubtId)).data.authorUid == request.auth.uid)
+            )
+          )
+        );
+        allow list: if isValidId(doubtId) && (
+          isAdmin() || (
+            exists(/databases/$(database)/documents/doubts/$(doubtId)) && (
+              get(/databases/$(database)/documents/doubts/$(doubtId)).data.published == true ||
+              (isSignedIn() && get(/databases/$(database)/documents/doubts/$(doubtId)).data.authorUid == request.auth.uid)
+            )
+          )
+        );
+        allow create: if isValidId(doubtId) && isValidId(replyId)
+          && isSignedIn()
+          && isValidDoubtReply(incoming())
+          && incoming().id == replyId
+          && incoming().doubtId == doubtId
+          && incoming().authorUid == request.auth.uid
+          && (incoming().authorRole == 'student' || (incoming().authorRole == 'admin' && isAdmin()))
+          && incoming().isAccepted == false
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && exists(/databases/$(database)/documents/doubts/$(doubtId))
+          && get(/databases/$(database)/documents/doubts/$(doubtId)).data.published == true
+          && getAfter(/databases/$(database)/documents/doubts/$(doubtId)).data.replyCount == get(/databases/$(database)/documents/doubts/$(doubtId)).data.replyCount + 1
+          && getAfter(/databases/$(database)/documents/doubts/$(doubtId)).data.lastReplyId == replyId;
+        allow update: if isValidId(doubtId) && isValidId(replyId)
+          && isSignedIn()
+          && isValidDoubtReply(incoming())
+          && incoming().id == existing().id
+          && incoming().doubtId == existing().doubtId
+          && incoming().authorUid == existing().authorUid
+          && incoming().authorRole == existing().authorRole
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            // Admin full reply edit / accept toggle
+            (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['authorName', 'body', 'imageUrl', 'isAccepted', 'updatedAt'])) ||
+            // Reply author edit text/image
+            (existing().authorUid == request.auth.uid && incoming().diff(existing()).affectedKeys().hasOnly(['body', 'imageUrl', 'updatedAt'])) ||
+            // Doubt author accept/unaccept best answer
+            (exists(/databases/$(database)/documents/doubts/$(doubtId))
+              && get(/databases/$(database)/documents/doubts/$(doubtId)).data.authorUid == request.auth.uid
+              && incoming().diff(existing()).affectedKeys().hasOnly(['isAccepted', 'updatedAt']))
+          );
+        allow delete: if isValidId(doubtId) && isValidId(replyId) && isSignedIn() && (
+          isAdmin() ||
+          existing().authorUid == request.auth.uid ||
+          (exists(/databases/$(database)/documents/doubts/$(doubtId)) &&
+            get(/databases/$(database)/documents/doubts/$(doubtId)).data.authorUid == request.auth.uid)
+        ) && (
+          !existsAfter(/databases/$(database)/documents/doubts/$(doubtId)) ||
+          (exists(/databases/$(database)/documents/doubts/$(doubtId))
+            && getAfter(/databases/$(database)/documents/doubts/$(doubtId)).data.replyCount == get(/databases/$(database)/documents/doubts/$(doubtId)).data.replyCount - 1)
+        );
+      }
+
+      match /upvotes/{voterUid} {
+        allow get: if isValidId(doubtId) && isValidId(voterUid) && (isOwner(voterUid) || isAdmin());
+        allow list: if isValidId(doubtId) && isAdmin();
+        allow create: if isValidId(doubtId) && isValidId(voterUid)
+          && isOwner(voterUid)
+          && isValidDoubtUpvote(incoming())
+          && incoming().uid == voterUid
+          && incoming().doubtId == doubtId
+          && incoming().createdAt == request.time
+          && exists(/databases/$(database)/documents/doubts/$(doubtId))
+          && get(/databases/$(database)/documents/doubts/$(doubtId)).data.published == true
+          && getAfter(/databases/$(database)/documents/doubts/$(doubtId)).data.upvoteCount == get(/databases/$(database)/documents/doubts/$(doubtId)).data.upvoteCount + 1;
+        allow update: if false;
+        allow delete: if isValidId(doubtId) && isValidId(voterUid)
+          && (isOwner(voterUid) || isAdmin())
+          && (
+            !existsAfter(/databases/$(database)/documents/doubts/$(doubtId)) ||
+            (exists(/databases/$(database)/documents/doubts/$(doubtId))
+              && getAfter(/databases/$(database)/documents/doubts/$(doubtId)).data.upvoteCount == get(/databases/$(database)/documents/doubts/$(doubtId)).data.upvoteCount - 1)
+          );
+      }
     }
   }
 }

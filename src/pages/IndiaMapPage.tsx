@@ -18,7 +18,7 @@ export const IndiaMapPage: React.FC = () => {
       (window.frameElement instanceof Element &&
         window.frameElement.getAttribute('data-tg-atlas-frame') === '1'));
 
-  const initialSrcRef = useRef(`/india-map.html?v=20261228g&theme=${state.theme}&lang=${state.language}`);
+  const initialSrcRef = useRef(`/india-map.html?v=20261231n&theme=${state.theme}&lang=${state.language}`);
 
   useEffect(() => {
     const win = iframeRef.current?.contentWindow;
@@ -91,7 +91,7 @@ export const IndiaMapPage: React.FC = () => {
     setIframeLoaded(false);
     retriedSwBypassRef.current = false;
     if (iframeRef.current) {
-      iframeRef.current.src = `/india-map.html?v=20261228g-${Date.now()}&theme=${state.theme}&lang=${state.language}`;
+      iframeRef.current.src = `/india-map.html?v=20261231n-${Date.now()}&theme=${state.theme}&lang=${state.language}`;
     }
   };
 
@@ -133,7 +133,7 @@ export const IndiaMapPage: React.FC = () => {
           </button>
 
           <a
-            href={`/india-map.html?v=20261228g&theme=${state.theme}&lang=${state.language}`}
+            href={`/india-map.html?v=20261231n&theme=${state.theme}&lang=${state.language}`}
             target="_blank"
             rel="noopener noreferrer"
             aria-label="Open atlas in full tab"
@@ -179,7 +179,7 @@ export const IndiaMapPage: React.FC = () => {
                 Reload Map
               </button>
               <a
-                href={`/india-map.html?v=20261228g&theme=${state.theme}&lang=${state.language}`}
+                href={`/india-map.html?v=20261231n&theme=${state.theme}&lang=${state.language}`}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-[var(--light-line)] bg-white px-4 text-xs font-semibold text-[var(--light-text)] dark:border-[var(--dark-line)] dark:bg-[var(--dark-bg)] dark:text-[var(--dark-text)]"
@@ -220,7 +220,7 @@ export const IndiaMapPage: React.FC = () => {
                     // Ignore SW cleanup restrictions
                   }
                   if (iframeRef.current) {
-                    iframeRef.current.src = `/india-map.html?v=20261228g-${Date.now()}&theme=${state.theme}&lang=${state.language}`;
+                    iframeRef.current.src = `/india-map.html?v=20261231n-${Date.now()}&theme=${state.theme}&lang=${state.language}`;
                   }
                 })();
                 return;

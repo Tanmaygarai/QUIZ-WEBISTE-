@@ -601,6 +601,70 @@
         "id", "stateKey", "stateCode", "category",
         "title", "content", "published", "updatedAt"
       ]
+    },
+    "CommunityDoubt": {
+      "title": "CommunityDoubt",
+      "description": "Public student Q&A forum doubt post (zero PII; replies and upvotes stored in subcollections).",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "authorUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "authorName": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "authorRole": { "type": "string", "enum": ["student", "admin"] },
+        "subject": { "type": "string", "enum": ["Maths", "Reasoning", "GK / GS", "English", "Bengali", "Science", "Computer", "Current Affairs", "Other"] },
+        "examTag": { "type": "string", "maxLength": 60 },
+        "language": { "type": "string", "enum": ["English", "Bengali", "Hindi"] },
+        "title": { "type": "string", "minLength": 5, "maxLength": 180 },
+        "body": { "type": "string", "minLength": 8, "maxLength": 2000 },
+        "imageUrl": { "type": "string", "maxLength": 1024 },
+        "status": { "type": "string", "enum": ["open", "solved"] },
+        "acceptedReplyId": { "type": "string", "maxLength": 128 },
+        "lastReplyId": { "type": "string", "maxLength": 128 },
+        "pinned": { "type": "boolean" },
+        "published": { "type": "boolean" },
+        "replyCount": { "type": "number" },
+        "upvoteCount": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id", "authorUid", "authorName", "authorRole",
+        "subject", "language", "title", "body",
+        "status", "pinned", "published", "replyCount", "upvoteCount",
+        "createdAt", "updatedAt"
+      ]
+    },
+    "CommunityDoubtReply": {
+      "title": "CommunityDoubtReply",
+      "description": "Reply/answer posted inside a Community Doubt thread subcollection (zero PII).",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "doubtId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "authorUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "authorName": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "authorRole": { "type": "string", "enum": ["student", "admin"] },
+        "body": { "type": "string", "minLength": 2, "maxLength": 1500 },
+        "imageUrl": { "type": "string", "maxLength": 1024 },
+        "isAccepted": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id", "doubtId", "authorUid", "authorName", "authorRole",
+        "body", "isAccepted", "createdAt", "updatedAt"
+      ]
+    },
+    "DoubtUpvote": {
+      "title": "DoubtUpvote",
+      "description": "Per-user upvote marker ensuring each signed-in user can upvote a doubt at most once.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "doubtId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "doubtId", "createdAt"]
     }
   },
   "firestore": {
@@ -731,6 +795,18 @@
     "/atlasStateExtras/{extraId}": {
       "schema": { "$ref": "#/entities/IndiaStateExtra" },
       "description": "Admin-managed extra details, notes, and official links per Indian State or Union Territory for the India Interactive Atlas."
+    },
+    "/doubts/{doubtId}": {
+      "schema": { "$ref": "#/entities/CommunityDoubt" },
+      "description": "Public Community Doubt Forum question posts with strict author/admin RBAC."
+    },
+    "/doubts/{doubtId}/replies/{replyId}": {
+      "schema": { "$ref": "#/entities/CommunityDoubtReply" },
+      "description": "Answers/replies subcollection inside a doubt thread."
+    },
+    "/doubts/{doubtId}/upvotes/{voterUid}": {
+      "schema": { "$ref": "#/entities/DoubtUpvote" },
+      "description": "Per-user idempotent upvote markers synced atomically with doubt upvoteCount."
     }
   }
 }

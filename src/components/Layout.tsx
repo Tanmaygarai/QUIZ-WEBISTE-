@@ -25,6 +25,7 @@ import {
   Map as MapIcon,
   Megaphone,
   Menu,
+  MessagesSquare,
   Moon,
   Newspaper,
   PlayCircle,
@@ -48,6 +49,7 @@ import {
   WelcomeNotificationPopup,
   buildSocialChannels,
 } from './SocialCommunity';
+import { NEW_YEAR_2027_SESSION_KEY, NewYear2027Modal } from './NewYear2027Modal';
 import { OfflineIndicator, PWAInstallButton } from './PWAInstall';
 import { GlobalSearchModal } from './GlobalSearchModal';
 import { ExamLogoBadge } from './ExamLogoBadge';
@@ -78,6 +80,8 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
   const [moreOpen, setMoreOpen] = useState(false);
   const [examsOpen, setExamsOpen] = useState(false);
   const [welcomePopupOpen, setWelcomePopupOpen] = useState(false);
+  const [newYearOpen, setNewYearOpen] = useState(false);
+  const [newYearDone, setNewYearDone] = useState(false);
 
   const moreDropdownRef = useRef<HTMLDivElement>(null);
   const examsDropdownRef = useRef<HTMLDivElement>(null);
@@ -174,7 +178,36 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
   }, [isAdminRoute]);
 
   useEffect(() => {
-    if (isAdminRoute || !state.communityConfig.popupEnabled) return;
+    if (isAdminRoute) {
+      setNewYearDone(true);
+      return;
+    }
+    try {
+      if (sessionStorage.getItem(NEW_YEAR_2027_SESSION_KEY) === '1') {
+        setNewYearDone(true);
+        return;
+      }
+    } catch {
+      // Ignore storage access restrictions
+    }
+    const timer = window.setTimeout(() => {
+      setNewYearOpen(true);
+    }, 550);
+    return () => window.clearTimeout(timer);
+  }, [isAdminRoute]);
+
+  const dismissNewYearPopup = () => {
+    setNewYearOpen(false);
+    setNewYearDone(true);
+    try {
+      sessionStorage.setItem(NEW_YEAR_2027_SESSION_KEY, '1');
+    } catch {
+      // Ignore storage access restrictions
+    }
+  };
+
+  useEffect(() => {
+    if (isAdminRoute || !newYearDone || !state.communityConfig.popupEnabled) return;
     try {
       if (sessionStorage.getItem(SESSION_POPUP_KEY) === '1') return;
     } catch {
@@ -182,9 +215,9 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
     }
     const timer = window.setTimeout(() => {
       setWelcomePopupOpen(true);
-    }, 1400);
+    }, 1200);
     return () => window.clearTimeout(timer);
-  }, [isAdminRoute, state.communityConfig.popupEnabled]);
+  }, [isAdminRoute, newYearDone, state.communityConfig.popupEnabled]);
 
   const dismissWelcomePopup = () => {
     setWelcomePopupOpen(false);
@@ -211,6 +244,7 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
   const moreLinks = useMemo(
     () => [
       { to: '/battle', label: t.nav.battle, desc: '1v1 & Group live MCQ battle room', icon: Swords },
+      { to: '/doubts', label: 'Doubt Forum', desc: 'Ask questions & pin best peer answers', icon: MessagesSquare },
       { to: '/courses', label: t.nav.courses, desc: 'Structured course playlists & checklists', icon: Video },
       { to: '/flashcards', label: 'Flashcards', desc: 'Audio GK & static revision cards', icon: Layers },
       { to: '/cheatsheets', label: 'Cheat-Sheets', desc: 'Maths formulas, tricks, dates & shortcuts', icon: Sparkles },
@@ -301,12 +335,19 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
           <div className="flex min-w-0 items-center gap-2 truncate">
             <Megaphone className="h-4 w-4 shrink-0 text-[#FFC928]" />
             <span className="truncate">
-              <strong className="font-extrabold text-[#FFC928]">New:</strong>{' '}
+              <strong className="font-extrabold text-[#FFC928]">Happy New Year 2027!</strong>{' '}
               Everything on Learn With TG is{' '}
               <strong className="font-extrabold text-[#FFC928]">100% free.</strong>{' '}
-              No subscription, no locked content.{' '}
               <span className="text-[#CFE2FF]">- English, বাংলা &amp; हिन्दी</span>
             </span>
+            <button
+              type="button"
+              onClick={() => setNewYearOpen(true)}
+              className="ml-1 inline-flex shrink-0 items-center gap-1 rounded-full border border-[#FFC928]/50 bg-[#FFC928]/15 px-2.5 py-0.5 text-[11px] font-extrabold text-[#FFE28A] transition hover:bg-[#FFC928] hover:text-[#06285C]"
+            >
+              <Sparkles className="h-3 w-3" />
+              2027
+            </button>
           </div>
 
           {headerSocials.length > 0 && (
@@ -1013,6 +1054,7 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
         )}
       </AnimatePresence>
 
+      <NewYear2027Modal open={newYearOpen} onClose={dismissNewYearPopup} />
       <WelcomeNotificationPopup open={welcomePopupOpen} onClose={dismissWelcomePopup} />
       <OfflineIndicator />
 

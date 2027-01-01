@@ -58,6 +58,9 @@ const IndiaMapPage = lazyWithRetry(() =>
 const BattlePage = lazyWithRetry(() =>
   import('./pages/BattlePage').then((m) => ({ default: m.BattlePage }))
 );
+const DoubtsPage = lazyWithRetry(() =>
+  import('./pages/DoubtsPage').then((m) => ({ default: m.DoubtsPage }))
+);
 const TypingPage = lazyWithRetry(() =>
   import('./pages/TypingPage').then((m) => ({ default: m.TypingPage }))
 );
@@ -128,6 +131,7 @@ export default function App() {
                 <Route path="/videos" element={<VideosPage />} />
                 <Route path="/battle" element={<BattlePage />} />
                 <Route path="/battle/:roomCode" element={<BattlePage />} />
+                <Route path="/doubts" element={<DoubtsPage />} />
                 <Route path="/flashcards" element={<FlashcardsPage />} />
                 <Route path="/cheatsheets" element={<CheatSheetsPage />} />
                 <Route path="/cutoffs" element={<CutoffGuidePage />} />
